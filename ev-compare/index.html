@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<meta name="referrer" content="no-referrer">
+<title>Used EV comparison</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+<style>
+/* VOICE a neutral comparison two people read together, often on a phone
+   IDEA a line-up of photo cards that doubles as the settings, one picture of the trade-off, a spider chart, then one table where every number is measured against Jo's Kona
+   COLOUR white ground, near-black ink, Ceramic Blue (the stolen Kona's colour) leads; blue means better than the Kona, vermilion worse
+   TYPE Archivo wide 800 for titles and figures, Archivo for text
+   LAYOUT blue title band, chart plus three groups, the at-a-glance table, then trip, boot, notes, details */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1316);--ink:light-dark(#0f1a1e,#e6f0f2);--mute:light-dark(#53646a,#9fb2b8);--line:light-dark(#dbe4e7,#22343a);--panel:light-dark(#f3f7f8,#121e22);--blue:light-dark(#0b7aa6,#38b2dc);--band:light-dark(#0b77a3,#08445b);--drive:light-dark(#cfdadd,#34474d);--sea:light-dark(#1b4a61,#2d6f8e);--hot:light-dark(#c0370f,#ff7448);--tint:light-dark(#e6f3f8,#10272f);--grey:light-dark(#8a9a9f,#6d8187)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:12px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,3.4vw,44px) max(4vw,16px)}
+.alt{background:var(--panel)}
+.wrap{max-width:1200px;margin:0 auto}
+h1,h2,.v,.figs b{font-stretch:112%;font-weight:800;letter-spacing:-.02em;line-height:1.08}
+h1{font-size:clamp(27px,3.9vw,44px);margin:0 0 12px;max-width:25ch;text-wrap:balance}
+h2{font-size:clamp(21px,2.4vw,28px);margin:0 0 6px;text-wrap:balance}
+h3{font-size:16px;margin:0 0 4px;line-height:1.3}
+p{margin:0 0 10px;max-width:72ch}
+a{color:var(--blue)}
+button{font-family:inherit}
+.note{font-size:14px;color:var(--mute)}
+.top{background:var(--band);color:#fff;padding-bottom:clamp(18px,2.6vw,30px)}
+.top a{color:#fff}
+.kick{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#cfeaf5;margin:0 0 10px}
+.lede{font-size:17px;color:#e3f3fa}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 24px;margin-top:18px;border-top:1px solid #ffffff55;padding-top:14px}
+.figs b{display:block;font-size:clamp(22px,2.6vw,30px);white-space:nowrap}
+.figs span{font-size:14px;color:#e3f3fa;line-height:1.35;display:block;margin-top:2px}
+.nav{display:flex;gap:4px 18px;overflow-x:auto;margin-top:16px;font-size:15px}
+.nav a{flex:none;padding:6px 0}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px 24px;margin-bottom:14px}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:22px;padding:3px;gap:2px;background:var(--bg)}
+.seg button{font-weight:600;font-size:14px;min-height:38px;padding:0 13px;border:0;border-radius:999px;background:transparent;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--blue);color:#fff}
+button:focus-visible,a:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.sortl{flex:none;padding-left:8px;font-size:13px;color:var(--mute);font-weight:600;margin-right:6px;align-self:center}
+
+/* overview: chart and groups */
+.glance{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:22px 36px;align-items:start}
+.scatter{width:100%;margin-top:6px}
+.scatter svg{display:block;overflow:visible}
+.scatter .q{fill:var(--blue);opacity:.09}
+.scatter .gl{stroke:var(--line)}
+.scatter .kl{stroke:var(--ink);stroke-dasharray:4 4;opacity:.45}
+.scatter .tk{fill:var(--mute);font-size:11px}
+.scatter .ax{fill:var(--mute);font-size:12px;font-weight:600}
+.scatter .qt{fill:var(--blue);font-size:12px;font-weight:700}
+.scatter .lb{fill:var(--ink);font-size:13px;font-weight:700}
+.scatter .lp{fill:var(--mute);font-size:11.5px}
+.scatter circle{stroke:var(--bg);stroke-width:2}
+.scatter .dk{fill:var(--bg);stroke:var(--ink);stroke-width:3}
+.g1{--g:var(--grey)}.g2{--g:var(--blue)}.g3{--g:var(--ink)}
+.scatter circle.g1,.scatter circle.g2,.scatter circle.g3{fill:var(--g)}
+.grp{border-left:4px solid var(--g);padding:2px 0 2px 14px;margin:0 0 18px}
+.grp h3{font-size:17px;font-stretch:108%}
+.grp .who{font-size:14px;font-weight:600;color:var(--mute);margin:0 0 4px}
+.grp ul{margin:0;padding-left:17px;font-size:14px;line-height:1.4}
+.grp li{margin:3px 0}
+.grp.g0{--g:var(--ink);border-left-style:dotted}
+
+/* at-a-glance table */
+.mx{border-top:2px solid var(--ink)}
+.mr{display:grid;grid-template-columns:minmax(0,12.5rem) minmax(0,1.15fr) repeat(5,minmax(0,1fr));gap:0 18px;padding:11px 10px;border-bottom:1px solid var(--line);align-items:start}
+.mh{font-size:13px;color:var(--mute);padding-block:8px;line-height:1.3}
+.mh b{display:block;color:var(--ink);font-size:14px}
+.mr.base{background:var(--tint)}
+.nm{text-align:left;background:none;border:0;padding:0;color:var(--ink);cursor:pointer;display:block}
+.nm b{font-stretch:112%;font-weight:800;font-size:16px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.nm span{font-size:13px;color:var(--mute);display:block}
+.nm:hover b>em{text-decoration:underline}
+.nm em{font-style:normal}
+.gd{width:10px;height:10px;border-radius:50%;background:var(--g);flex:none}
+.gd.g0{background:var(--bg);border:2.5px solid var(--ink)}
+.nm .tag{display:inline-block;color:#fff;font-size:11.5px;font-weight:700;font-stretch:100%;letter-spacing:0;background:var(--band);color:#fff;border-radius:999px;padding:1px 8px}
+.swm{display:flex;gap:4px;margin-top:6px}
+.swm i{width:13px;height:13px;border-radius:50%;border:1px solid var(--line)}
+.v{font-size:19px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.v small{font-size:13px;font-weight:600;color:var(--mute);letter-spacing:0}
+.v.sm{font-size:16px;white-space:normal}
+.d{font-size:13px;font-weight:700;margin-left:6px;letter-spacing:0;font-stretch:100%}
+.up{--c:var(--blue)}.dn{--c:var(--hot)}.eq,.base{--c:var(--grey)}
+.d{color:var(--c)}
+.mb{position:relative;height:6px;background:var(--line);border-radius:3px;margin-top:7px}
+.mb i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--c)}
+.mb b,.rb b{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--ink)}
+.rb{position:relative;height:6px;background:var(--line);border-radius:3px;margin-top:7px}
+.rb i{position:absolute;top:0;bottom:0;border-radius:3px;background:var(--c)}
+.s{font-size:13px;color:var(--mute);margin-top:5px;line-height:1.3}
+.meter{display:flex;gap:3px;margin-top:7px;max-width:9em}
+.meter i{flex:1;height:6px;border-radius:2px;background:var(--line)}
+.meter i.on{background:var(--c)}
+.meter i.half{background:linear-gradient(90deg,var(--c) 50%,var(--line) 50%)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mute);margin-top:10px}
+.legend i{display:inline-block;width:14px;height:6px;border-radius:3px;vertical-align:2px;margin-right:6px;background:var(--c)}
+.legend i.tick{width:2px;height:14px;vertical-align:-2px;background:var(--ink)}
+
+/* trip */
+.stations,.row{display:grid;grid-template-columns:8.5rem minmax(0,1fr) 10.5rem;gap:12px}
+.stations{font-size:13px;color:var(--mute);margin-bottom:4px}
+.st{position:relative;height:18px}.st span{position:absolute;top:0;white-space:nowrap}
+.row{align-items:center;padding:5px 0;border-top:1px solid var(--line)}
+.row.base{background:linear-gradient(90deg,var(--tint),transparent)}
+.row .rn{font-weight:700;font-size:15px}
+.bar{display:flex;height:22px;border-radius:3px;overflow:hidden}
+.bar i{display:flex;height:100%;align-items:center;justify-content:center;font:700 12px Archivo,sans-serif;font-style:normal;color:#fff;white-space:nowrap;overflow:hidden}
+.bar .dv{background:var(--drive)}.bar .ch{background:var(--blue)}.bar .fe{background:repeating-linear-gradient(135deg,var(--sea) 0 6px,color-mix(in srgb,var(--sea) 70%,var(--bg)) 6px 12px)}
+.bar .gap{width:3px;background:var(--bg)}
+.res{font-size:13px;color:var(--mute);line-height:1.25;white-space:nowrap}
+.res b{font-size:18px;font-stretch:112%;color:var(--ink);margin-right:6px}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mute);margin-top:10px}
+.key i{display:inline-block;width:14px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:6px}
+
+/* boot */
+#boots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,auto);grid-auto-flow:column;gap:0 40px}
+.brow{display:grid;grid-template-columns:8.5rem minmax(0,1fr) 7.5rem;gap:12px;align-items:center;padding:5px 0;border-top:1px solid var(--line)}
+.brow.base{background:linear-gradient(90deg,var(--tint),transparent)}
+.brow .rn{font-weight:700;font-size:15px}
+.icons{display:flex;flex-wrap:wrap;gap:3px;align-items:end}
+.icons svg{height:28px;width:auto;color:var(--ink)}
+.icons .pc{color:var(--hot)}
+.icons .maybe{opacity:.28}
+.icons .fb{font-size:12px;color:var(--mute);margin:0 2px 0 8px;align-self:center}
+.bl{text-align:right;font-variant-numeric:tabular-nums;font-size:13px;color:var(--mute);line-height:1.25}
+.bl b{display:block;font-size:17px;font-stretch:112%;color:var(--ink)}
+
+/* notes cards */
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18em),1fr));gap:16px 24px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.card ul{margin:4px 0 0;padding-left:17px;font-size:14px;line-height:1.45}
+.card li{margin:5px 0}
+
+/* details compare */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 16px}
+.chips button{font-weight:600;font-size:15px;min-height:42px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.cmp{display:grid;gap:0 16px;border-top:2px solid var(--ink);grid-template-columns:minmax(0,11em) repeat(var(--n,3),minmax(0,1fr))}
+.cmp>div{padding:9px 0;border-bottom:1px solid var(--line);font-size:14.5px;line-height:1.4}
+.cmp .lb{color:var(--mute);font-size:13.5px}
+.cmp .hd{border-bottom:0}
+.cmp .hd b{display:block;font-stretch:112%;font-size:18px;line-height:1.2}
+.cmp .hd span{font-size:13px;color:var(--mute)}
+.cmp .best{color:var(--blue);font-weight:700}
+.cmp .big{font-size:19px;font-weight:800;font-stretch:108%;font-variant-numeric:tabular-nums}
+.cmp .sw{display:flex;flex-wrap:wrap;gap:4px 10px;margin-bottom:4px}
+.cmp .sw span{display:flex;align-items:center;gap:6px;font-size:13px}
+.cmp .sw i{width:18px;height:18px;border-radius:50%;border:1px solid var(--line);flex:none}
+.cmp ul.ls{margin:0;padding-left:16px}.cmp ul.ls li{margin:3px 0}
+.pic{margin:0 0 8px}
+.pic img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px;display:block;background:var(--panel)}
+.pic figcaption{font-size:12px;color:var(--mute);margin-top:3px}
+details{margin-top:10px;border-top:1px solid var(--line)}
+summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+details ul{font-size:14px;padding-left:18px}
+.small{font-size:14px;color:var(--mute)}
+
+/* line-up and settings */
+:root{--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888)}
+.lineup{padding-top:20px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+.luhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin-bottom:10px}
+.luhead h2{font-size:21px;margin:0}
+.count{font-size:14px;font-weight:700;color:var(--blue)}
+.luhead .note{flex-basis:100%;margin:0}
+.fl{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.fl button{font-size:13.5px;font-weight:600;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);cursor:pointer}
+.fl button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fl button[aria-pressed=true]::before{content:"\2713  "}
+.fl .reset{border-style:dashed;color:var(--blue)}
+.fl .fll{font-size:13px;color:var(--mute);font-weight:600;align-self:center;margin-right:2px}
+.lu{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:10px}
+.lc{position:relative;display:block;text-align:left;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer;overflow:hidden;font-size:14px}
+.lc .ph{display:block;aspect-ratio:16/10;background:var(--c1);position:relative;color:#ffffffd9}
+.lc .ph svg{position:absolute;left:15%;top:24%;width:70%;height:56%}
+.lc .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.lc .tx{display:block;padding:7px 9px 9px}
+.lc b{display:block;font-size:14px;line-height:1.2}
+.lc .pr{display:block;font-size:12.5px;color:var(--mute)}
+.lc .state{display:inline-block;margin-top:5px;font-size:11.5px;font-weight:700;line-height:1.3;padding:2px 8px;border-radius:9px;background:var(--tint);color:var(--blue)}
+.lc.off{background:transparent;border-style:dashed}
+.lc.off .ph{filter:grayscale(1);opacity:.45}
+.lc.off b{text-decoration:line-through;color:var(--mute)}
+.lc.off .state{background:var(--line);color:var(--mute)}
+.lc.base{cursor:default;border:2px solid var(--ink)}
+.lc.base .state{background:var(--band);color:#fff}
+.lc:not(.base):hover{border-color:var(--blue)}
+.credits{font-size:12px;color:var(--mute);margin:8px 0 0}
+.credits a{color:var(--mute)}
+
+/* spider chart */
+.spw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px 36px;align-items:start;margin-top:8px}
+.radar{position:relative;width:100%;max-width:560px;justify-self:center}
+.radar svg{display:block;overflow:visible}
+.radar .ring{fill:none;stroke:var(--line)}
+.radar .ring.out{stroke:var(--grey)}
+.radar .spoke{stroke:var(--line)}
+.radar .al{fill:var(--ink);font-size:13px;font-weight:700}
+.radar .sub{fill:var(--mute);font-size:11px;font-weight:500}
+.radar g{color:var(--sc);transition:opacity .15s}
+.radar .poly{fill:currentColor;fill-opacity:.13;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.radar .pt{fill:currentColor;stroke:var(--bg);stroke-width:2}
+.radar .pt.nd{fill:var(--bg);stroke:currentColor}
+.radar .kpoly{fill:none;stroke:var(--ink);stroke-width:2;stroke-dasharray:6 4;stroke-linejoin:round}
+.radar .kpt{fill:var(--ink)}
+.radar .dim{opacity:.22}
+.radar .hit{fill:transparent;cursor:pointer}
+.tip{position:absolute;z-index:2;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.35;padding:6px 9px;border-radius:6px;white-space:nowrap;transform:translate(-50%,calc(-100% - 12px));opacity:0;transition:opacity .12s}
+.tip.on{opacity:1}
+.s1{--sc:var(--s1)}.s2{--sc:var(--s2)}.s3{--sc:var(--s3)}
+.rchips button{display:inline-flex;align-items:center;gap:7px}
+.rchips button .sw{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--grey);flex:none}
+.rchips button[aria-pressed=true]{background:var(--bg);border:2px solid var(--sc);color:var(--ink)}
+.rchips button[aria-pressed=true] .sw{background:var(--sc);border-color:var(--sc)}
+.rt{border-collapse:collapse;width:100%;font-size:14px}
+.rt th,.rt td{text-align:left;padding:7px 6px;border-top:1px solid var(--line);vertical-align:top;line-height:1.3}
+.rt thead th{font-size:13px;border-top:2px solid var(--ink);white-space:nowrap}
+.rt td{font-variant-numeric:tabular-nums}
+.rt th[scope=row]{color:var(--mute);font-weight:600;font-size:13px}
+.rt .k{display:inline-block;width:16px;border-top:3px solid var(--sc);vertical-align:4px;margin-right:6px}
+.rt .k.kd{border-top:2px dashed var(--ink)}
+.rt b{font-weight:800}
+.c0 .row2{display:flex;align-items:center;gap:10px;margin-top:6px;flex-wrap:wrap}
+.c0 .swm{margin-top:0}
+.hide{font-size:12px;font-weight:600;color:var(--mute);background:none;border:1px solid var(--line);border-radius:999px;padding:0 9px;min-height:26px;cursor:pointer}
+.hide:hover{color:var(--hot);border-color:var(--hot)}
+@media(max-width:1000px){.lu{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:136px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity}.lc{scroll-snap-align:start}}
+@media(max-width:900px){.spw{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.rt{font-size:13px}.rt th,.rt td{padding:6px 4px}}
+
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* spider additions */
+.radar .tick{fill:var(--mute);font-size:10.5px;paint-order:stroke;stroke:var(--panel);stroke-width:3px;stroke-linejoin:round}
+.rchips button.kc[aria-pressed=true]{background:var(--bg);border:2px solid var(--ink);color:var(--ink)}
+.rchips .sw.kd{border:0;border-top:2.5px dashed var(--grey);border-radius:0;height:0;width:16px}
+.rchips button.kc[aria-pressed=true] .sw.kd{background:none;border-top-color:var(--ink)}
+.hostnote{margin:10px 0 0;font-weight:600}
+/* listings */
+.lists{columns:2 24em;column-gap:40px;margin-top:6px}
+.lg{break-inside:avoid;margin-bottom:20px}
+.lg h3{display:flex;align-items:center;gap:8px;font-size:16px;margin:0 0 4px}
+.lg ul{list-style:none;margin:0;padding:0}
+.lg li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;border-top:1px solid var(--line);padding:8px 0}
+.lrow{flex:1 1 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 12px;text-decoration:none;color:var(--ink)}
+.lsrc{font-weight:700;font-size:14.5px;color:var(--blue)}
+.ldet{grid-column:1;font-size:13.5px;color:var(--mute);line-height:1.35}
+.lprice{grid-column:2;grid-row:1/3;align-self:center;font-stretch:108%;font-size:16px;white-space:nowrap}
+.lrow:hover .lsrc,.lrow:focus-visible .lsrc{text-decoration:underline}
+.srch .lsrc{font-weight:600}
+.pvb{font-size:12px;font-weight:600;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:0 10px;min-height:30px;cursor:pointer;flex:none}
+.ipv{flex-basis:100%;margin-top:4px}
+.pop{position:fixed;z-index:20;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 36px #00000038;padding:10px}
+.pvh{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-bottom:6px}
+.pvh span{color:var(--mute)}
+.pvi{position:relative;aspect-ratio:4/3;background:var(--panel);border:1px solid var(--line);border-radius:6px;overflow:hidden;display:grid;place-items:center}
+.pvi img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:0;transition:opacity .2s}
+.pvi.ok img{opacity:1}
+.pvl{font-size:13px;color:var(--mute);padding:14px;text-align:center}
+.pvi.ok .pvl{display:none}
+.pvd{font-size:13px;color:var(--mute);margin:6px 0 0}
+@media(hover:hover){.pvb{display:none}}
+@media(max-width:900px){.glance{grid-template-columns:minmax(0,1fr)}.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15em),1fr));gap:0 20px}}
+@media(max-width:860px){
+ .figs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .mh{display:none}
+ .mr{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;padding:14px 10px}
+ .mr>.c0{grid-column:1/-1}
+ .s.opt{display:none}
+ #sorter{flex-wrap:nowrap;overflow-x:auto;max-width:100%}
+ #sorter button{flex:none}
+ .mr>[data-l]::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute);font-weight:600;margin-bottom:2px}
+}
+@media(max-width:860px){#boots{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-flow:row}}
+@media(max-width:640px){
+ .stations{display:none}
+ .row,.brow{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}
+ .row .bar,.brow .icons{grid-column:1/-1;grid-row:2}
+ .bl b{display:inline;margin-right:4px}
+ .cmp{grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:0 10px}.cmp .lb{grid-column:1/-1;border-bottom:0;padding-bottom:0}.cmp>div{font-size:13.5px}.cmp .hd b{font-size:16px}
+}
+@media(prefers-reduced-motion:no-preference){.bar i,.mb i{transition:width .4s ease}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="case" viewBox="0 0 24 34"><rect x="2" y="6" width="20" height="26" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 6V2h8v4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 12v14M16 12v14" stroke="currentColor" stroke-width="1.5"/></symbol>
+<symbol id="pram" viewBox="0 0 64 34"><path d="M4 6h30a14 14 0 0 1-14 14H6z" fill="currentColor" opacity=".85"/><path d="M6 20h40l8-16h6" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="12" cy="28" r="5" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="40" cy="28" r="5" fill="none" stroke="currentColor" stroke-width="2.5"/></symbol>
+<symbol id="carsil" viewBox="0 0 120 50"><path d="M6 37c0-5 2-8 8-9l16-3 15-12c3-2 6-3 10-3h25c5 0 8 2 11 5l9 10 10 2c4 1 6 4 6 8v3c0 2-1 3-3 3h-7a11 11 0 0 0-22 0H44a11 11 0 0 0-22 0h-13c-2 0-3-1-3-3z" fill="currentColor"/><path d="M40 25l13-10c2-1 3-2 6-2h10v12zM73 25V13h11c3 0 5 1 7 3l8 9z" fill="#00000030"/><circle cx="33" cy="41" r="8" fill="currentColor"/><circle cx="85" cy="41" r="8" fill="currentColor"/><circle cx="33" cy="41" r="3.5" fill="#00000030"/><circle cx="85" cy="41" r="3.5" fill="#00000030"/></symbol>
+</svg>
+
+<header class="band top">
+<div class="wrap">
+<p class="kick" id="kick">Replacing the Kona: eight used EVs under £18,000</p>
+<h1 id="h1">Every alternative has a bigger boot than the Kona. Five also cut the Christmas charging stop from 46 minutes to between 20 and 31.</h1>
+<p class="lede">The Kona is still the cheapest to buy, from about £10,000. Facts only, no recommendation. Prices and listings checked 28 November 2026.</p>
+<div class="figs" id="figs"></div>
+<nav class="nav" aria-label="Sections"><a href="#lineup">Line-up</a><a href="#overview">Overview</a><a href="#spider">Spider chart</a><a href="#table">All cars</a><a href="#listings">Listings</a><a href="#trip">Enniskillen trip</a><a href="#boot">Boot</a><a href="#know">Good to know</a><a href="#details">Car details</a><a href="#notes">Sources</a></nav>
+</div>
+</header>
+
+<section class="band lineup" id="lineup" aria-label="Line-up and settings">
+<div class="wrap">
+<div class="luhead"><h2>The line-up</h2><span class="count" id="count"></span><p class="note">Tap a car to take it out, or use a quick filter. The sections below update; Car details keeps all eight. Your choices are remembered on this device.</p></div>
+<div class="fl" id="fl" role="group" aria-label="Quick filters"></div>
+<div class="lu" id="lu"></div>
+<p class="credits" id="credits" hidden></p>
+<p class="note hostnote" id="hostnote" hidden></p>
+</div>
+</section>
+
+<section class="band" id="overview">
+<div class="wrap glance">
+<div>
+<h2>Boot size against the charging stop to Enniskillen</h2>
+<p class="note">Each dot is a car. Further right is a bigger boot; higher up is a shorter winter charging stop each way. The shaded area beats the Kona on both.</p>
+<div class="scatter" id="scatter"></div>
+</div>
+<div class="groups" id="groups"></div>
+</div>
+</section>
+
+<section class="band alt" id="spider">
+<div class="wrap">
+<h2>Strengths and weaknesses, spoke by spoke</h2>
+<p class="note">Pick the Kona (dashed) and up to three other cars. Further out is better on every spoke. Each spoke has its own scale in real units, shown under its name from the middle to the edge, with the half-way value marked. Tap a point for its figure; the table has them all.</p>
+<div class="spw">
+<div class="radar" id="radar"></div>
+<div>
+<div class="chips rchips" id="rchips" role="group" aria-label="Cars on the spider chart"></div>
+<table class="rt" id="rt"></table>
+<p class="note" id="rtnote" style="margin-top:8px">Bold is the best of the cars shown. Running cost is charging a year at 8,000 miles.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="table">
+<div class="wrap">
+<div class="head"><div><h2>All cars at a glance, measured against the Kona</h2>
+<p class="note" style="margin:0">Blue is better than the Kona, vermilion is worse, grey is about the same. The black tick on each bar is the Kona. Tap a car's name for its full details, or Take out to drop it.</p></div>
+<div class="seg" role="group" aria-label="Sort by" id="sorter"><span class="sortl">Sort</span></div></div>
+<div class="mx" id="mx"></div>
+<p class="note" style="margin-top:10px">Winter figures assume a 6°C motorway day. Charging costs use 8,000 miles a year, mostly on lamp posts. Theft risk from DVLA data for January to June 2026 (Model 3: 2024 figures).</p>
+</div>
+</section>
+
+<section class="band alt" id="listings">
+<div class="wrap">
+<h2>Cars for sale we found</h2>
+<p class="note" id="listCount"></p>
+<p class="note hostnote" id="listHost" hidden></p>
+<div class="lists" id="lists"></div>
+</div>
+</section>
+
+<section class="band" id="trip">
+<div class="wrap">
+<div class="head"><div><h2 id="tripTitle">London to Enniskillen</h2>
+<p class="note" style="margin:0">210 miles to the Birkenhead ferry, 8 hours at sea with no charging on board, then 83 miles from Belfast. Leaving full from a lamp post, arriving with 10% left. Each bar is to scale apart from the ferry.</p></div>
+<div class="seg" role="group" aria-label="Season"><button id="sW" aria-pressed="true">Winter</button><button id="sS" aria-pressed="false">Summer</button></div></div>
+<div class="stations"><span></span><div class="st" id="st"></div><span>Stop, battery at ferry</span></div>
+<div id="rows"></div>
+<div class="key"><span><i style="background:var(--drive)"></i>Driving</span><span><i style="background:var(--blue)"></i>Rapid charging stop, including 5 minutes to park and plug in</span><span><i style="background:var(--sea)"></i>Ferry, not to scale</span></div>
+</div>
+</section>
+
+<section class="band alt" id="boot">
+<div class="wrap">
+<h2 id="bootTitle">What fits with a folded pushchair in</h2>
+<p class="note">Carry-on cases (56 x 35 x 23 cm) from What Car?'s boot tests, less about 3 to 4 case spaces for a full-size pushchair. Solid cases should fit alongside it; faded ones might.</p>
+<div id="boots"></div>
+<p class="note" style="margin-top:10px">The Kona has no What Car? case test, so its figure is an estimate from its litres. The Model 3 counts a deep underfloor well, and its saloon bootlid leaves a letterbox-shaped opening, so try the pushchair before buying. Seats folded, the Enyaq takes 1,710 litres and the Kona 1,114.</p>
+</div>
+</section>
+
+<section class="band" id="know">
+<div class="wrap">
+<h2>Good to know</h2>
+<div class="cols" style="margin-top:12px">
+<div class="card"><h3>The Enniskillen run</h3><ul>
+<li>No charging on the Stena ferry. Sailings about 10:30 or 11:00 and 22:30; vehicle check-in closes about an hour before.</li>
+<li>The stop falls around Stoke on the M6. InstaVolt's ultra-rapid site at McDonald's Prenton is a few minutes from the terminal.</li>
+<li>The e-Niro only just makes it on one stop in winter, so a short top-up in Northern Ireland is the realistic plan.</li>
+<li>Coming back you leave Enniskillen full from the home charger and need the same one stop in England. With a baby, a 30 to 45 minute break may happen anyway.</li>
+</ul></div>
+<div class="card"><h3>Running costs</h3><ul>
+<li id="tripCost"></li>
+<li>Road tax is the £200 standard rate for all eight. None pays the expensive car supplement.</li>
+<li>A 3p-a-mile charge is planned from April 2028: about £180 to £300 a year at your mileage.</li>
+<li>A November 2026 report warned rapid prices could pass £1 per kWh in 2027. Tesla owners pay less on Superchargers, so the Model 3's real cost is likely below the figure shown.</li>
+</ul></div>
+<div class="card"><h3>Arlo, bikes and lamp posts</h3><ul>
+<li>All eight have ISOFIX on both outer rear seats. The Kona is the tightest for a rear-facing seat; the Ioniq 5 has a flat floor and a sliding rear bench.</li>
+<li>None takes an adult bike with the seats up. A tow-bar rack or roof bars is the realistic option; Hyundai does not recommend towing with the Kona Electric.</li>
+<li>London lamp posts are mostly 3 to 5kW, so filling a big battery is an overnight job. The Kona and both Niros have the port in the nose; the rest have it at the back.</li>
+</ul></div>
+</div>
+</div>
+</section>
+
+<section class="band alt" id="details">
+<div class="wrap">
+<h2>Car details: pick up to three</h2>
+<p class="note">All eight, including any taken out of the line-up. Warranty, theft, faults to check, colours and cars for sale. The best figure among the cars picked is in blue.</p>
+<div class="chips" id="chips" role="group" aria-label="Choose cars to compare"></div>
+<div id="cmp" class="cmp"></div>
+</div>
+</section>
+
+<section class="band" id="notes">
+<div class="wrap">
+<h2>Assumptions and sources</h2>
+<details><summary>How the numbers were worked out</summary>
+<p class="small"><b>Measured or published:</b> boot litres (maker and reviewer figures), What Car? suitcase counts, peak charging power and 10 to 80% times (EV Database, Kia, Skoda, independent Model 3 tests), ferry times and onboard charging policy (Stena Line, Direct Ferries), distances (Rome2Rio, Discover Northern Ireland), charging prices (Zapmap, October 2026), theft and recall data (DVLA, DVSA).</p>
+<p class="small"><b>Estimated:</b> winter range and consumption (midpoint of EV Database's cold and mild motorway cases, roughly a 6°C December day), a 10% winter charging penalty, the pushchair taking 3 to 4 case spaces, the Kona's case count, drive times, 70% of charging at 54p per kWh on lamp posts and 30% at 82p on rapids, and 10% charging losses. The trip model caps rapid charging at 80% and keeps a 10% buffer. Ioniq 5 figures are for the 77kWh rear-wheel-drive car; the earlier 73kWh car has a slightly smaller battery.</p>
+<p class="small"><b>Spider chart:</b> each spoke has a fixed scale in real units: boot 0 to 600 litres, winter range 0 to 250 miles, charging stop 60 minutes in the middle to 0 at the edge, running cost £2,000 a year to £0, starting price £20,000 to £0, and theft risk from very high in the middle to low at the edge. The Polestar 2 has no UK theft data, so its point sits between high and moderate as an open circle. Page previews in the listings are snapshots from WordPress.com's mShots service and may be a day or so old.</p>
+</details>
+<details><summary>Source links</summary><ul id="src"></ul></details>
+</div>
+</section>
+
+<div class="pop" id="pop" hidden></div>
+<script>
+{
+const C=[
+{id:'kona',n:'Hyundai Kona Electric',sh:'Kona',sp:'64kWh, pre-facelift 2018-21',u:64,hc:376,hm:291,cc:320,cm:229,kw:64,t:'44 min',pk:'77kW',boot:332,down:1114,fr:0,cases:4,est:true,port:'Front, nose',warm:'Battery heater fitted, but no warming on the way to a charger',tesla:'Full speed (its 77kW limit)',
+ price:'£10,000 to £16,000 (2020-21 cars £11,000 to £16,000)',war:'Battery to 2028-29 (8 years or 100,000 miles, transfers). 5-year car warranty mostly ended',hp:'Standard on UK pre-facelift 64kWh',theft:'Moderate. Insurance group 27 (2021 Premium SE)',chk:'Battery recalls R/2020/308, R/2021/087 and R/2026/128 done, with invoices. Full Hyundai service history, or the battery cover can lapse. 12V battery, reduction-gear whine',
+ col:[['Ceramic Blue','#2f9cc6'],['Acid Yellow','#c6cf33'],['Tangerine Comet','#c4622f'],['Chalk White','#ebe8e1'],['Galactic Grey','#6b7074']],colNote:'Ceramic Blue was the launch colour and a pearl option, so it is common but not dominant.'},
+{id:'eniro',n:'Kia e-Niro',sh:'e-Niro',sp:'64kWh, 2019-22',u:64,hc:389,hm:303,cc:328,cm:242,kw:64,t:'44 min',pk:'77kW',boot:451,down:1405,fr:0,cases:5,port:'Front, nose',warm:'No warming on the way to a charger',tesla:'Full speed (its 77kW limit)',
+ price:'£11,500 to £16,500',war:'Kia 7 years or 100,000 miles: ends 2026 to 2029 depending on age',hp:'Higher trims (check)',theft:'Higher (Niro family)',chk:'Recall check on GOV.UK. Same battery and motor as the Kona. Top average battery health (97.25%) in a 2026 Aviloo-based study',
+ col:[],colNote:'Colour range not checked here. Filter listings by colour.'},
+{id:'niro',n:'Kia Niro EV',sh:'Niro EV',sp:'64.8kWh, 2022 on',u:64.8,hc:381,hm:295,cc:324,cm:236,kw:70,t:'41 min',pk:'80kW',boot:475,down:1392,fr:0,cases:7,port:'Front, nose',warm:'Check the trim',tesla:'Full speed (its 80kW limit)',
+ price:'£14,000 to £17,000',war:'Kia 7 years or 100,000 miles: to 2029-30',hp:'Check the trim',theft:'Higher: Niro 2 EV and 4 EV in the DVLA top 20',chk:'What Car? readers rate it reliable with no serious issues. Charging is barely faster than the Kona',
+ col:[['Mineral Blue','#45698c'],['Runway Red','#9b1d24'],['Cityscape Green','#4f5f52'],['Interstellar Grey','#5a5f63']],colNote:'Cityscape Green was offered on top-spec 4 cars.'},
+{id:'ioniq',n:'Hyundai Ioniq 5',sh:'Ioniq 5',sp:'77kWh RWD, mid-2022 on',u:74,hc:435,hm:336,cc:361,cm:271,kw:124,t:'18 min (350kW), about 25 (150kW)',pk:'about 230kW',boot:527,down:1587,fr:57,cases:7,port:'Rear right',warm:'Standard on 77kWh cars. Earlier 73kWh cars: check the update was done',tesla:'Slower, about 90 to 126kW reported, as it is an 800V car',
+ price:'£13,000 to £18,000 (77kWh cars from about £15,000, often with higher mileage)',war:'Hyundai 5 years, unlimited miles, to 2027-28. Battery 8 years or 100,000 miles',hp:'Option on Premium (check)',theft:'Highest: 3rd most stolen UK car, and thefts rising',chk:'ICCU recall R/2024/164 done, with invoice. What Car? reliability score 80.7%, among the lowest for EVs. Budget £500 to £700 for an immobiliser and tracker',
+ col:[['Lucid Blue','#6f95c2'],['Digital Teal','#2d6f6f'],['Mystic Olive','#626c4c'],['Gravity Gold matte','#a7997a']],colNote:'Same brand as the Kona, with retro pixel styling.'},
+{id:'ev6',n:'Kia EV6',sh:'EV6',sp:'77.4kWh RWD, 2021-23',u:74,hc:411,hm:322,cc:344,cm:255,kw:124,t:'18 min (350kW), about 25 (150kW)',pk:'about 230kW',boot:490,down:1300,fr:52,cases:7,port:'Rear right',warm:'Check the car',tesla:'Slower, about 90 to 120kW reported, as it is an 800V car',
+ price:'£15,000 to £18,000 (cars under £18,000 tend to have higher mileage)',war:'Kia 7 years or 100,000 miles: to 2028-30',hp:'Most GT-Line cars',theft:'High',chk:'ICCU recall R/2024/197 done, with invoice. What Car? rates its reliability below the Ioniq 5',
+ col:[['Yacht Blue','#1f3a5f'],['Runway Red','#9b1d24'],['Moonscape matte','#7b8084']],colNote:'Lower and sportier in shape than the others.'},
+{id:'enyaq',n:'Skoda Enyaq iV 80',sh:'Enyaq iV 80',sp:'77kWh, 2021-23',u:77,hc:393,hm:306,cc:335,cm:245,kw:88,t:'about 37 min (135kW), 38 (125kW)',pk:'125 or 135kW',boot:585,down:1710,fr:0,cases:9,port:'Rear right',warm:'Check the car',tesla:'Full speed (its 135kW limit)',
+ price:'£14,000 to £18,000',war:'3-year car warranty ended. Battery 8 years or 100,000 miles, to 2029-31',hp:'Option',theft:'Low to moderate. Insurance group 26 to 28',chk:'Cars built from January 2022 charge at 135kW. Software updates done. Current What Car? reliability score not confirmed',
+ col:[['Race Blue','#1f4ea3'],['Energy Blue','#2f86c9'],['Mamba Green','#50703a']],colNote:'The most conservative styling here.'},
+{id:'pole',n:'Polestar 2',sh:'Polestar 2',sp:'78kWh Long Range Single Motor, 2021-23',u:75,hc:405,hm:313,cc:341,cm:250,kw:97,t:'34 min',pk:'150kW',boot:405,down:1095,fr:35,cases:7,port:'Rear left',warm:'Check the car',tesla:'Full speed (its 150kW limit)',
+ price:'£13,000 to £18,000 (2023 cars near London about £17,400 to £17,900)',war:'3-year or 60,000-mile car warranty ended or ending. Battery 8 years or 100,000 miles, to 2029-31',hp:'Only with the optional Plus pack',theft:'No UK theft figures found. Insurance group 35',chk:'What Car? 2024 reliability 89.3% (10th of 20 EVs). In the 2023 Driver Power survey 69% of first-year owners reported faults, mostly software. Battery health holds up well: 92.5% median at 93,000 miles (Aviloo). Polestar\'s finances: shares fell sharply after its 2026 half-year results and a $950m loan is due in early 2027. Serviced at Volvo workshops. Low rear seat, so try the child seat',
+ col:[['Midnight','#26324a'],['Jupiter (2023)','#bba99c'],['Thunder','#5b6066'],['Magnesium','#a9adb0'],['Snow','#eef0ee']],colNote:'Midnight, a dark blue, is the only colour that is not grey, black or white. Jupiter is a warm grey-gold. A fastback with a lifting tailgate, not a saloon bootlid.'},
+{id:'m3',n:'Tesla Model 3',sh:'Model 3',sp:'Long Range AWD, 2021',u:72,hc:343,hm:262,cc:300,cm:215,kw:106,t:'about 27 to 31 min (independent tests)',pk:'250kW',boot:450,down:0,fr:88,cases:9,port:'Rear left',warm:'Automatic when navigating to a Supercharger',tesla:'Its own network, at Tesla owner prices',
+ price:'£14,000 to £18,000 (2021 Long Range near London: from £14,990 with 84,000 miles)',war:'4-year or 50,000-mile car warranty ended. Battery and drive unit 8 years or 120,000 miles, with 70% capacity guaranteed',hp:'Standard on 2021-on cars',theft:'Low: 33 Teslas stolen in the UK in 2024, mostly Model 3s. Insurance group 41',chk:'What Car? reliability 92.8% (8th of 15 EVs); bodywork and suspension faults most common. Many recalls, mostly fixed over the air, so check on GOV.UK. Battery health is the lowest of the cars here with data: 88.9% median at 93,000 miles (Aviloo), varying by battery supplier, so get a battery test. Saloon bootlid: try the pushchair. Serviced by Tesla',
+ col:[['Deep Blue','#1d3b6e'],['Red Multi-Coat','#a3121d'],['Midnight Silver','#4f5357'],['Pearl White','#f2f2ef']],colNote:'A true saloon with a bootlid hinged below the rear window.'}
+];
+const L1=210,L2=83,T=L1+L2,BUF=.1,CAP=.8,OH=5,SLOW=1.1,PAC=.54,PDC=.82,LOSS=1.1,M1=230/210,M2=95/83,FERRY=55;
+let season='winter',miles=8000;
+const r0=x=>Math.round(x);
+const gbp=x=>'£'+(Math.round(x/10)*10).toLocaleString('en-GB');
+function trip(c,s){
+ const w=s==='winter'?(c.hc+c.hm)/2:c.hm,k=w/1000,u=c.u,slow=s==='winter'?SLOW:1;
+ const need=Math.max(0,T*k+BUF*u-u),earliest=T-(CAP-BUF)*u/k,latest=(1-BUF)*u/k;
+ let st=Math.min(.85*u/k,L1-5);st=Math.max(st,earliest);st=Math.min(st,latest);
+ const chg=need/c.kw*60*slow,tot=chg+(need>0?OH:0);
+ const ferry=(u-st*k+need-(L1-st)*k)/u;
+ const cost=((T*k-need)*PAC+need*PDC)*LOSS;
+ return{k,range:u/k,need,st,chg,tot,ferry,cost,per100:100*k/c.kw*60*slow,stopSoc:1-st*k/u};
+}
+
+const EX={kona:{f:'2019_Hyundai_Kona_Electric_front_charging_4.2.18.jpg',a:'Kevauto',rel:'Recall-heavy history, fixed free',bat:'92.95% at 93,000 miles (Aviloo); 97.2% in a second study'},eniro:{f:'Kia_e-Niro_(DE;_2018).jpg',a:'Jakub CA',rel:'Good record',bat:'97.25%, best in a 2026 study'},niro:{f:'Kia_Niro_EV_(SG2)_1X7A7188.jpg',a:'Alexander Migl',rel:'What Car? readers rate it reliable',bat:'No study data found'},ioniq:{f:'Hyundai_Ioniq_5_IAA_2021_1X7A0189.jpg',a:'Alexander Migl',rel:'What Car? 80.7%, ICCU recall',bat:'93.6% at 93,000 miles (Aviloo)'},ev6:{f:'Kia_EV6_GT-Line_1X7A0317.jpg',a:'Alexander Migl',rel:'Below the Ioniq 5 (What Car?), ICCU recall',bat:'95.95% in a 2026 study'},enyaq:{f:'2021_Skoda_Enyaq_IV_80_Loft_Front.jpg',a:'Vauxford',rel:'Not confirmed',bat:'92.88% in a 2026 study'},pole:{f:'2022_Polestar_2_in_Thunder,_Front_Right,_08-04-2022.jpg',a:'Elise240SX',rel:'What Car? 89.3%; many early software faults',bat:'92.5% at 93,000 miles (Aviloo)'},m3:{f:'Tesla_Model_3_IMG_5264.jpg',a:'Alexander Migl',rel:'What Car? 92.8%',bat:'88.9% at 93,000 miles (Aviloo), lowest here'}};
+const PH={kona:'https://www.autotrader.co.uk/cars/used/hyundai/kona/electric',eniro:'https://www.autotrader.co.uk/cars/used/kia/e-niro',niro:'https://www.cinch.co.uk/used-cars/kia/niro-ev',ioniq:'https://www.autotrader.co.uk/cars/used/hyundai/ioniq-5',ev6:'https://www.autotrader.co.uk/cars/used/kia/ev6',enyaq:'https://www.autotrader.co.uk/cars/used/skoda/enyaq',pole:'https://www.autotrader.co.uk/cars/used/polestar/polestar-2',m3:'https://www.autotrader.co.uk/cars/used/tesla/model-3/long-range-awd'};
+const NOTE={kona:'No What Car? case test found for this car. About 3 to 4 cases is an estimate from its 332 litres (the e-Niro\'s 451 litres took 5).',
+eniro:'What Car? fitted 5 carry-on cases.',niro:'What Car? fitted 7 carry-on cases.',ioniq:'What Car? fitted 7 carry-on cases. The boot is fairly shallow; the 57-litre front boot takes cables.',ev6:'What Car? fitted 7 carry-on cases. The front boot takes cables only.',enyaq:'What Car? fitted 9 carry-on cases, the most here.',pole:'What Car? fitted 7 carry-on cases. Full hatchback opening; the front boot takes cables only.',
+m3:'What Car? fitted 9 carry-on cases in the main boot, some of them in a deep well under the floor, plus 1 in the front boot. The saloon bootlid leaves a letterbox-shaped opening, so a pushchair is harder to load than in the hatchbacks, though reviewers say one fits. Try yours before buying.'};
+const LS={
+kona:[['Cinch: 2021 Premium SE, Ceramic Blue, 38,637 miles, 1 owner, £15,999','https://www.cinch.co.uk/used-cars/hyundai/kona/details/f7365433-b1d8-4dc4-8bf8-e0484313d2c8'],['EV Experts, Surrey: recent Kona sales as a price guide','https://www.evexperts.co.uk/electric-cars-for-sale/hyundai/kona/39576/'],['Search Autotrader: used Kona, electric','https://www.autotrader.co.uk/cars/used/hyundai/kona/electric'],['Search Cinch: used Kona','https://www.cinch.co.uk/used-cars/hyundai/kona']],
+eniro:[['Cinch: 2022 "2 Long Range" 64kWh, 42,022 to 71,021 miles, £11,598 to £13,448','https://www.cinch.co.uk/used-cars/kia/e-niro/long-range'],['Search Cinch: all used e-Niro','https://www.cinch.co.uk/used-cars/kia/e-niro'],['Search Autotrader: used e-Niro','https://www.autotrader.co.uk/cars/used/kia/e-niro']],
+niro:[['Cinch: 2022 trim 2, 45,414 miles, £16,399','https://www.cinch.co.uk/used-cars/kia/niro-ev/details/2a84f440-8a17-4f30-8977-e91e015ea8fe'],['Cinch: 2023 trim 2, 53,795 miles, £15,999','https://www.cinch.co.uk/used-cars/kia/niro-ev/details/df277977-6395-4802-a088-5b156bf495b4'],['Search Cinch: used Niro EV','https://www.cinch.co.uk/used-cars/kia/niro-ev']],
+ioniq:[['LMC Cars, Upminster: 2023 58kWh Premium, 29,925 miles, £17,500 (smaller battery)','https://www.lmc-cars.co.uk/used/cars/hyundai/ioniq-5/58kwh-premium-hatchback-5dr-electric-auto-170-ps-9650'],['Hyundai approved used: Endeavour, N11, 2022 73kWh Premium, 79,186 miles, about £17,279 inc VAT','https://used.hyundai.co.uk/index.php/en/hyundai/ioniq-5'],['Search Autotrader: used Ioniq 5','https://www.autotrader.co.uk/cars/used/hyundai/ioniq-5'],['Search Autotrader: blue Ioniq 5','https://www.autotrader.co.uk/cars/used/hyundai/ioniq-5/blue']],
+ev6:[['Cinch: 2022 Air, 61,949 miles, £17,199','https://www.cinch.co.uk/used-cars/kia/ev6/details/e69ba7de-f914-4bd9-bd8d-70310a5f46ad'],['Search Cinch: used EV6','https://www.cinch.co.uk/used-cars/kia/ev6'],['Search Autotrader: used EV6','https://www.autotrader.co.uk/cars/used/kia/ev6']],
+pole:[['Invicta Horsham and Crawley: 2023 Long Range Single Motor, 44,000 to 50,000 miles, £17,399 to £17,850 (several)','https://www.honestjohn.co.uk/cars-for-sale/search/Polestar/2/shape-Hatchback/trim-Long--Range/?l=KT13+8QH'],['SB Autos, West Malling, Kent: 2023 Long Range, 41,378 miles, main-dealer serviced, £17,500','https://www.pistonheads.com/buy/listing/20003632'],['Mazz Motors, Surbiton: 2021 Long Range with a 93% battery health certificate','https://www.pistonheads.com/buy/listing/21023399'],['Search Autotrader: used Polestar 2','https://www.autotrader.co.uk/cars/used/polestar/polestar-2']],
+m3:[['Parkers, London: 2021 Long Range cars from £14,990 (84,400 miles)','https://www.parkers.co.uk/tesla/model-3/for-sale/location-london'],['Search Autotrader: Model 3 Long Range AWD','https://www.autotrader.co.uk/cars/used/tesla/model-3/long-range-awd']],
+enyaq:[['Monarch Cars, Upminster: 2023 80 ecoSuite, 29,142 miles, 96% battery health, £16,475 (via Cazoo)','https://www.cazoo.co.uk/cars/skoda/enyaq/london/'],['Cinch: 2021 80 ecoSuite, 45,657 miles, £17,899','https://www.cinch.co.uk/used-cars/skoda/enyaq-iv/2021-year'],['Search Autotrader: used Enyaq','https://www.autotrader.co.uk/cars/used/skoda/enyaq']]};
+const S=[['EV Database: Kona Electric 64kWh (2020-21)','https://ev-database.org/uk/car/1204/Hyundai-Kona-Electric-64-kWh'],['EV Database: Kia e-Niro 64kWh','https://ev-database.org/uk/car/1338/Kia-e-Niro-64-kWh'],['EV Database: Kia Niro EV','https://ev-database.org/uk/car/1666/Kia-Niro-EV'],['EV Database: Ioniq 5 Long Range 2WD (2022)','https://ev-database.org/uk/car/1662/Hyundai-IONIQ-5-Long-Range-2WD'],['EV Database: Kia EV6 Long Range 2WD','https://ev-database.org/uk/car/1481/Kia-EV6-Long-Range-2WD'],['EV Database: Skoda Enyaq iV 80','https://ev-database.org/uk/car/1280/Skoda-Enyaq-iV-80'],['evkx: Enyaq iV 80 charging curve','https://evkx.net/models/skoda/enyaq_iv/enyaq_iv80/charging/'],['Skoda UK: 135kW charging from January 2022','https://www.skoda.co.uk/news/details/skoda-powers-up-design-and-functionality-updates-for-new-2022-enyaq-iv'],['Hyundai UK: Ioniq 5 77.4kWh with battery conditioning','https://www.hyundai.news/uk/articles/press-releases/hyundai-ioniq-5-to-receive-product-enhancements-for-2023-model-year.html'],['Kia UK: Niro EV charging times','https://www.kia.com/uk/electric-hybrid-cars/charging-and-range/public-charging-duration/'],['Kona Electric UK brochure (heat pump, battery heater, colours)','https://www.howardsgroup.co.uk/assets/media/kona_electric_brochure15072019-123828.pdf'],['What Car?: Enyaq iV vs e-Niro boots','https://www.whatcar.com/news/new-skoda-enyaq-iv-vs-kia-e-niro-practicality/n23422'],['What Car?: Ioniq 5 boot','https://www.whatcar.com/news/new-hyundai-ioniq-5-vs-tesla-model-3-vs-volkswagen-id4-practicality/n23824'],['What Car?: EV6 boot','https://whatcar.com/news/new-kia-ev6-vs-new-polestar-2-vs-tesla-model-3-practicality/n24368'],['What Car?: Niro EV boot','https://production.whatcar.com/news/new-kia-niro-ev-vs-kia-soul-ev-practicality/n25344'],['Stena Line: onboard EV charging','https://www.stenaline.co.uk/faqs/onboard/can-i-charge-my-electric-car-onboard'],['Direct Ferries: Birkenhead to Belfast timetable','https://www.directferries.com/liverpool_belfast_ferry.htm'],['InstaVolt: Prenton, Birkenhead','https://instavolt.co.uk/location/electric-vehicle-charging-station-birkenhead-000673/'],['Rome2Rio: London to Birkenhead','https://www.rome2rio.com/s/London/Birkenhead'],['Discover Northern Ireland: Belfast to Enniskillen','https://discovernorthernireland.com/blog/post/getting-to-county-fermanagh/'],['Zapmap Price Index','https://www.zapmap.com/charging-price-index/'],['Carwow: rapid charging could pass £1 per kWh in 2027','https://www.carwow.co.uk/news/11543/ev-rapid-charging-costs-1-pound-kwh-2027-report-warns'],['E-GMP cars on Tesla Superchargers','https://tarantas.news/en/posts/id3163-hyundai-and-kia-vs-tesla-superchargers-slower-800v-charging'],['GOV.UK vehicle recall checker','https://www.check-vehicle-recalls.service.gov.uk/'],['EV Database: Polestar 2 Long Range Single Motor (2021-22)','https://ev-database.org/uk/car/1487/Polestar-2-Long-Range-Single-Motor'],['EV Database: Tesla Model 3 Long Range AWD (2021)','https://ev-database.org/uk/car/1321/Tesla-Model-3-Long-Range-AWD'],['What Car?: EV6 vs Polestar 2 vs Model 3 boots','https://whatcar.com/news/new-kia-ev6-vs-new-polestar-2-vs-tesla-model-3-practicality/n24368'],['Cazoo: Model 3 boot and bootlid','https://www.cazoo.co.uk/reviews/cars/tesla/model-3/'],['What Car?: used Model 3 prices','https://car-leasing.whatcar.com/tesla/model-3/hatchback/used-review/n22340'],['EV news: Polestar postpones Q3 2026 results','https://eletric-vehicles.com/geely/polestar/polestar-postpones-q3-results-two-days-out-amid-mounting-pressure/'],['Autotrader: used Ioniq 6','https://www.autotrader.co.uk/cars/used/hyundai/ioniq-6/2023'],['Cinch: used BMW i4 2022','https://www.cinch.co.uk/used-cars/bmw/i4-gran-coupe/2022-year'],['What Car?: most reliable electric cars (Model 3 92.8%)','https://www.whatcar.com/news/most-reliable-electric-cars/n26158'],['Bumper: Polestar 2 reliability (What Car? 2024, Driver Power)','https://www.bumper.co/blog/polestar-2-reliability-issues'],['Polestar UK: warranty','https://www.polestar.com/uk/support/faq/warranty/'],['Auto Express: Polestar 2 vs Model 3 warranty and Volvo servicing','https://autoexpress.co.uk/polestar/2/352983/polestar-2-review-reliability-and-safety'],['Polestar: Plus pack heat pump','https://www.polestar.com/uk/polestar-2-2023/plus-pack'],['Parkers: Polestar 2 insurance groups','https://parkers.co.uk/polestar/2/fastback-2020/insurance-groups'],['Parkers: Model 3 insurance groups','https://parkers.co.uk/tesla/model-3/saloon-2016/insurance-groups'],['Carwow: Tesla thefts 2024','https://www.carwow.co.uk/news/9018/cars-most-likely-to-be-stolen-dvla-data'],['Aviloo battery report 2026 (via Canberra Times)','https://www.canberratimes.com.au/story/9347918/how-long-an-ev-battery-will-last-revealed/'],['InsideEVs: 2021 Model 3 Long Range charging test','https://insideevs.com/news/519382/tesla-model3-82kwh-charging-analysis/'],['Carwow: Polestar 2 colours','https://www.carwow.co.uk/polestar/2/colours'],['Polestar: Space and Jupiter colours','https://about.polestar.com/news/details-make-a-difference-polestar-2-design-and-performance-upgrades']];
+const yearly=(c,m)=>m*((c.cc+c.cm)/2/1000)*LOSS*(.7*PAC+.3*PDC);
+const K=C.find(c=>c.id==='kona'),WT=c=>trip(c,'winter'),by=id=>C.find(c=>c.id===id);
+const G={kona:0,eniro:1,niro:1,ioniq:2,ev6:2,enyaq:2,pole:2,m3:3};
+const PR={kona:[10,16],eniro:[11.5,16.5],niro:[14,17],ioniq:[13,18],ev6:[15,18],enyaq:[14,18],pole:[13,18],m3:[14,18]};
+const TH={kona:['Moderate',2],eniro:['High',3],niro:['High',3],ioniq:['Very high',4],ev6:['High',3],enyaq:['Low to moderate',1.5],pole:['No UK data',null],m3:['Low',1]};
+const HPS={kona:1,m3:1};
+const fk=x=>'£'+(Number.isInteger(x)?x:x.toFixed(1))+'k';
+const lohi=c=>[Math.max(0,c.cases-4),Math.max(0,c.cases-3)];
+const span=(ids,f,fmt)=>{const v=ids.map(id=>f(by(id))),a=fmt(Math.min(...v)),b=fmt(Math.max(...v));return a===b?a:a+' to '+b};
+const listJoin=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+const NUM=['No','One','Two','Three','Four','Five','Six','Seven','Eight'];
+const imgURL=(id,w)=>'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(EX[id].f)+'?width='+w;
+const fileURL=id=>'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(EX[id].f);
+
+/* ---------- settings: which cars are in the line-up ---------- */
+const KEY='ev-compare-lineup-v1';
+let man={},flt={theft:false,saloon:false,hp:false,fast:false};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){for(const id in s.man||{})if(by(id)&&id!=='kona'&&(s.man[id]==='in'||s.man[id]==='out'))man[id]=s.man[id];for(const k in flt)flt[k]=!!(s.flt||{})[k]}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({man,flt}))}catch(e){}};
+const FL=[
+ {k:'theft',l:'Hide high theft risk',why:'high theft risk',hide:c=>(TH[c.id][1]||0)>=3},
+ {k:'saloon',l:'Hide the saloon',why:'saloon bootlid',hide:c=>c.id==='m3'},
+ {k:'hp',l:'Heat pump as standard',why:'no standard heat pump',hide:c=>!HPS[c.id]},
+ {k:'fast',l:'At least 10 min quicker stop',why:'stop not 10 min quicker',hide:c=>WT(K).tot-WT(c).tot<10}
+];
+const why=c=>{if(c===K||man[c.id]==='in')return null;if(man[c.id]==='out')return 'Taken out';const r=FL.filter(f=>flt[f.k]&&f.hide(c)).map(f=>f.why);return r.length?'Out: '+r[0]:null};
+const shown=()=>C.filter(c=>!why(c));
+const anyOff=()=>Object.keys(man).length||FL.some(f=>flt[f.k]);
+
+function drawLineup(){
+ const S=shown();
+ document.getElementById('count').textContent=`Showing ${S.length} of ${C.length}`;
+ document.getElementById('fl').innerHTML='<span class="fll">Quick filters</span>'+FL.map(f=>`<button data-f="${f.k}" aria-pressed="${flt[f.k]}">${f.l}</button>`).join('')+(anyOff()?'<button class="reset" data-reset="1">Show all eight</button>':'');
+ document.getElementById('lu').innerHTML=C.map(c=>{const w=why(c),isK=c===K;
+  return `<button class="lc${isK?' base':''}${w?' off':''}" data-id="${c.id}"${isK?' aria-disabled="true"':` aria-pressed="${!w}"`} aria-label="${c.n}: ${isK?'baseline, always shown':w?'out of the line-up, tap to bring back':'in the line-up, tap to take out'}">
+<span class="ph" style="--c1:${(c.col[0]||['','#7d8c91'])[1]}"><svg viewBox="0 0 120 50" aria-hidden="true"><use href="#carsil"/></svg><img class="lim" src="${imgURL(c.id,400)}" alt="" loading="lazy"></span>
+<span class="tx"><b>${c.sh}</b><span class="pr">${fk(PR[c.id][0])} to ${fk(PR[c.id][1])}</span><span class="state">${isK?"Jo's choice":w||'In'}</span></span></button>`}).join('');
+ document.querySelectorAll('img.lim').forEach(i=>{
+  const gone=()=>i.remove(),ok=()=>{document.getElementById('credits').hidden=false};
+  if(i.complete&&i.naturalWidth===0&&i.src)gone();else if(i.complete&&i.naturalWidth)ok();
+  i.addEventListener('error',gone,{once:true});i.addEventListener('load',ok,{once:true})});
+}
+document.getElementById('credits').innerHTML='Photos from Wikimedia Commons, licence on each file page: '+C.map(c=>`<a href="${fileURL(c.id)}">${c.sh}</a> by ${EX[c.id].a}`).join(', ')+'.';
+document.getElementById('lineup').addEventListener('click',e=>{
+ const f=e.target.closest('[data-f]'),r=e.target.closest('[data-reset]'),b=e.target.closest('.lc');
+ if(f)flt[f.dataset.f]=!flt[f.dataset.f];
+ else if(r){man={};for(const k in flt)flt[k]=false}
+ else if(b&&b.dataset.id!=='kona'){const id=b.dataset.id,c=by(id),filt=FL.some(x=>flt[x.k]&&x.hide(c));
+  if(why(c)){if(filt)man[id]='in';else delete man[id]}else{if(filt)delete man[id];else man[id]='out'}}
+ else return;
+ save();render();
+});
+
+/* ---------- header ---------- */
+function drawHead(){
+ const S=shown(),A=S.filter(c=>c!==K),kt=WT(K).tot,fast=A.filter(c=>kt-WT(c).tot>=10);
+ const all=A.length===C.length-1,mins=a=>{const lo=r0(Math.min(...a.map(c=>WT(c).tot))),hi=r0(Math.max(...a.map(c=>WT(c).tot)));return lo===hi?`${lo}`:`between ${lo} and ${hi}`};
+ document.getElementById('kick').textContent=`Replacing the Kona: ${all?'eight':`${S.length} of eight`} used EVs under £18,000`;
+ let h;
+ if(!A.length)h="Only the Kona is in the line-up. Tap cars below to bring them back.";
+ else{
+  h=`${all?'Every alternative has':A.length===1?`The ${A[0].sh} has`:A.length===2?'Both alternatives have':`All ${NUM[A.length].toLowerCase()} alternatives have`} a bigger boot than the Kona. `;
+  if(!fast.length)h+=A.length===1?`Its Christmas charging stop is ${r0(WT(A[0]).tot)} minutes, against the Kona's ${r0(kt)}.`:`None cuts the Christmas charging stop by 10 minutes or more from the Kona's ${r0(kt)}.`;
+  else if(fast.length===A.length)h+=A.length===1?`It also cuts the Christmas charging stop from ${r0(kt)} minutes to ${r0(WT(A[0]).tot)}.`:`${A.length===2?'Both':'All of them'} also cut the Christmas charging stop from ${r0(kt)} minutes to ${mins(fast)}.`;
+  else h+=`${NUM[fast.length]} also ${fast.length===1?'cuts':'cut'} the Christmas charging stop from ${r0(kt)} minutes to ${mins(fast)}.`;
+ }
+ document.getElementById('h1').textContent=h;
+ const st=S.map(c=>WT(c).tot),bt=S.map(c=>c.boot),pl=Math.min(...S.map(c=>PR[c.id][0])),ph=Math.max(...S.map(c=>PR[c.id][1]));
+ document.getElementById('figs').innerHTML=[
+  ['1 stop',`each way to Enniskillen in winter, in every car`],
+  [`${r0(Math.min(...st))} to ${r0(Math.max(...st))} min`,`for that stop. The Kona's takes ${r0(kt)}`],
+  [`${Math.min(...bt)} to ${Math.max(...bt)} L`,`boot space. The Kona's is the smallest`],
+  [`${fk(pl)} to ${fk(ph)}`,'typical prices. The Kona starts lowest']
+ ].map(f=>`<div><b>${f[0]}</b><span>${f[1]}</span></div>`).join('');
+}
+
+/* ---------- groups ---------- */
+function grp(g,t,ids,li){return `<div class="grp g${g}"><h3>${t}</h3><p class="who">${ids.map(id=>by(id).sh).join(', ')}</p><ul>${li.map(x=>`<li>${x}</li>`).join('')}</ul></div>`}
+function drawGroups(){
+ const ok=new Set(shown().map(c=>c.id)),f=a=>a.filter(i=>ok.has(i));
+ const g1=f(['eniro','niro']),g2=f(['ioniq','ev6','pole','enyaq']),g3=f(['m3']);
+ const out=[`<div class="grp g0"><h3>The baseline</h3><p class="who">Kona Electric 64kWh</p><ul><li>${K.boot}-litre boot, ${r0(WT(K).tot)}-minute winter stop, ${r0(WT(K).range)} miles winter range</li><li>From ${fk(PR.kona[0])}. Ceramic Blue is a common colour on used cars</li></ul></div>`];
+ if(g1.length)out.push(grp(1,'Same 64kWh class, bigger boot',g1,[
+  `Boot ${span(g1,c=>c.boot,String)} litres, against the Kona's ${K.boot}`,
+  `Winter stop ${span(g1,c=>WT(c).tot,r0)} minutes, close to the Kona's ${r0(WT(K).tot)}`,
+  `Winter range about the same as the Kona, ${span(g1,c=>WT(c).range,r0)} miles. From ${fk(Math.min(...g1.map(i=>PR[i][0])))}`]));
+ if(g2.length){const big=g2.reduce((a,b)=>by(a).boot>=by(b).boot?a:b),risky=g2.filter(i=>(TH[i][1]||0)>=3).map(i=>by(i).sh);
+  out.push(grp(2,'Bigger battery, faster charging',g2,[
+  `Boot ${span(g2,c=>c.boot,String)} litres${g2.length>1?`; the ${by(big).sh}'s is the biggest of these`:''}`,
+  `Winter stop ${span(g2,c=>WT(c).tot,r0)} minutes, ${span(g2,c=>WT(K).tot-WT(c).tot,r0)} less than the Kona`,
+  `Winter range ${span(g2,c=>WT(c).range,r0)} miles. From ${fk(Math.min(...g2.map(i=>PR[i][0])))}${risky.length?`. The ${listJoin(risky)} ${risky.length>1?'have':'has'} high theft rates`:''}`]))}
+ if(g3.length){const m=by('m3');out.push(grp(3,'Fastest and furthest',g3,[
+  `Winter stop ${r0(WT(m).tot)} minutes and ${r0(WT(m).range)} miles of winter range, the best of all eight on both`,
+  `Lowest yearly charging cost, about ${gbp(yearly(m,8000))} at 8,000 miles`,
+  `${m.boot}-litre saloon boot with a bootlid. Lowest battery health of the cars with data`]))}
+ document.getElementById('groups').innerHTML=out.join('');
+}
+
+/* ---------- scatter ---------- */
+const LP={kona:'a',eniro:'b',niro:'r',ioniq:'b',ev6:'a',enyaq:'a',pole:'b',m3:'l'};
+function drawScatter(){
+ const box=document.getElementById('scatter'),W=Math.max(300,Math.round(box.clientWidth||600)),wide=W>=520;
+ const H=wide?Math.round(Math.min(480,Math.max(360,W*.68))):360,m={l:34,r:12,t:30,b:38};
+ const x0=300,x1=620,y0=15,y1=55,pw=W-m.l-m.r,ph=H-m.t-m.b;
+ const X=v=>m.l+(v-x0)/(x1-x0)*pw,Y=v=>m.t+(v-y0)/(y1-y0)*ph;
+ const kx=X(K.boot),ky=Y(WT(K).tot),S=shown();
+ let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Chart of boot size against the winter charging stop each way. ${S.map(c=>`${c.sh}: ${c.boot} litres, ${r0(WT(c).tot)} minutes`).join('. ')}.">`;
+ s+=`<rect class="q" x="${kx}" y="${m.t}" width="${m.l+pw-kx}" height="${ky-m.t}" rx="3"/>`;
+ for(const v of [300,400,500,600])s+=`<line class="gl" x1="${X(v)}" x2="${X(v)}" y1="${m.t}" y2="${m.t+ph}"/><text class="tk" x="${X(v)}" y="${m.t+ph+16}" text-anchor="middle">${v}</text>`;
+ for(const v of [20,30,40,50])s+=`<line class="gl" x1="${m.l}" x2="${m.l+pw}" y1="${Y(v)}" y2="${Y(v)}"/><text class="tk" x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+ s+=`<line class="kl" x1="${kx}" x2="${kx}" y1="${m.t}" y2="${m.t+ph}"/><line class="kl" x1="${m.l}" x2="${m.l+pw}" y1="${ky}" y2="${ky}"/>`;
+ s+=`<text class="ax" x="${m.l+pw}" y="${H-4}" text-anchor="end">Boot, litres with the seats up</text>`;
+ s+=`<text class="ax" x="${m.l-6}" y="${m.t-14}">${wide?'Winter charging stop each way, minutes (shorter is higher)':'Winter stop each way, minutes'}</text>`;
+ if(wide)s+=`<text class="qt" x="${m.l+pw-8}" y="${m.t+17}" text-anchor="end">Bigger boot and shorter stop than the Kona</text>`;
+ for(const c of S){const x=X(c.boot),y=Y(WT(c).tot),p=LP[c.id],isK=c===K;
+  let tx=x,anc='middle',y1,y2;
+  if(p==='a'){y1=y-(wide?25:13);y2=y-12;if(isK){anc='start';tx=x-10}}
+  else if(p==='b'){y1=y+22;y2=y+35}
+  else{tx=p==='r'?x+12:x-12;anc=p==='r'?'start':'end';y1=wide?y-2:y+4;y2=y+12}
+  s+=isK?`<circle class="dk" cx="${x}" cy="${y}" r="8"/>`:`<circle class="g${G[c.id]}" cx="${x}" cy="${y}" r="7"/>`;
+  s+=`<text class="lb" x="${tx}" y="${y1}" text-anchor="${anc}">${isK?"Kona, Jo's choice":c.sh}</text>`;
+  if(wide)s+=`<text class="lp" x="${tx}" y="${y2}" text-anchor="${anc}">${fk(PR[c.id][0])} to ${fk(PR[c.id][1])}</text>`;
+ }
+ box.innerHTML=s+'</svg>';
+}
+
+const HOSTED='https://leighbedford.com/ev-compare/',HOSTED_HERE=/(^|\.)leighbedford\.com$/.test(location.hostname);
+/* ---------- spider chart: real scales, Kona selectable ---------- */
+/* Each spoke has a fixed scale in real units. a is the value at the centre, b at the outer ring.
+   Bigger-is-better spokes start at zero in the centre; smaller-is-better spokes put the high value in the centre. */
+const AX=[
+ {l:['Boot'],n:'Boot',sc:'0 to 600 L',f:c=>c.boot,a:0,b:600,v:c=>c.boot+' L',tk:t=>Math.round(600*t)+' L'},
+ {l:['Winter','range'],n:'Winter range',sc:'0 to 250 mi',f:c=>WT(c).range,a:0,b:250,v:c=>r0(WT(c).range)+' mi',tk:t=>Math.round(250*t)+' mi'},
+ {l:['Charging','stop'],n:'Charging stop',sc:'60 to 0 min',f:c=>WT(c).tot,a:60,b:0,v:c=>r0(WT(c).tot)+' min',tk:t=>Math.round(60-60*t)+' min'},
+ {l:['Running','cost'],n:'Running cost',sc:'£2,000 to £0',scn:['£2,000','to £0'],f:c=>yearly(c,8000),a:2000,b:0,v:c=>gbp(yearly(c,8000)),tk:t=>'£'+Math.round(2000-2000*t).toLocaleString('en-GB')},
+ {l:['Theft','risk'],n:'Theft risk',sc:'very high to low',scn:['very high','to low'],f:c=>TH[c.id][1],a:5,b:1,v:c=>TH[c.id][0],tk:t=>({'0.25':'Very high','0.5':'High','0.75':'Moderate','1':'Low'})[String(t)]},
+ {l:['Price'],n:'Price',sc:'£20k to £0',f:c=>PR[c.id][0],a:20,b:0,v:c=>'from '+fk(PR[c.id][0]),tk:t=>t===1?'£0':fk(20-20*t)}
+];
+const tval=(a,c)=>{const v=a.f(c);if(v==null)return null;return Math.max(0,Math.min(1,(v-a.a)/(a.b-a.a)))};
+let rsel=[],rslot={},rkona=true,rfocus=null,rinit=false;
+const addR=id=>{const used=new Set(rsel.map(i=>rslot[i]));rslot[id]=[1,2,3].find(n=>!used.has(n));rsel.push(id)};
+function syncRadar(){
+ const S=shown(),ok=new Set(S.map(c=>c.id));rsel=rsel.filter(id=>ok.has(id));
+ if(!rinit||(!rsel.length&&!rkona)){rinit=true;for(const g of [1,2,3]){const c=S.find(x=>G[x.id]===g);if(c&&!rsel.includes(c.id)&&rsel.length<3)addR(c.id)}}
+ if(rfocus&&rfocus!=='kona'&&!rsel.includes(rfocus))rfocus=null;
+}
+const rcars=()=>[...(rkona?[K]:[]),...rsel.map(by)];
+function drawRadarChips(){
+ const A=shown();
+ document.getElementById('rchips').innerHTML=A.map(c=>{const isK=c===K,on=isK?rkona:rsel.includes(c.id);
+  return `<button data-id="${c.id}" class="${isK?'kc':on?'s'+rslot[c.id]:''}" aria-pressed="${on}"><i class="sw${isK?' kd':''}"></i>${c.sh}</button>`}).join('');
+}
+function drawRadarSvg(){
+ const box=document.getElementById('radar'),W=Math.max(280,Math.round(box.clientWidth||460));
+ const wr=W>=480,R=Math.max(76,Math.min(W/2-(wr?100:72),185)),lines=a=>wr?[a.n,a.sc]:[...a.l,...(a.scn||[a.sc])],nm=a=>wr?1:a.l.length;
+ const top=lines(AX[0]).length*15+18,bot=lines(AX[3]).length*15+16,cx=W/2,cy=R+top,H=Math.round(cy+R+bot);
+ const ang=i=>(-90+i*60)*Math.PI/180,pt=(i,t)=>{const r=R*t,a=ang(i);return[+(cx+r*Math.cos(a)).toFixed(1),+(cy+r*Math.sin(a)).toFixed(1)]};
+ const shape=c=>AX.map((a,i)=>{const t=tval(a,c);return pt(i,t==null?.625:t)}),pts=P=>P.map(p=>p.join(',')).join(' ');
+ const cars=rcars();
+ let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Spider chart of ${cars.map(c=>c.sh).join(', ')||'no cars'} on boot, winter range, charging stop, running cost, theft risk and price, each on its own scale. The table gives the figures.">`;
+ [.25,.5,.75,1].forEach(t=>s+=`<polygon class="ring${t===1?' out':''}" points="${pts(AX.map((a,i)=>pt(i,t)))}"/>`);
+ AX.forEach((a,i)=>{const[x,y]=pt(i,1),an=ang(i),co=Math.cos(an),si=Math.sin(an),lx=+(cx+(R+12)*co).toFixed(1),ly=cy+(R+12)*si;
+  const L=lines(a),anc=co>.3?'start':co<-.3?'end':'middle',n=L.length,dy=si<-.6?-(n-1)*15-6:si>.6?16:-(n-1)*7.5+4;
+  s+=`<line class="spoke" x1="${cx}" y1="${cy}" x2="${x}" y2="${y}"/><text class="al" text-anchor="${anc}">${L.map((w,j)=>`<tspan x="${lx}" y="${(ly+dy+j*15).toFixed(1)}"${j>=nm(a)?' class="sub"':''}>${w}</tspan>`).join('')}</text>`;
+  for(const t of wr?[.5]:[]){const[tx,ty]=pt(i,t),off=7;s+=`<text class="tick" x="${(tx-si*off).toFixed(1)}" y="${(ty+co*off+3).toFixed(1)}" text-anchor="${Math.abs(si)<.3?'middle':si>0?'end':'start'}">${a.tk(t)}</text>`}});
+ const order=[...rsel].sort((a,b)=>(a===rfocus)-(b===rfocus));
+ for(const id of order){const c=by(id),P=shape(c);
+  s+=`<g class="s${rslot[id]}${rfocus&&rfocus!==id?' dim':''}"><polygon class="poly" points="${pts(P)}"/>${P.map((p,i)=>`<circle class="pt${tval(AX[i],c)==null?' nd':''}" cx="${p[0]}" cy="${p[1]}" r="4.5"/>`).join('')}</g>`}
+ if(rkona){const KP=shape(K);s+=`<g${rfocus&&rfocus!=='kona'?' class="dim"':''}><polygon class="kpoly" points="${pts(KP)}"/>${KP.map(p=>`<circle class="kpt" cx="${p[0]}" cy="${p[1]}" r="3.5"/>`).join('')}</g>`}
+ for(const c of cars)shape(c).forEach((p,i)=>s+=`<circle class="hit" cx="${p[0]}" cy="${p[1]}" r="12" data-id="${c.id}" data-i="${i}"/>`);
+ box.innerHTML=s+'</svg><div class="tip" aria-hidden="true"></div>';
+}
+function drawRT(){
+ const cols=rcars();
+ if(!cols.length){document.getElementById('rt').innerHTML='<tbody><tr><td class="note">Pick a car above.</td></tr></tbody>';return}
+ let h=`<thead><tr><th scope="col"><span class="sr">Measure</span></th>${cols.map(c=>`<th scope="col" class="${c===K?'':'s'+rslot[c.id]}"><i class="k${c===K?' kd':''}"></i>${c.sh}</th>`).join('')}</tr></thead><tbody>`;
+ for(const a of AX){const ts=cols.map(c=>tval(a,c)),v=ts.filter(t=>t!=null),best=Math.max(...v);
+  h+=`<tr><th scope="row">${a.l.join(' ')}</th>${cols.map((c,j)=>{const t=a.v(c);return `<td>${cols.length>1&&ts[j]!=null&&Math.abs(ts[j]-best)<1e-9?`<b>${t}</b>`:t}</td>`}).join('')}</tr>`}
+ document.getElementById('rt').innerHTML=h+'</tbody>';
+}
+function drawRadar(){syncRadar();drawRadarChips();drawRadarSvg();drawRT()}
+const radarBox=document.getElementById('radar');
+function showTip(hit){const c=by(hit.dataset.id),a=AX[+hit.dataset.i],tip=radarBox.querySelector('.tip');if(!tip)return;
+ const W=radarBox.clientWidth,x=Math.min(W-80,Math.max(80,+hit.getAttribute('cx')));
+ tip.innerHTML=`<b>${c.sh}</b>, ${a.l.join(' ').toLowerCase()}: ${a.v(c)}${a.f(c)==null?' (drawn mid-scale)':''}${c===K?'':`<br>Kona: ${a.v(K)}`}`;
+ tip.style.left=x+'px';tip.style.top=hit.getAttribute('cy')+'px';tip.classList.add('on')}
+radarBox.addEventListener('pointerover',e=>{const h=e.target.closest('.hit');if(h)showTip(h)});
+radarBox.addEventListener('pointerout',e=>{if(e.target.closest('.hit')){const t=radarBox.querySelector('.tip');if(t)t.classList.remove('on')}});
+radarBox.addEventListener('click',e=>{const h=e.target.closest('.hit');if(h)showTip(h)});
+const rchips=document.getElementById('rchips');
+rchips.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.id;rfocus=null;
+ if(id==='kona')rkona=!rkona;
+ else if(rsel.includes(id)){rsel=rsel.filter(x=>x!==id);delete rslot[id]}
+ else{if(rsel.length>=3){const gone=rsel.shift();delete rslot[gone]}addR(id)}
+ drawRadar()});
+rchips.addEventListener('pointerover',e=>{const b=e.target.closest('button');const id=b&&(b.dataset.id==='kona'?rkona:rsel.includes(b.dataset.id))?b.dataset.id:null;if(id!==rfocus){rfocus=id;drawRadarSvg()}});
+rchips.addEventListener('pointerleave',()=>{if(rfocus){rfocus=null;drawRadarSvg()}});
+
+/* ---------- listings with hover previews ---------- */
+const LIST=[];
+for(const k in LS)LS[k].forEach((l,i)=>{const p=l[0].indexOf(': '),src=l[0].slice(0,p),det=l[0].slice(p+2);
+ LIST.push({car:k,key:k+'-'+i,src,det,url:l[1],search:/^Search /.test(l[0])||/price guide/.test(det),price:(det.match(/£[\d,]+(?: to £[\d,]+)?/)||[''])[0],host:new URL(l[1]).hostname.replace(/^www\./,'')})});
+const shotURL=(u,n)=>'https://s.wordpress.com/mshots/v1/'+encodeURIComponent(u)+'?w=800&h=600'+(n?'&r='+n:'');
+function drawListings(){
+ const S=shown();let n=0;
+ const html=S.map(c=>{const L=LIST.filter(x=>x.car===c.id).sort((a,b)=>a.search-b.search);n+=L.filter(x=>!x.search).length;
+  return `<div class="lg"><h3><i class="gd g${G[c.id]}"></i>${c.n}</h3><ul>${L.map(x=>`<li class="${x.search?'srch':''}"><a class="lrow" href="${x.url}" target="_blank" rel="noopener noreferrer" data-key="${x.key}"><span class="lsrc">${x.src.replace(/^Search /,'Search: ')}</span><span class="ldet">${x.price&&x.det.endsWith(x.price)?x.det.slice(0,-x.price.length).replace(/,\s*$/,''):x.det}</span>${x.price?`<b class="lprice">${x.price}</b>`:''}</a><button class="pvb" data-key="${x.key}" aria-expanded="false" aria-label="Show a preview of this page">Preview</button><div class="ipv" hidden></div></li>`).join('')}</ul></div>`}).join('');
+ document.getElementById('lists').innerHTML=html;
+ document.getElementById('listCount').textContent=`${n} specific cars and the search pages, for the ${S.length} cars in the line-up. Found on 28 November 2026; good cars sell fast, so check each is still there.`;
+}
+function previewHTML(x){return `<div class="pvh"><b>${x.src}</b><span>${x.host}</span></div><div class="pvi"><img alt="" data-u="${x.url}"><span class="pvl">Loading a snapshot of the page</span></div><p class="pvd">${x.det}</p>`}
+function loadShot(img){let n=0;const u=img.dataset.u,box=img.parentNode;
+ const fail=()=>{box.classList.add('nopv');box.querySelector('.pvl').textContent=HOSTED_HERE?'No snapshot available for this page. Open it to see the listing.':'Page snapshots only load in the hosted version of this page.'};
+ img.addEventListener('load',()=>{if(img.naturalWidth!==800&&n<6){n++;setTimeout(()=>{img.src=shotURL(u,n)},2500)}else if(img.naturalWidth===800)box.classList.add('ok');else fail()});
+ img.addEventListener('error',fail);img.src=shotURL(u,0)}
+const pop=document.getElementById('pop');let popKey=null,popT=null;
+function showPop(a){const x=LIST.find(l=>l.key===a.dataset.key);if(!x)return;clearTimeout(popT);
+ if(popKey!==x.key){popKey=x.key;pop.innerHTML=previewHTML(x);loadShot(pop.querySelector('img'))}
+ const r=a.getBoundingClientRect(),pw=Math.min(420,innerWidth-24),left=Math.min(innerWidth-pw-12,Math.max(12,r.left+24));
+ pop.style.width=pw+'px';pop.style.left=left+'px';pop.hidden=false;const ph=pop.offsetHeight,below=r.bottom+8+ph<innerHeight;
+ pop.style.top=(below?r.bottom+8:Math.max(8,r.top-8-ph))+'px'}
+const hidePop=()=>{popT=setTimeout(()=>{pop.hidden=true},120)};
+const lists=document.getElementById('lists');
+if(matchMedia('(hover:hover)').matches){
+ lists.addEventListener('pointerover',e=>{const a=e.target.closest('.lrow');if(a)showPop(a)});
+ lists.addEventListener('pointerout',e=>{if(e.target.closest('.lrow'))hidePop()});
+ lists.addEventListener('focusin',e=>{const a=e.target.closest('.lrow');if(a)showPop(a)});
+ lists.addEventListener('focusout',hidePop);
+}
+lists.addEventListener('click',e=>{const b=e.target.closest('.pvb');if(!b)return;const li=b.closest('li'),box=li.querySelector('.ipv'),open=box.hidden;
+ if(open&&!box.innerHTML){box.innerHTML=previewHTML(LIST.find(l=>l.key===b.dataset.key));loadShot(box.querySelector('img'))}
+ box.hidden=!open;b.setAttribute('aria-expanded',open);b.textContent=open?'Hide preview':'Preview'});
+document.addEventListener('scroll',()=>{if(!pop.hidden)pop.hidden=true},{passive:true});
+
+/* ---------- at-a-glance table ---------- */
+const fsign=(d,f)=>(d>0?'+':'-')+f(Math.abs(d));
+const MX=[
+ {k:'price',l:'Price',u:'London and South East',n:c=>PR[c.id][0],b:'low',cell(c){const[a,z]=PR[c.id],L=9,R=18,d=a-PR.kona[0],cls=c===K?'base':d>0?'dn':d<0?'up':'eq';
+  return `<div class="${cls}"><div class="v">${fk(a)} <small>to</small> ${fk(z)}</div><div class="rb"><i style="left:${(a-L)/(R-L)*100}%;width:${(z-a)/(R-L)*100}%"></i><b style="left:${(PR.kona[0]-L)/(R-L)*100}%"></b></div><div class="s">${c===K?'lowest starting price':`starts ${fk(d)} higher`}</div></div>`}},
+ {k:'boot',l:'Boot',u:'litres, seats up',n:c=>c.boot,b:'high',max:620,eps:.5,fv:v=>`${v}<small> L</small>`,fd:d=>fsign(d,x=>r0(x)),sub:c=>{const[lo,hi]=lohi(c);return `pushchair + ${lo} to ${hi} cases${c.id==='kona'?' (estimate)':''}${c.id==='m3'?', 1 more in front':''}`}},
+ {k:'range',l:'Winter range',u:'motorway, full to empty',n:c=>WT(c).range,b:'high',max:250,eps:1,fv:v=>`${r0(v)}<small> mi</small>`,fd:d=>fsign(d,x=>r0(x)),opt:1,sub:c=>`summer ${r0(trip(c,'summer').range)} mi`},
+ {k:'stop',l:'Winter stop',u:'each way to Enniskillen',n:c=>WT(c).tot,b:'low',max:55,eps:1,fv:v=>`${r0(v)}<small> min</small>`,fd:d=>fsign(d,x=>r0(x)),opt:1,sub:c=>`summer ${r0(trip(c,'summer').tot)} min`},
+ {k:'cost',l:'Charging a year',u:'at 8,000 miles',n:c=>yearly(c,8000),b:'low',max:1800,eps:25,fv:v=>gbp(v),fd:d=>fsign(d,gbp),opt:1,sub:c=>`${(100*((c.cc+c.cm)/2/1000)).toFixed(1)} kWh/100 mi`},
+ {k:'theft',l:'Theft risk',u:'DVLA, 2026',n:c=>TH[c.id][1],b:'low',cell(c){const[t,lv]=TH[c.id],kl=TH.kona[1],cls=c===K?'base':lv==null?'eq':lv<kl?'up':lv>kl?'dn':'eq';
+  return `<div class="${cls}"><div class="v sm">${t}</div><div class="meter">${[1,2,3,4].map(i=>`<i class="${lv==null?'':i<=lv?'on':i-.5<=lv?'half':''}"></i>`).join('')}</div>${c.id==='pole'?'<div class="s">insurance group 35</div>':c.id==='m3'?'<div class="s">insurance group 41</div>':''}</div>`}}
+];
+function numCell(col,c){const v=col.n(c),kv=col.n(K),d=v-kv,same=Math.abs(d)<col.eps,better=col.b==='high'?d>0:d<0;
+ const cls=c===K?'base':same?'eq':better?'up':'dn',dt=c===K?'':same?'same':col.fd(d);
+ return `<div class="${cls}"><div class="v">${col.fv(v)}${dt?`<span class="d">${dt}</span>`:''}</div><div class="mb"><i style="width:${Math.min(100,v/col.max*100)}%"></i>${c===K?'':`<b style="left:${kv/col.max*100}%"></b>`}</div><div class="s${col.opt?' opt':''}">${col.sub(c)}</div></div>`}
+let sortK='boot';
+const SORTS=[['boot','Boot'],['stop','Winter stop'],['range','Range'],['price','Price'],['cost','Running cost'],['theft','Theft']];
+const sorter=document.getElementById('sorter');
+sorter.insertAdjacentHTML('beforeend',SORTS.map(s=>`<button data-k="${s[0]}" aria-pressed="${s[0]===sortK}">${s[1]}</button>`).join(''));
+function drawMx(){
+ const col=MX.find(m=>m.k===sortK),rest=shown().filter(c=>c!==K).sort((a,b)=>{const x=col.n(a),y=col.n(b);if(x==null)return 1;if(y==null)return -1;return col.b==='high'?y-x:x-y});
+ let h=`<div class="mr mh"><div>Car</div>${MX.map(m=>`<div><b>${m.l}</b>${m.u}</div>`).join('')}</div>`;
+ for(const c of [K,...rest]){
+  h+=`<div class="mr${c===K?' base':''}"><div class="c0"><button class="nm" data-id="${c.id}"><b><i class="gd g${G[c.id]}"></i><em>${c.n}</em>${c===K?'<span class="tag">Jo\'s choice</span>':''}</b><span>${c.sp}</span></button><div class="row2">${c.col.length?`<div class="swm">${c.col.map(x=>`<i style="background:${x[1]}" title="${x[0]}"></i>`).join('')}</div>`:''}${c===K?'':`<button class="hide" data-hide="${c.id}" aria-label="Take ${c.n} out of the line-up">Take out</button>`}</div></div>`;
+  h+=MX.map(m=>`<div data-l="${m.l}${m.k==='cost'?' at 8,000 mi':m.k==='stop'?' each way':''}">${m.cell?m.cell(c):numCell(m,c)}</div>`).join('')+'</div>';
+ }
+ if(!rest.length)h+='<p class="note" style="padding:10px">Every other car is out of the line-up. Bring cars back at the top of the page.</p>';
+ document.getElementById('mx').innerHTML=h;
+ sorter.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===sortK));
+}
+sorter.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sortK=b.dataset.k;drawMx()});
+document.getElementById('mx').addEventListener('click',e=>{
+ const hb=e.target.closest('[data-hide]');if(hb){man[hb.dataset.hide]='out';save();render();return}
+ const b=e.target.closest('.nm');if(!b)return;const id=b.dataset.id;
+ if(!sel.includes(id)){sel.unshift(id);if(sel.length>3)sel.pop()}drawCmp();document.getElementById('details').scrollIntoView({behavior:'smooth'})});
+
+/* ---------- trip ---------- */
+function drawTrip(){
+ const R=shown().map(c=>({c,t:trip(c,season)})).sort((a,b)=>a.t.tot-b.t.tot);
+ const base=Math.max(...R.map(o=>L1*M1+o.t.tot+L2*M2))+FERRY,pc=m=>(m/base*100).toFixed(2)+'%';
+ document.getElementById('rows').innerHTML=R.map(({c,t})=>`<div class="row${c===K?' base':''}"><div class="rn">${c.sh}</div>
+  <div class="bar" role="img" aria-label="${c.n}: ${r0(t.tot)} minute stop"><i class="dv" style="width:${pc(t.st*M1)}"></i><i class="ch" style="width:${pc(t.tot)}"></i><i class="dv" style="width:${pc((L1-t.st)*M1)}"></i><i class="gap"></i><i class="fe" style="width:${pc(FERRY)}"></i><i class="gap"></i><i class="dv" style="width:${pc(L2*M2)}"></i></div>
+  <div class="res"><b>${r0(t.tot)} min</b>${r0(t.ferry*100)}% at ferry</div></div>`).join('');
+ const mins=R.map(o=>o.t.tot),lo=Math.min(...mins),hi=Math.max(...mins),av=mins.reduce((x,y)=>x+y,0)/mins.length;
+ const bk=(L1*M1+av)/base*100,bf=(L1*M1+av+FERRY+6)/base*100;
+ document.getElementById('st').innerHTML=`<span style="left:0">London</span><span style="right:${100-bk}%">Birkenhead</span><span style="left:${bf}%">Belfast</span>`;
+ document.getElementById('tripTitle').textContent=`London to Enniskillen in ${season}: one stop each way, ${r0(lo)===r0(hi)?r0(lo):`${r0(lo)} to ${r0(hi)}`} minutes`;
+ const tw=shown().map(c=>trip(c,'winter').cost),a=r0(Math.min(...tw)),b=r0(Math.max(...tw));
+ document.getElementById('tripCost').textContent=`One way to Enniskillen in winter costs about ${a===b?`£${a}`:`£${a} to £${b}`} in electricity, including the lamp-post charge before you leave.`;
+}
+const sW=document.getElementById('sW'),sS=document.getElementById('sS');
+const setS=v=>{season=v;sW.setAttribute('aria-pressed',v==='winter');sS.setAttribute('aria-pressed',v==='summer');drawTrip()};
+sW.addEventListener('click',()=>setS('winter'));sS.addEventListener('click',()=>setS('summer'));
+
+/* ---------- boot ---------- */
+const CASE='<svg viewBox="0 0 24 34"><use href="#case"/></svg>',MAYBE='<svg class="maybe" viewBox="0 0 24 34"><use href="#case"/></svg>';
+function drawBoots(){
+ const S=[...shown()].sort((a,b)=>a.boot-b.boot),el=document.getElementById('boots');
+ el.style.gridTemplateRows=`repeat(${Math.ceil(S.length/2)},auto)`;
+ el.innerHTML=S.map(c=>{const[lo,hi]=lohi(c);
+ return `<div class="brow${c===K?' base':''}"><div class="rn">${c.sh}</div><div class="icons" role="img" aria-label="Pushchair plus ${lo} to ${hi} cases${c.id==='m3'?', plus 1 in the front boot':''}"><svg class="pc" viewBox="0 0 64 34"><use href="#pram"/></svg>${CASE.repeat(lo)}${MAYBE.repeat(hi-lo)}${c.id==='m3'?'<span class="fb">front</span>'+CASE:''}</div><div class="bl"><b>${lo} to ${hi} cases</b>${c.boot} L${c.fr?` + ${c.fr} front`:''}</div></div>`}).join('');
+}
+
+/* ---------- details compare (all eight) ---------- */
+let sel=['kona','ioniq','enyaq'];
+const ROWS=[
+ {l:'Typical price, London and South East',v:c=>c.price},
+ {l:'Boot',v:c=>`<span class="big">${c.boot}</span> litres${c.fr?` + ${c.fr} front`:''}. ${c.down?c.down.toLocaleString('en-GB')+' seats folded':'Seats fold 60:40'}`,n:c=>c.boot,b:'max'},
+ {l:'Cases with a pushchair in',v:c=>{const[lo,hi]=lohi(c);return `<span class="big">${lo} to ${hi}</span>${c.id==='m3'?' + 1 in front':''}${c.id==='kona'?' (estimate)':''}`},n:c=>c.cases,b:'max'},
+ {l:'Winter motorway range',v:c=>`<span class="big">${r0(WT(c).range)}</span> miles`,n:c=>WT(c).range,b:'max'},
+ {l:'Summer motorway range',v:c=>`<span class="big">${r0(trip(c,'summer').range)}</span> miles`,n:c=>trip(c,'summer').range,b:'max'},
+ {l:'Winter stop each way to Enniskillen',v:c=>`<span class="big">${r0(WT(c).tot)}</span> min`,n:c=>WT(c).tot,b:'min'},
+ {l:'Minutes to add 100 winter miles',v:c=>`<span class="big">${r0(WT(c).per100)}</span> min`,n:c=>WT(c).per100,b:'min'},
+ {l:'Rapid charge 10 to 80%',v:c=>`${c.t}. Peak ${c.pk}`},
+ {l:'Charging a year at 8,000 miles',v:c=>`<span class="big">${gbp(yearly(c,8000))}</span>`,n:c=>yearly(c,8000),b:'min'},
+ {l:'Battery health evidence',v:c=>EX[c.id].bat},
+ {l:'Reliability',v:c=>EX[c.id].rel},
+ {l:'Warranty left',v:c=>c.war},
+ {l:'Heat pump',v:c=>c.hp},
+ {l:'Theft risk and insurance',v:c=>c.theft},
+ {l:'Check before buying',v:c=>c.chk},
+ {l:'Charge port',v:c=>c.port},
+ {l:'Battery warming for winter charging',v:c=>c.warm},
+ {l:'On Tesla Superchargers',v:c=>c.tesla},
+ {l:'Colours',v:c=>(c.col.length?`<div class="sw">${c.col.map(x=>`<span><i style="background:${x[1]}"></i>${x[0]}</span>`).join('')}</div>`:'')+`<span class="small">${c.colNote}</span>`},
+ {l:'Cars for sale',v:c=>`<ul class="ls">${LS[c.id].map(l=>`<li><a href="${l[1]}">${l[0]}</a></li>`).join('')}</ul>`}
+];
+const PIC=id=>`<figure class="pic"><img class="cimg" src="${imgURL(id,640)}" alt="" loading="lazy"><figcaption>Photo: ${EX[id].a}, <a href="${fileURL(id)}">Wikimedia Commons</a></figcaption></figure>`;
+const killBroken=()=>document.querySelectorAll('img.cimg').forEach(i=>{const gone=()=>{const f=i.closest('figure');if(f)f.remove()};if(i.complete&&i.naturalWidth===0&&i.src)gone();i.addEventListener('error',gone,{once:true})});
+function drawCmp(){
+ document.getElementById('chips').innerHTML=C.map(c=>`<button data-id="${c.id}" aria-pressed="${sel.includes(c.id)}">${c.sh}</button>`).join('');
+ const S=sel.map(by),g=document.getElementById('cmp');
+ g.style.setProperty('--n',Math.max(1,S.length));
+ if(!S.length){g.innerHTML='<div class="lb"></div><div>Pick a car above to start.</div>';return}
+ let h='<div class="lb hd"></div>'+S.map(c=>`<div class="hd">${PIC(c.id)}<b>${c.n}</b><span>${c.sp}${why(c)?'. Out of the line-up':''}</span></div>`).join('');
+ for(const r of ROWS){let bv=null;if(r.n&&S.length>1){const v=S.map(r.n);bv=r.b==='max'?Math.max(...v):Math.min(...v)}
+  h+=`<div class="lb">${r.l}</div>`+S.map(c=>`<div class="${bv!==null&&Math.abs(r.n(c)-bv)<.5?'best':''}">${r.v(c)}</div>`).join('')}
+ g.innerHTML=h;killBroken();
+}
+document.getElementById('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.id;
+ if(sel.includes(id))sel=sel.filter(x=>x!==id);else{sel.push(id);if(sel.length>3)sel.shift()}drawCmp()});
+
+document.getElementById('src').innerHTML=S.map(s=>`<li><a href="${s[1]}">${s[0]}</a></li>`).join('');
+
+/* ---------- render ---------- */
+function render(){drawLineup();drawHead();drawGroups();drawScatter();drawRadar();drawMx();drawListings();drawTrip();drawBoots();drawCmp()}
+if(!HOSTED_HERE){const m=`Photos and page previews can't load inside Claude. <a href="${HOSTED}" target="_blank" rel="noopener noreferrer">Open the full version on leighbedford.com</a>.`;for(const id of ['hostnote','listHost']){const e=document.getElementById(id);e.innerHTML=m;e.hidden=false}}
+const RO=(id,fn)=>{let w0=0;new ResizeObserver(e=>{const w=Math.round(e[0].contentRect.width);if(w&&w!==w0){w0=w;fn()}}).observe(document.getElementById(id))};
+render();
+RO('scatter',drawScatter);RO('radar',drawRadarSvg);
+}
+</script>
+</body>
+</html>
