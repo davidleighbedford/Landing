@@ -372,6 +372,60 @@ footer .end {
     return n;
   }
 
+  /* ── birds: a small V flock plus a couple of loners ──
+     wings are redrawn every frame so they can flap, glide, and panic */
+  function wingPath(w, fold) {
+    // w: -1 wings up, 0 level, +1 wings down
+    var tipX = 14 - 1.5 * Math.max(w, 0) - fold;
+    var tipY = -0.5 + 7.5 * w;
+    var cY = -3.5 + 5.5 * w;
+    return 'M' + (-tipX).toFixed(2) + ' ' + tipY.toFixed(2) + ' Q-6.5 ' + cY.toFixed(2) + ' 0 0 Q6.5 ' +
+      cY.toFixed(2) + ' ' + tipX.toFixed(2) + ' ' + tipY.toFixed(2);
+  }
+  function buildBirds(svg) {
+    var r = rng(5);
+    var list = [];
+    var layer = el('g', {}, svg);
+    function make(o) {
+      var g = el('g', {}, layer);
+      var col = o.far ? '#6f817b' : '#3b4a44';
+      var wing = el('path', { d: wingPath(0, 0), stroke: col, 'stroke-width': 2.2, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g);
+      el('ellipse', { cx: 0.5, cy: 0.6, rx: 3.4, ry: 1.7, fill: col }, g);
+      el('circle', { cx: 3.9, cy: -0.3, r: 1.45, fill: col }, g);
+      el('path', { d: 'M-2.6 0.8 L-6 0.2 L-5.6 2 Z', fill: col }, g);
+      var b = {
+        g: g, wing: wing, dir: o.dir, scale: o.scale, speed: o.speed, baseY: o.y,
+        lead: o.lead || null, dx: o.dx || 0, dy: o.dy || 0,
+        x: o.x, y: o.y, line: o.y, oy: 0, vy: 0, vx: 0,
+        phase: r() * 6.28, rate: 2.6 + r() * 0.9, flapFor: 1 + r() * 1.5, glideFor: 0,
+        w: 0, wob: r() * 6.28, wobF: 0.35 + r() * 0.3, wobA: 10 + r() * 14,
+        swoopF: 0.07 + r() * 0.06, swoopA: 18 + r() * 30, panic: 0, wait: 0, prevY: o.y
+      };
+      list.push(b);
+      return b;
+    }
+    // the flock: a leader and four followers in a loose V
+    var leader = make({ dir: 1, scale: 1.05, speed: 58, x: 380, y: 190 });
+    [[-26, -15], [-26, 15], [-52, -30], [-52, 29]].forEach(function (off, i) {
+      make({ dir: 1, scale: 0.9 + r() * 0.15, speed: 58, x: 380 + off[0], y: 190 + off[1], lead: leader, dx: off[0], dy: off[1] });
+    });
+    // loners: one high and far, one lower and closer flying the other way
+    make({ dir: 1, scale: 0.6, speed: 34, x: 820, y: 110, far: true });
+    make({ dir: -1, scale: 1.15, speed: 72, x: 980, y: 300 });
+    list.forEach(drawBird);
+    return list;
+  }
+  function drawBird(b) {
+    b.wing.setAttribute('d', wingPath(b.w, b.panic > 0 ? 1.5 : 0));
+    var tilt = 0;
+    if (b.lastDy !== undefined) {
+      tilt = Math.atan2(b.lastDy, Math.abs(b.lastDx) || 1) * 57.3 * b.dir;
+      tilt = Math.max(-35, Math.min(35, tilt));
+    }
+    b.g.setAttribute('transform', 'translate(' + b.x.toFixed(1) + ' ' + b.y.toFixed(1) + ') rotate(' +
+      tilt.toFixed(1) + ') scale(' + (b.scale * b.dir).toFixed(2) + ' ' + b.scale.toFixed(2) + ')');
+  }
+
   /* ── sky: summer blue, sun, drifting clouds, birds ── */
   var clouds = [], birds = [];
   (function buildSky() {
@@ -399,11 +453,7 @@ footer .end {
       el('ellipse', { cx: 4, cy: -10, rx: 26, ry: 12, fill: '#fbfdff' }, g);
       clouds.push(g);
     }
-    for (var b = 0; b < 3; b++) {
-      var bg = el('g', { transform: 'translate(-60 ' + (120 + b * 70) + ')' }, svg);
-      el('path', { d: 'M0 0 Q7 -7 14 0 Q21 -7 28 0', stroke: '#41524a', 'stroke-width': 2.4, fill: 'none', 'stroke-linecap': 'round' }, bg);
-      birds.push(bg);
-    }
+    birds = buildBirds(svg);
   })();
 
   /* ── far layer: hazy London skyline, the view from the top of the hill ── */
@@ -637,13 +687,144 @@ footer .end {
       repeat: -1, yoyo: true, ease: 'sine.inOut'
     });
   });
-  birds.forEach(function (b, i) {
-    gsap.fromTo(b, { x: -80 }, {
-      x: 1330, duration: 38 + i * 9, ease: 'none',
-      repeat: -1, delay: i * 11, repeatDelay: 6
+  /* birds: flap, glide, swoop, and scatter when startled */
+  (function flyBirds() {
+    var skySvg = document.getElementById('skySvg');
+    var view = { x0: 0, x1: 1200 };
+    function measure() {
+      var m = skySvg.getScreenCTM();
+      if (!m) return;
+      var inv = m.inverse();
+      var pt = skySvg.createSVGPoint();
+      pt.x = 0; pt.y = 0; view.x0 = pt.matrixTransform(inv).x;
+      pt.x = window.innerWidth; view.x1 = pt.matrixTransform(inv).x;
+    }
+    function toSky(cx, cy) {
+      var m = skySvg.getScreenCTM();
+      if (!m) return null;
+      var pt = skySvg.createSVGPoint();
+      pt.x = cx; pt.y = cy;
+      return pt.matrixTransform(m.inverse());
+    }
+    measure();
+    window.addEventListener('resize', measure);
+
+    function startle(b, fromX, fromY, strength) {
+      if (b.panic > 0.4) return;
+      b.panic = 1.1 + Math.random() * 0.6;
+      var away = fromY !== undefined ? (b.y < fromY ? -1 : 1) : -1;
+      b.vy += away * (110 + Math.random() * 80) * strength - 60 * strength;
+      b.vx += (fromX !== undefined && (b.x - fromX) * b.dir < 0 ? 20 : 70) * strength;
+      b.glideFor = 0; b.flapFor = 1.6;
+    }
+    function startleNear(sx, sy, radius) {
+      birds.forEach(function (b) {
+        if (Math.hypot(b.x - sx, b.y - sy) < radius) {
+          startle(b, sx, sy, 1);
+          // a spooked leader takes the flock with it
+          if (!b.lead) birds.forEach(function (f) { if (f.lead === b) startle(f, sx, sy, 0.8); });
+        }
+      });
+    }
+
+    function respawn(b) {
+      var span = view.x1 - view.x0;
+      b.wait = 2 + Math.random() * 7;
+      b.x = b.dir > 0 ? view.x0 - 80 - Math.random() * span * 0.2 : view.x1 + 80 + Math.random() * span * 0.2;
+      b.baseY = (b.scale < 0.7 ? 80 : 140) + Math.random() * 180;
+      b.oy = 0; b.vy = 0; b.vx = 0; b.panic = 0;
+    }
+
+    var t = 0, last = performance.now();
+    function frame(now) {
+      var dt = Math.min(0.05, (now - last) / 1000);
+      last = now; t += dt;
+      birds.forEach(function (b) {
+        if (b.lead) return;
+        if (b.wait > 0) { b.wait -= dt; return; }
+        b.x += b.dir * (b.speed + b.vx) * dt;
+        if ((b.dir > 0 && b.x > view.x1 + 90) || (b.dir < 0 && b.x < view.x0 - 90)) {
+          respawn(b);
+          birds.forEach(function (f) { if (f.lead === b) { f.wait = b.wait; } });
+        }
+      });
+      birds.forEach(function (b) {
+        if (b.wait > 0 && !b.lead) return;
+        if (b.lead) {
+          if (b.lead.wait > 0) { b.x = b.lead.x + b.dx; return; }
+          b.x = b.lead.x + b.dx * b.lead.dir + (b.vx ? b.vx * 0.3 : 0);
+          b.baseY = b.lead.baseY + b.dy;
+        }
+        // flapping rhythm: bursts of flaps, then a glide; panic means fast frantic flapping
+        var rate;
+        if (b.panic > 0) {
+          b.panic -= dt; rate = 5.5;
+        } else if (b.flapFor > 0) {
+          b.flapFor -= dt; rate = b.rate;
+          if (b.flapFor <= 0) b.glideFor = 0.8 + Math.random() * 1.6;
+        } else {
+          b.glideFor -= dt; rate = 0;
+          if (b.glideFor <= 0) b.flapFor = 1 + Math.random() * 1.8;
+        }
+        if (rate > 0) {
+          b.phase += rate * 6.283 * dt;
+          b.w = Math.sin(b.phase);
+        } else {
+          b.w += (-0.18 - b.w) * Math.min(1, dt * 6);
+        }
+        // startle impulse decays back to the normal flight line
+        b.oy += b.vy * dt;
+        b.vy += (-1.4 * b.oy - 1.8 * b.vy) * dt;
+        b.vx *= Math.pow(0.35, dt);
+        var flight;
+        if (b.lead) {
+          // followers hold the V on the leader's line, with a little wobble of their own
+          flight = b.lead.line + b.dy + Math.sin(t * b.wobF * 6.283 + b.wob) * 3;
+        } else {
+          b.line = b.baseY + Math.sin(t * b.wobF * 6.283 + b.wob) * b.wobA +
+            Math.sin(t * b.swoopF * 6.283 + b.wob * 2) * b.swoopA;
+          flight = b.line;
+        }
+        flight += rate > 0 ? -0.9 * b.w : 0;
+        var ny = flight + b.oy;
+        b.lastDy = (ny - b.y) / Math.max(dt, 0.001);
+        b.lastDx = b.speed + b.vx;
+        b.y = ny;
+        drawBird(b);
+      });
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+
+    // tap or click the sky to scare nearby birds
+    document.addEventListener('pointerdown', function (e) {
+      if (e.target.closest('a, button')) return;
+      var p = toSky(e.clientX, e.clientY);
+      if (p) startleNear(p.x, p.y, 170);
     });
-    gsap.to(b, { y: '+=14', duration: 2.2 + i * 0.5, repeat: -1, yoyo: true, ease: 'sine.inOut' });
-  });
+    // a mouse that gets too close makes them dodge
+    if (finePointer) {
+      var lastCheck = 0;
+      window.addEventListener('pointermove', function (e) {
+        var now = performance.now();
+        if (now - lastCheck < 60) return;
+        lastCheck = now;
+        var p = toSky(e.clientX, e.clientY);
+        if (p) startleNear(p.x, p.y, 60);
+      });
+    }
+    // a hard flick of the page sends the whole sky flapping
+    var lastY = window.scrollY, lastT = performance.now(), lastScare = 0;
+    window.addEventListener('scroll', function () {
+      var now = performance.now();
+      var v = Math.abs(window.scrollY - lastY) / Math.max(1, now - lastT) * 1000;
+      lastY = window.scrollY; lastT = now;
+      if (v > 3500 && now - lastScare > 5000) {
+        lastScare = now;
+        birds.forEach(function (b) { if (b.wait <= 0) startle(b, undefined, undefined, 0.8); });
+      }
+    }, { passive: true });
+  })();
 
   /* park life on the path: speed (px/s) matched to each figure's stride */
   function stroll(who, dir, speed, firstDelay, startAt) {
