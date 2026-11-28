@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
 <style>
 /* VOICE a neutral comparison two people read together, often on a phone
-   IDEA a line-up of photo cards that doubles as the settings, one picture of the trade-off, a spider chart, then one table where every number is measured against Jo's Kona
+   IDEA a line-up of photo cards that doubles as the settings, one picture of the trade-off, a spider chart, then one table where every number is measured against the Kona
    COLOUR white ground, near-black ink, Ceramic Blue (the stolen Kona's colour) leads; blue means better than the Kona, vermilion worse
    TYPE Archivo wide 800 for titles and figures, Archivo for text
    LAYOUT blue title band, chart plus three groups, the at-a-glance table, then trip, boot, notes, details */
@@ -67,25 +67,29 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--hot);outline-offset
 .grp .who{font-size:14px;font-weight:600;color:var(--mute);margin:0 0 4px}
 .grp ul{margin:0;padding-left:17px;font-size:14px;line-height:1.4}
 .grp li{margin:3px 0}
-.grp.g0{--g:var(--ink);border-left-style:dotted}
+.grp.g0{--g:var(--kona)}
+.g0{--g:var(--kona)}
+.scatter circle.g0{fill:var(--kona)}
 
 /* at-a-glance table */
 .mx{border-top:2px solid var(--ink)}
-.mr{display:grid;grid-template-columns:minmax(0,12.5rem) minmax(0,1.15fr) repeat(5,minmax(0,1fr));gap:0 18px;padding:11px 10px;border-bottom:1px solid var(--line);align-items:start}
+.mr{display:grid;grid-template-columns:minmax(0,11rem) minmax(0,1.15fr) repeat(6,minmax(0,1fr));gap:0 14px;padding:11px 10px;border-bottom:1px solid var(--line);align-items:start}
 .mh{font-size:13px;color:var(--mute);padding-block:8px;line-height:1.3}
 .mh b{display:block;color:var(--ink);font-size:14px}
 .mr.base{background:var(--tint)}
 .nm{text-align:left;background:none;border:0;padding:0;color:var(--ink);cursor:pointer;display:block}
-.nm b{font-stretch:112%;font-weight:800;font-size:16px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.nm b{font-stretch:112%;font-weight:800;font-size:16px;display:flex;align-items:flex-start;gap:7px}
+.nm b .gd{margin-top:5px}
+.nm .tag{margin:3px 0 2px}
 .nm span{font-size:13px;color:var(--mute);display:block}
 .nm:hover b>em{text-decoration:underline}
 .nm em{font-style:normal}
 .gd{width:10px;height:10px;border-radius:50%;background:var(--g);flex:none}
-.gd.g0{background:var(--bg);border:2.5px solid var(--ink)}
+.gd.g0{background:var(--kona)}
 .nm .tag{display:inline-block;color:#fff;font-size:11.5px;font-weight:700;font-stretch:100%;letter-spacing:0;background:var(--band);color:#fff;border-radius:999px;padding:1px 8px}
 .swm{display:flex;gap:4px;margin-top:6px}
 .swm i{width:13px;height:13px;border-radius:50%;border:1px solid var(--line)}
-.v{font-size:19px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.v{font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .v small{font-size:13px;font-weight:600;color:var(--mute);letter-spacing:0}
 .v.sm{font-size:16px;white-space:normal}
 .d{font-size:13px;font-weight:700;margin-left:6px;letter-spacing:0;font-stretch:100%}
@@ -165,7 +169,7 @@ details ul{font-size:14px;padding-left:18px}
 .small{font-size:14px;color:var(--mute)}
 
 /* line-up and settings */
-:root{--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888)}
+:root{--kona:light-dark(#00977a,#2cc6a0);--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888)}
 .lineup{padding-top:20px;padding-bottom:20px;border-bottom:1px solid var(--line)}
 .luhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin-bottom:10px}
 .luhead h2{font-size:21px;margin:0}
@@ -190,8 +194,8 @@ details ul{font-size:14px;padding-left:18px}
 .lc.off .ph{filter:grayscale(1);opacity:.45}
 .lc.off b{text-decoration:line-through;color:var(--mute)}
 .lc.off .state{background:var(--line);color:var(--mute)}
-.lc.base{cursor:default;border:2px solid var(--ink)}
-.lc.base .state{background:var(--band);color:#fff}
+.lc.base{cursor:default;border:2px solid var(--kona)}
+.lc.base .state{background:var(--tint);color:var(--ink)}
 .lc:not(.base):hover{border-color:var(--blue)}
 .credits{font-size:12px;color:var(--mute);margin:8px 0 0}
 .credits a{color:var(--mute)}
@@ -245,29 +249,41 @@ details ul{font-size:14px;padding-left:18px}
 .rchips button.kc[aria-pressed=true] .sw.kd{background:none;border-top-color:var(--ink)}
 .hostnote{margin:10px 0 0;font-weight:600}
 /* listings */
-.lists{columns:2 24em;column-gap:40px;margin-top:6px}
-.lg{break-inside:avoid;margin-bottom:20px}
-.lg h3{display:flex;align-items:center;gap:8px;font-size:16px;margin:0 0 4px}
+.lists{columns:2 26em;column-gap:40px;margin-top:10px}
+.lg{break-inside:avoid;margin-bottom:22px}
+.lg h3{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px;font-size:16px;margin:0 0 4px}
+.lg h3 .gd{align-self:center}
+.lgsp{font-size:13px;font-weight:500;color:var(--mute)}
 .lg ul{list-style:none;margin:0;padding:0}
 .lg li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;border-top:1px solid var(--line);padding:8px 0}
-.lrow{flex:1 1 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 12px;text-decoration:none;color:var(--ink)}
-.lsrc{font-weight:700;font-size:14.5px;color:var(--blue)}
-.ldet{grid-column:1;font-size:13.5px;color:var(--mute);line-height:1.35}
-.lprice{grid-column:2;grid-row:1/3;align-self:center;font-stretch:108%;font-size:16px;white-space:nowrap}
-.lrow:hover .lsrc,.lrow:focus-visible .lsrc{text-decoration:underline}
-.srch .lsrc{font-weight:600}
+.lrow{flex:1 1 0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;align-items:center;text-decoration:none;color:var(--ink)}
+.lsw{width:16px;height:16px;border-radius:50%;border:1px solid var(--grey)}
+.lmain{display:block}
+.lt{display:block;font-size:15px;color:var(--blue)}
+.lmeta{display:block;font-size:13px;color:var(--mute);line-height:1.35}
+.lprice{font-stretch:108%;font-size:17px;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+.lrow:hover .lt,.lrow:focus-visible .lt{text-decoration:underline}
+.lsr{font-size:13px;color:var(--mute);margin:6px 0 0}
 .pvb{font-size:12px;font-weight:600;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:0 10px;min-height:30px;cursor:pointer;flex:none}
-.ipv{flex-basis:100%;margin-top:4px}
-.pop{position:fixed;z-index:20;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 36px #00000038;padding:10px}
-.pvh{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-bottom:6px}
-.pvh span{color:var(--mute)}
-.pvi{position:relative;aspect-ratio:4/3;background:var(--panel);border:1px solid var(--line);border-radius:6px;overflow:hidden;display:grid;place-items:center}
-.pvi img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:0;transition:opacity .2s}
-.pvi.ok img{opacity:1}
-.pvl{font-size:13px;color:var(--mute);padding:14px;text-align:center}
-.pvi.ok .pvl{display:none}
-.pvd{font-size:13px;color:var(--mute);margin:6px 0 0}
+.ipv{flex-basis:100%;margin-top:4px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+.pop{position:fixed;z-index:20;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 36px #00000038;overflow:hidden}
+.pvph{position:relative;aspect-ratio:16/8;background:var(--c1);color:#ffffffd9}
+.pvph svg{position:absolute;left:22%;top:22%;width:56%;height:56%}
+.pvph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pvcap{position:absolute;left:8px;bottom:6px;font-size:11px;color:#fff;background:#0009;padding:1px 6px;border-radius:4px}
+.pvbody{padding:10px 12px 12px}
+.pvtop{display:flex;justify-content:space-between;gap:10px;align-items:baseline;font-size:15px}
+.pvp{font-stretch:108%;font-size:19px;white-space:nowrap}
+.pvt{font-size:13px;color:var(--mute);margin:0 0 6px}
+.pvf{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:3px 10px;margin:0;font-size:13px}
+.pvf dt{color:var(--mute)}
+.pvf dd{margin:0}
+.sws{display:inline-block;width:11px;height:11px;border-radius:50%;border:1px solid var(--grey);margin-right:5px;vertical-align:-1px}
+.pvn{font-size:13px;margin:8px 0 0}
+.pvo{font-size:12px;color:var(--mute);margin:4px 0 0}
 @media(hover:hover){.pvb{display:none}}
+@media(max-width:480px){.lrow{grid-template-columns:auto minmax(0,1fr)}.lprice{grid-column:2;text-align:left}}
+
 @media(max-width:900px){.glance{grid-template-columns:minmax(0,1fr)}.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15em),1fr));gap:0 20px}}
 @media(max-width:860px){
  .figs{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -331,13 +347,13 @@ details ul{font-size:14px;padding-left:18px}
 <section class="band alt" id="spider">
 <div class="wrap">
 <h2>Strengths and weaknesses, spoke by spoke</h2>
-<p class="note">Pick the Kona (dashed) and up to three other cars. Further out is better on every spoke. Each spoke has its own scale in real units, shown under its name from the middle to the edge, with the half-way value marked. Tap a point for its figure; the table has them all.</p>
+<p class="note">Pick up to three cars, the Kona included. Further out is better on every spoke. Each spoke has its own fixed scale in real units, shown under its name from the middle to the edge. The scales cover the span these cars actually fall in rather than starting at zero, so they show real differences without exaggerating them. Tap a point for its figure; the table has them all.</p>
 <div class="spw">
 <div class="radar" id="radar"></div>
 <div>
 <div class="chips rchips" id="rchips" role="group" aria-label="Cars on the spider chart"></div>
 <table class="rt" id="rt"></table>
-<p class="note" id="rtnote" style="margin-top:8px">Bold is the best of the cars shown. Running cost is charging a year at 8,000 miles.</p>
+<p class="note" id="rtnote" style="margin-top:8px">Bold is the best of the cars shown. Charging cost is a year at 8,000 miles.</p>
 </div>
 </div>
 </div>
@@ -356,6 +372,7 @@ details ul{font-size:14px;padding-left:18px}
 <section class="band alt" id="listings">
 <div class="wrap">
 <h2>Cars for sale we found</h2>
+<p class="note" style="margin-bottom:2px">Hover over a car, or tap Details on a phone, for the full picture. Each link opens the dealer's page in a new tab.</p>
 <p class="note" id="listCount"></p>
 <p class="note hostnote" id="listHost" hidden></p>
 <div class="lists" id="lists"></div>
@@ -394,6 +411,7 @@ details ul{font-size:14px;padding-left:18px}
 </ul></div>
 <div class="card"><h3>Running costs</h3><ul>
 <li id="tripCost"></li>
+<li>Insurance groups run from 1 to 50. The Kona, e-Niro and Enyaq sit in the mid 20s, the Ioniq 5, EV6 and Polestar 2 in the mid 30s, and the 2021 Model 3 Long Range at 50. A 2026 guide put typical Ioniq 5 and EV6 premiums at £800 to £1,100 a year before any London loading, so get a quote on the actual registration before buying.</li>
 <li>Road tax is the £200 standard rate for all eight. None pays the expensive car supplement.</li>
 <li>A 3p-a-mile charge is planned from April 2028: about £180 to £300 a year at your mileage.</li>
 <li>A November 2026 report warned rapid prices could pass £1 per kWh in 2027. Tesla owners pay less on Superchargers, so the Model 3's real cost is likely below the figure shown.</li>
@@ -422,7 +440,9 @@ details ul{font-size:14px;padding-left:18px}
 <details><summary>How the numbers were worked out</summary>
 <p class="small"><b>Measured or published:</b> boot litres (maker and reviewer figures), What Car? suitcase counts, peak charging power and 10 to 80% times (EV Database, Kia, Skoda, independent Model 3 tests), ferry times and onboard charging policy (Stena Line, Direct Ferries), distances (Rome2Rio, Discover Northern Ireland), charging prices (Zapmap, October 2026), theft and recall data (DVLA, DVSA).</p>
 <p class="small"><b>Estimated:</b> winter range and consumption (midpoint of EV Database's cold and mild motorway cases, roughly a 6°C December day), a 10% winter charging penalty, the pushchair taking 3 to 4 case spaces, the Kona's case count, drive times, 70% of charging at 54p per kWh on lamp posts and 30% at 82p on rapids, and 10% charging losses. The trip model caps rapid charging at 80% and keeps a 10% buffer. Ioniq 5 figures are for the 77kWh rear-wheel-drive car; the earlier 73kWh car has a slightly smaller battery.</p>
-<p class="small"><b>Spider chart:</b> each spoke has a fixed scale in real units: boot 0 to 600 litres, winter range 0 to 250 miles, charging stop 60 minutes in the middle to 0 at the edge, running cost £2,000 a year to £0, starting price £20,000 to £0, and theft risk from very high in the middle to low at the edge. The Polestar 2 has no UK theft data, so its point sits between high and moderate as an open circle. Page previews in the listings are snapshots from WordPress.com's mShots service and may be a day or so old.</p>
+<p class="small"><b>Spider chart:</b> each spoke has a fixed scale in real units, middle to edge: boot 300 to 600 litres, winter range 150 to 250 miles, charging stop 60 to 20 minutes, charging cost £2,000 to £1,200 a year, insurance group 50 to 20, theft risk very high to low, and starting price £18,000 to £8,000. Where a car has a range of insurance groups the midpoint is plotted. The Polestar 2 has no UK theft data, so its point sits between high and moderate as an open circle.</p>
+<p class="small"><b>Insurance groups</b> come from Parkers, Honest John, Finder and the groups shown on Cinch listings. Groups are a guide only; the premium depends on the driver, postcode and the specific car.</p>
+<p class="small"><b>Listings</b> were checked on Cinch, LMC Cars, Cazoo and Honest John on 28 November 2026. Mileage a year is worked out from the registration year, so it is approximate. The preview photo is of the model, not the car for sale.</p>
 </details>
 <details><summary>Source links</summary><ul id="src"></ul></details>
 </div>
@@ -522,7 +542,7 @@ function drawLineup(){
  document.getElementById('lu').innerHTML=C.map(c=>{const w=why(c),isK=c===K;
   return `<button class="lc${isK?' base':''}${w?' off':''}" data-id="${c.id}"${isK?' aria-disabled="true"':` aria-pressed="${!w}"`} aria-label="${c.n}: ${isK?'baseline, always shown':w?'out of the line-up, tap to bring back':'in the line-up, tap to take out'}">
 <span class="ph" style="--c1:${(c.col[0]||['','#7d8c91'])[1]}"><svg viewBox="0 0 120 50" aria-hidden="true"><use href="#carsil"/></svg><img class="lim" src="${imgURL(c.id,400)}" alt="" loading="lazy"></span>
-<span class="tx"><b>${c.sh}</b><span class="pr">${fk(PR[c.id][0])} to ${fk(PR[c.id][1])}</span><span class="state">${isK?"Jo's choice":w||'In'}</span></span></button>`}).join('');
+<span class="tx"><b>${c.sh}</b><span class="pr">${fk(PR[c.id][0])} to ${fk(PR[c.id][1])}</span><span class="state">${isK?'Baseline':w||'In'}</span></span></button>`}).join('');
  document.querySelectorAll('img.lim').forEach(i=>{
   const gone=()=>i.remove(),ok=()=>{document.getElementById('credits').hidden=false};
   if(i.complete&&i.naturalWidth===0&&i.src)gone();else if(i.complete&&i.naturalWidth)ok();
@@ -605,106 +625,153 @@ function drawScatter(){
   if(p==='a'){y1=y-(wide?25:13);y2=y-12;if(isK){anc='start';tx=x-10}}
   else if(p==='b'){y1=y+22;y2=y+35}
   else{tx=p==='r'?x+12:x-12;anc=p==='r'?'start':'end';y1=wide?y-2:y+4;y2=y+12}
-  s+=isK?`<circle class="dk" cx="${x}" cy="${y}" r="8"/>`:`<circle class="g${G[c.id]}" cx="${x}" cy="${y}" r="7"/>`;
-  s+=`<text class="lb" x="${tx}" y="${y1}" text-anchor="${anc}">${isK?"Kona, Jo's choice":c.sh}</text>`;
+  s+=`<circle class="g${G[c.id]}" cx="${x}" cy="${y}" r="${isK?8:7}"/>`;
+  s+=`<text class="lb" x="${tx}" y="${y1}" text-anchor="${anc}">${c.sh}</text>`;
   if(wide)s+=`<text class="lp" x="${tx}" y="${y2}" text-anchor="${anc}">${fk(PR[c.id][0])} to ${fk(PR[c.id][1])}</text>`;
  }
  box.innerHTML=s+'</svg>';
 }
 
 const HOSTED='https://leighbedford.com/ev-compare/',HOSTED_HERE=/(^|\.)leighbedford\.com$/.test(location.hostname);
-/* ---------- spider chart: real scales, Kona selectable ---------- */
-/* Each spoke has a fixed scale in real units. a is the value at the centre, b at the outer ring.
-   Bigger-is-better spokes start at zero in the centre; smaller-is-better spokes put the high value in the centre. */
+/* ---------- insurance groups (Thatcham 1 to 50) ---------- */
+const INS={kona:[24,27,'2021 Premium and Ultimate 24, Premium SE 27'],eniro:[24,29,'2 Long Range 24, 3 26, 4+ 27, First Edition 28, 4 29'],niro:[28,30,'2 28, 3 and 2 Nav 29, 4 30'],
+ ioniq:[34,36,'73kWh Premium 34, 77kWh rear-drive up to 36'],ev6:[33,35,'Air 33 to 34, GT-Line 34, GT-Line S 35'],enyaq:[26,28,'80 Loft 26, others up to 28'],
+ pole:[35,36,'36 with the Pilot and Plus packs'],m3:[50,50,'2021 cars listed at 50; some guides give 41']};
+const insMid=c=>(INS[c.id][0]+INS[c.id][1])/2,insTxt=c=>INS[c.id][0]===INS[c.id][1]?String(INS[c.id][0]):`${INS[c.id][0]} to ${INS[c.id][1]}`;
+
+/* ---------- spider chart: fixed scales that start where the cars start, Kona selectable like the rest ---------- */
 const AX=[
- {l:['Boot'],n:'Boot',sc:'0 to 600 L',f:c=>c.boot,a:0,b:600,v:c=>c.boot+' L',tk:t=>Math.round(600*t)+' L'},
- {l:['Winter','range'],n:'Winter range',sc:'0 to 250 mi',f:c=>WT(c).range,a:0,b:250,v:c=>r0(WT(c).range)+' mi',tk:t=>Math.round(250*t)+' mi'},
- {l:['Charging','stop'],n:'Charging stop',sc:'60 to 0 min',f:c=>WT(c).tot,a:60,b:0,v:c=>r0(WT(c).tot)+' min',tk:t=>Math.round(60-60*t)+' min'},
- {l:['Running','cost'],n:'Running cost',sc:'£2,000 to £0',scn:['£2,000','to £0'],f:c=>yearly(c,8000),a:2000,b:0,v:c=>gbp(yearly(c,8000)),tk:t=>'£'+Math.round(2000-2000*t).toLocaleString('en-GB')},
- {l:['Theft','risk'],n:'Theft risk',sc:'very high to low',scn:['very high','to low'],f:c=>TH[c.id][1],a:5,b:1,v:c=>TH[c.id][0],tk:t=>({'0.25':'Very high','0.5':'High','0.75':'Moderate','1':'Low'})[String(t)]},
- {l:['Price'],n:'Price',sc:'£20k to £0',f:c=>PR[c.id][0],a:20,b:0,v:c=>'from '+fk(PR[c.id][0]),tk:t=>t===1?'£0':fk(20-20*t)}
+ {l:['Boot'],n:'Boot',sc:'300 to 600 L',f:c=>c.boot,a:300,b:600,v:c=>c.boot+' L',tk:'450 L'},
+ {l:['Winter','range'],n:'Winter range',sc:'150 to 250 mi',f:c=>WT(c).range,a:150,b:250,v:c=>r0(WT(c).range)+' mi',tk:'200 mi'},
+ {l:['Charging','stop'],n:'Charging stop',sc:'60 to 20 min',f:c=>WT(c).tot,a:60,b:20,v:c=>r0(WT(c).tot)+' min',tk:'40 min'},
+ {l:['Charging','cost'],n:'Charging cost',sc:'£2,000 to £1,200',scn:['£2,000','to £1,200'],f:c=>yearly(c,8000),a:2000,b:1200,v:c=>gbp(yearly(c,8000))+' a year',tk:'£1,600'},
+ {l:['Insurance','group'],n:'Insurance group',sc:'50 to 20',f:insMid,a:50,b:20,v:c=>'group '+insTxt(c),tk:'35'},
+ {l:['Theft','risk'],n:'Theft risk',sc:'very high to low',scn:['very high','to low'],f:c=>TH[c.id][1],a:5,b:1,v:c=>TH[c.id][0],tk:'High'},
+ {l:['Price'],n:'Price',sc:'£18k to £8k',f:c=>PR[c.id][0],a:18,b:8,v:c=>'from '+fk(PR[c.id][0]),tk:'£13k'}
 ];
+const NA=AX.length;
 const tval=(a,c)=>{const v=a.f(c);if(v==null)return null;return Math.max(0,Math.min(1,(v-a.a)/(a.b-a.a)))};
-let rsel=[],rslot={},rkona=true,rfocus=null,rinit=false;
+let rsel=[],rslot={},rfocus=null,rinit=false;
 const addR=id=>{const used=new Set(rsel.map(i=>rslot[i]));rslot[id]=[1,2,3].find(n=>!used.has(n));rsel.push(id)};
 function syncRadar(){
  const S=shown(),ok=new Set(S.map(c=>c.id));rsel=rsel.filter(id=>ok.has(id));
- if(!rinit||(!rsel.length&&!rkona)){rinit=true;for(const g of [1,2,3]){const c=S.find(x=>G[x.id]===g);if(c&&!rsel.includes(c.id)&&rsel.length<3)addR(c.id)}}
- if(rfocus&&rfocus!=='kona'&&!rsel.includes(rfocus))rfocus=null;
+ if(!rinit||!rsel.length){rinit=true;addR('kona');for(const g of [2,3,1]){const c=S.find(x=>G[x.id]===g);if(c&&!rsel.includes(c.id)&&rsel.length<3)addR(c.id)}}
+ if(rfocus&&!rsel.includes(rfocus))rfocus=null;
 }
-const rcars=()=>[...(rkona?[K]:[]),...rsel.map(by)];
 function drawRadarChips(){
- const A=shown();
- document.getElementById('rchips').innerHTML=A.map(c=>{const isK=c===K,on=isK?rkona:rsel.includes(c.id);
-  return `<button data-id="${c.id}" class="${isK?'kc':on?'s'+rslot[c.id]:''}" aria-pressed="${on}"><i class="sw${isK?' kd':''}"></i>${c.sh}</button>`}).join('');
+ document.getElementById('rchips').innerHTML=shown().map(c=>{const on=rsel.includes(c.id);
+  return `<button data-id="${c.id}" class="${on?'s'+rslot[c.id]:''}" aria-pressed="${on}"><i class="sw"></i>${c.sh}</button>`}).join('');
 }
 function drawRadarSvg(){
  const box=document.getElementById('radar'),W=Math.max(280,Math.round(box.clientWidth||460));
- const wr=W>=480,R=Math.max(76,Math.min(W/2-(wr?100:72),185)),lines=a=>wr?[a.n,a.sc]:[...a.l,...(a.scn||[a.sc])],nm=a=>wr?1:a.l.length;
- const top=lines(AX[0]).length*15+18,bot=lines(AX[3]).length*15+16,cx=W/2,cy=R+top,H=Math.round(cy+R+bot);
- const ang=i=>(-90+i*60)*Math.PI/180,pt=(i,t)=>{const r=R*t,a=ang(i);return[+(cx+r*Math.cos(a)).toFixed(1),+(cy+r*Math.sin(a)).toFixed(1)]};
+ const wr=W>=480,lines=a=>wr?[a.n,a.sc]:[...a.l,...(a.scn||[a.sc])],nm=a=>wr?1:a.l.length;
+ const R=Math.max(74,Math.min(W/2-(wr?104:74),185)),top=lines(AX[0]).length*15+18,cx=W/2,cy=R+top,H=Math.round(cy+R*Math.cos(Math.PI/NA)+62);
+ const ang=i=>(-90+i*360/NA)*Math.PI/180,pt=(i,t)=>{const r=R*t,a=ang(i);return[+(cx+r*Math.cos(a)).toFixed(1),+(cy+r*Math.sin(a)).toFixed(1)]};
  const shape=c=>AX.map((a,i)=>{const t=tval(a,c);return pt(i,t==null?.625:t)}),pts=P=>P.map(p=>p.join(',')).join(' ');
- const cars=rcars();
- let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Spider chart of ${cars.map(c=>c.sh).join(', ')||'no cars'} on boot, winter range, charging stop, running cost, theft risk and price, each on its own scale. The table gives the figures.">`;
+ const cars=rsel.map(by);
+ let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Spider chart of ${cars.map(c=>c.sh).join(', ')||'no cars'} on ${AX.map(a=>a.n.toLowerCase()).join(', ')}, each on its own scale. The table gives the figures.">`;
  [.25,.5,.75,1].forEach(t=>s+=`<polygon class="ring${t===1?' out':''}" points="${pts(AX.map((a,i)=>pt(i,t)))}"/>`);
  AX.forEach((a,i)=>{const[x,y]=pt(i,1),an=ang(i),co=Math.cos(an),si=Math.sin(an),lx=+(cx+(R+12)*co).toFixed(1),ly=cy+(R+12)*si;
   const L=lines(a),anc=co>.3?'start':co<-.3?'end':'middle',n=L.length,dy=si<-.6?-(n-1)*15-6:si>.6?16:-(n-1)*7.5+4;
   s+=`<line class="spoke" x1="${cx}" y1="${cy}" x2="${x}" y2="${y}"/><text class="al" text-anchor="${anc}">${L.map((w,j)=>`<tspan x="${lx}" y="${(ly+dy+j*15).toFixed(1)}"${j>=nm(a)?' class="sub"':''}>${w}</tspan>`).join('')}</text>`;
-  for(const t of wr?[.5]:[]){const[tx,ty]=pt(i,t),off=7;s+=`<text class="tick" x="${(tx-si*off).toFixed(1)}" y="${(ty+co*off+3).toFixed(1)}" text-anchor="${Math.abs(si)<.3?'middle':si>0?'end':'start'}">${a.tk(t)}</text>`}});
+  if(wr){const[tx,ty]=pt(i,.5),off=7;s+=`<text class="tick" x="${(tx-si*off).toFixed(1)}" y="${(ty+co*off+3).toFixed(1)}" text-anchor="${Math.abs(si)<.3?'middle':si>0?'end':'start'}">${a.tk}</text>`}});
  const order=[...rsel].sort((a,b)=>(a===rfocus)-(b===rfocus));
  for(const id of order){const c=by(id),P=shape(c);
   s+=`<g class="s${rslot[id]}${rfocus&&rfocus!==id?' dim':''}"><polygon class="poly" points="${pts(P)}"/>${P.map((p,i)=>`<circle class="pt${tval(AX[i],c)==null?' nd':''}" cx="${p[0]}" cy="${p[1]}" r="4.5"/>`).join('')}</g>`}
- if(rkona){const KP=shape(K);s+=`<g${rfocus&&rfocus!=='kona'?' class="dim"':''}><polygon class="kpoly" points="${pts(KP)}"/>${KP.map(p=>`<circle class="kpt" cx="${p[0]}" cy="${p[1]}" r="3.5"/>`).join('')}</g>`}
  for(const c of cars)shape(c).forEach((p,i)=>s+=`<circle class="hit" cx="${p[0]}" cy="${p[1]}" r="12" data-id="${c.id}" data-i="${i}"/>`);
  box.innerHTML=s+'</svg><div class="tip" aria-hidden="true"></div>';
 }
 function drawRT(){
- const cols=rcars();
+ const cols=rsel.map(by);
  if(!cols.length){document.getElementById('rt').innerHTML='<tbody><tr><td class="note">Pick a car above.</td></tr></tbody>';return}
- let h=`<thead><tr><th scope="col"><span class="sr">Measure</span></th>${cols.map(c=>`<th scope="col" class="${c===K?'':'s'+rslot[c.id]}"><i class="k${c===K?' kd':''}"></i>${c.sh}</th>`).join('')}</tr></thead><tbody>`;
+ let h=`<thead><tr><th scope="col"><span class="sr">Measure</span></th>${cols.map(c=>`<th scope="col" class="s${rslot[c.id]}"><i class="k"></i>${c.sh}</th>`).join('')}</tr></thead><tbody>`;
  for(const a of AX){const ts=cols.map(c=>tval(a,c)),v=ts.filter(t=>t!=null),best=Math.max(...v);
-  h+=`<tr><th scope="row">${a.l.join(' ')}</th>${cols.map((c,j)=>{const t=a.v(c);return `<td>${cols.length>1&&ts[j]!=null&&Math.abs(ts[j]-best)<1e-9?`<b>${t}</b>`:t}</td>`}).join('')}</tr>`}
+  h+=`<tr><th scope="row">${a.n}</th>${cols.map((c,j)=>{const t=a.v(c);return `<td>${cols.length>1&&ts[j]!=null&&Math.abs(ts[j]-best)<1e-9?`<b>${t}</b>`:t}</td>`}).join('')}</tr>`}
  document.getElementById('rt').innerHTML=h+'</tbody>';
 }
 function drawRadar(){syncRadar();drawRadarChips();drawRadarSvg();drawRT()}
 const radarBox=document.getElementById('radar');
 function showTip(hit){const c=by(hit.dataset.id),a=AX[+hit.dataset.i],tip=radarBox.querySelector('.tip');if(!tip)return;
  const W=radarBox.clientWidth,x=Math.min(W-80,Math.max(80,+hit.getAttribute('cx')));
- tip.innerHTML=`<b>${c.sh}</b>, ${a.l.join(' ').toLowerCase()}: ${a.v(c)}${a.f(c)==null?' (drawn mid-scale)':''}${c===K?'':`<br>Kona: ${a.v(K)}`}`;
+ tip.innerHTML=`<b>${c.sh}</b>, ${a.n.toLowerCase()}: ${a.v(c)}${a.f(c)==null?' (drawn mid-scale)':''}`;
  tip.style.left=x+'px';tip.style.top=hit.getAttribute('cy')+'px';tip.classList.add('on')}
 radarBox.addEventListener('pointerover',e=>{const h=e.target.closest('.hit');if(h)showTip(h)});
 radarBox.addEventListener('pointerout',e=>{if(e.target.closest('.hit')){const t=radarBox.querySelector('.tip');if(t)t.classList.remove('on')}});
 radarBox.addEventListener('click',e=>{const h=e.target.closest('.hit');if(h)showTip(h)});
 const rchips=document.getElementById('rchips');
 rchips.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.id;rfocus=null;
- if(id==='kona')rkona=!rkona;
- else if(rsel.includes(id)){rsel=rsel.filter(x=>x!==id);delete rslot[id]}
+ if(rsel.includes(id)){rsel=rsel.filter(x=>x!==id);delete rslot[id];if(!rsel.length)rinit=true}
  else{if(rsel.length>=3){const gone=rsel.shift();delete rslot[gone]}addR(id)}
- drawRadar()});
-rchips.addEventListener('pointerover',e=>{const b=e.target.closest('button');const id=b&&(b.dataset.id==='kona'?rkona:rsel.includes(b.dataset.id))?b.dataset.id:null;if(id!==rfocus){rfocus=id;drawRadarSvg()}});
+ drawRadarChips();drawRadarSvg();drawRT()});
+rchips.addEventListener('pointerover',e=>{const b=e.target.closest('button');const id=b&&rsel.includes(b.dataset.id)?b.dataset.id:null;if(id!==rfocus){rfocus=id;drawRadarSvg()}});
 rchips.addEventListener('pointerleave',()=>{if(rfocus){rfocus=null;drawRadarSvg()}});
 
-/* ---------- listings with hover previews ---------- */
-const LIST=[];
-for(const k in LS)LS[k].forEach((l,i)=>{const p=l[0].indexOf(': '),src=l[0].slice(0,p),det=l[0].slice(p+2);
- LIST.push({car:k,key:k+'-'+i,src,det,url:l[1],search:/^Search /.test(l[0])||/price guide/.test(det),price:(det.match(/£[\d,]+(?: to £[\d,]+)?/)||[''])[0],host:new URL(l[1]).hostname.replace(/^www\./,'')})});
-const shotURL=(u,n)=>'https://s.wordpress.com/mshots/v1/'+encodeURIComponent(u)+'?w=800&h=600'+(n?'&r='+n:'');
+/* ---------- listings: real cars with price, mileage, age and colour ---------- */
+const CN='https://www.cinch.co.uk/used-cars/';
+const LS2={
+kona:[
+ {y:2021,t:'Premium SE 64kWh',col:['Ceramic Blue','#2f9cc6'],mi:38637,p:15999,s:'Cinch',w:'online',n:'1 owner. Seen earlier today but not in the latest stock list, so check it is still there',u:CN+'hyundai/kona/details/f7365433-b1d8-4dc4-8bf8-e0484313d2c8'},
+ {y:2021,t:'Ultimate 64kWh',col:['Grey','#6b7074'],mi:41058,p:14499,s:'Cinch',w:'online',n:'Insurance group 24',u:CN+'hyundai/kona/details/21c17f39-62db-40f4-baa6-5c73a3620193'},
+ {y:2021,t:'Premium 64kWh',col:['Red','#9b1d24'],mi:60052,p:12399,s:'Cinch',w:'online',n:'Insurance group 24. Cheapest 64kWh Kona found',u:CN+'hyundai/kona/details/dc538c32-29fc-4085-b95f-bef9fddbc548'}],
+eniro:[
+ {y:2022,t:'3, 64kWh',col:['Blue','#2f5f9e'],mi:27423,p:16499,s:'Cinch',w:'online',n:'Insurance group 26. Low mileage for its age',u:CN+'kia/e-niro/details/5763c7f9-37d5-461b-ab5d-eb2e166f4a37'},
+ {y:2022,t:'2 Long Range, 64kWh',col:['Red','#9b1d24'],mi:31534,p:15899,s:'Cinch',w:'online',n:'Insurance group 24',u:CN+'kia/e-niro/details/1645a7ef-0d8e-4ba5-be6e-00ca7d620067'}],
+niro:[
+ {y:2022,t:'2, 64.8kWh',col:['Orange','#c9622f'],mi:31739,p:15999,s:'Cinch',w:'online',n:'Insurance group 28',u:CN+'kia/niro-ev/details/d9e16353-2956-493d-a460-12a0b62b2098'},
+ {y:2023,t:'2, 64.8kWh',col:['Red','#9b1d24'],mi:28985,p:17499,s:'Cinch',w:'online',n:'Youngest Niro EV under £18,000 found',u:CN+'kia/niro-ev/details/15413db2-bce4-4112-9270-21408d048b04'},
+ {y:2022,t:'2, 64.8kWh',col:['Blue','#2f5f9e'],mi:45414,p:16399,s:'Cinch',w:'online',n:'Insurance group 28',u:CN+'kia/niro-ev/details/2a84f440-8a17-4f30-8977-e91e015ea8fe'}],
+ioniq:[
+ {y:2022,t:'Premium 73kWh',col:['Grey','#6b7074'],mi:50656,p:17699,s:'Cinch',w:'online',n:'73kWh battery, a little less range than the 77kWh figures here. Insurance group 34',u:CN+'hyundai/ioniq-5/details/283004d7-69cf-4604-92f3-1e57e3845083'},
+ {y:2021,t:'Premium 73kWh',col:['Grey','#6b7074'],mi:61553,p:15699,s:'Cinch',w:'online',n:'73kWh battery. Check the ICCU recall and battery-warming update were done',u:CN+'hyundai/ioniq-5/details/a653a088-7859-4c03-9656-6925dcc557bf'},
+ {y:2023,t:'Premium 58kWh',col:['Grey','#6b7074'],mi:29925,p:17500,s:'LMC Cars',w:'Upminster, Essex',n:'2 owners. Smaller 58kWh battery, so much less range than the figures here',u:'https://www.lmc-cars.co.uk/used/cars/hyundai/ioniq-5/58kwh-premium-hatchback-5dr-electric-auto-170-ps-9650'}],
+ev6:[
+ {y:2022,t:'Air 77.4kWh',col:['Red','#9b1d24'],mi:61949,p:17199,s:'Cinch',w:'online',n:'Insurance group 33',u:CN+'kia/ev6/details/e69ba7de-f914-4bd9-bd8d-70310a5f46ad'},
+ {y:2022,t:'GT-Line 77.4kWh',col:null,mi:73127,p:17499,s:'Cinch',w:'online',n:'Colour not given in the listing. Insurance group 34',u:CN+'kia/ev6/details/3ade1a30-e25b-4be6-8e34-30b89402381c'}],
+enyaq:[
+ {y:2023,t:'80 Loft (77kWh usable)',col:['Silver','#b7bcc0'],mi:72450,p:17299,s:'Cinch',w:'online',n:'Charges at 125kW, not the later 135kW. Insurance group 26',u:CN+'skoda/enyaq-iv/details/8aa41fa7-09e8-4d51-938e-fd95bf06abac'},
+ {y:2023,t:'80 ecoSuite (77kWh usable)',col:null,mi:79774,p:16800,s:'Car Planet',w:'Watford',n:'Listed via Cazoo. Colour not given',u:'https://www.cazoo.co.uk/cars-for-sale/80456096/'}],
+pole:[
+ {y:2023,t:'Long Range Single Motor',col:null,mi:'44,242 to 50,780',p:'£17,399 to £17,850',s:'Invicta',w:'Horsham, Crawley and Chelmsford',n:'Six similar cars at one dealer group. The two private-dealer cars found earlier have sold',u:'https://www.honestjohn.co.uk/cars-for-sale/search/Polestar/2/shape-Hatchback/trim-Long--Range/?l=KT13+8QH'}],
+m3:[
+ {y:2021,t:'Long Range AWD',col:['Black','#1d1f21'],mi:80359,p:16999,s:'Cinch',w:'online',n:'Insurance group 50 on the listing',u:CN+'tesla/model-3/details/87138622-b20b-4c61-bccb-a57ba8922da9'},
+ {y:2021,t:'Long Range AWD',col:['White','#f2f2ef'],mi:72867,p:17799,s:'Cinch',w:'online',n:'Insurance group 50 on the listing',u:CN+'tesla/model-3/details/954c9a3c-e29e-4f53-b1cd-b1b217cb38dd'}]
+};
+const SR={
+kona:[['Autotrader','used Kona Electric','https://www.autotrader.co.uk/cars/used/hyundai/kona/electric'],['Cinch','used Kona','https://www.cinch.co.uk/used-cars/hyundai/kona']],
+eniro:[['Cinch','used e-Niro','https://www.cinch.co.uk/used-cars/kia/e-niro'],['Autotrader','used e-Niro','https://www.autotrader.co.uk/cars/used/kia/e-niro']],
+niro:[['Cinch','used Niro EV','https://www.cinch.co.uk/used-cars/kia/niro-ev'],['Autotrader','used Niro EV','https://www.autotrader.co.uk/cars/used/kia/niro-ev']],
+ioniq:[['Cinch','used Ioniq 5','https://www.cinch.co.uk/used-cars/hyundai/ioniq-5'],['Autotrader','blue Ioniq 5','https://www.autotrader.co.uk/cars/used/hyundai/ioniq-5/blue']],
+ev6:[['Cinch','used EV6','https://www.cinch.co.uk/used-cars/kia/ev6'],['Autotrader','used EV6','https://www.autotrader.co.uk/cars/used/kia/ev6']],
+enyaq:[['Cinch','used Enyaq','https://www.cinch.co.uk/used-cars/skoda/enyaq-iv'],['Autotrader','used Enyaq','https://www.autotrader.co.uk/cars/used/skoda/enyaq']],
+pole:[['Autotrader','Polestar 2 Long Range','https://www.autotrader.co.uk/cars/used/polestar/polestar-2/long-range']],
+m3:[['Cinch','Model 3 Long Range','https://www.cinch.co.uk/used-cars/tesla/model-3/long-range'],['Autotrader','Long Range AWD','https://www.autotrader.co.uk/cars/used/tesla/model-3/long-range-awd']]};
+const LIST=[];for(const k in LS2)LS2[k].forEach((x,i)=>LIST.push({...x,car:k,key:k+'-'+i}));
+const money=p=>typeof p==='number'?'£'+p.toLocaleString('en-GB'):p;
+const milesTxt=x=>typeof x.mi==='number'?x.mi.toLocaleString('en-GB')+' miles':x.mi+' miles';
+const perYear=x=>{if(typeof x.mi!=='number')return '';const yrs=2026.9-(x.y+.5);return 'about '+(Math.round(x.mi/yrs/100)*100).toLocaleString('en-GB')+' a year'};
+const ageTxt=x=>{const a=2026-x.y;return `${x.y}, ${a} year${a===1?'':'s'} old`};
+const sellerTxt=x=>x.w==='online'?`${x.s}, online dealer`:`${x.s}, ${x.w}`;
 function drawListings(){
  const S=shown();let n=0;
- const html=S.map(c=>{const L=LIST.filter(x=>x.car===c.id).sort((a,b)=>a.search-b.search);n+=L.filter(x=>!x.search).length;
-  return `<div class="lg"><h3><i class="gd g${G[c.id]}"></i>${c.n}</h3><ul>${L.map(x=>`<li class="${x.search?'srch':''}"><a class="lrow" href="${x.url}" target="_blank" rel="noopener noreferrer" data-key="${x.key}"><span class="lsrc">${x.src.replace(/^Search /,'Search: ')}</span><span class="ldet">${x.price&&x.det.endsWith(x.price)?x.det.slice(0,-x.price.length).replace(/,\s*$/,''):x.det}</span>${x.price?`<b class="lprice">${x.price}</b>`:''}</a><button class="pvb" data-key="${x.key}" aria-expanded="false" aria-label="Show a preview of this page">Preview</button><div class="ipv" hidden></div></li>`).join('')}</ul></div>`}).join('');
- document.getElementById('lists').innerHTML=html;
- document.getElementById('listCount').textContent=`${n} specific cars and the search pages, for the ${S.length} cars in the line-up. Found on 28 November 2026; good cars sell fast, so check each is still there.`;
+ document.getElementById('lists').innerHTML=S.map(c=>{const L=LIST.filter(x=>x.car===c.id);n+=L.length;
+  return `<div class="lg"><h3><i class="gd g${G[c.id]}"></i>${c.n}<span class="lgsp">${c.sp}</span></h3><ul>${L.map(x=>`<li><a class="lrow" href="${x.u}" target="_blank" rel="noopener noreferrer" data-key="${x.key}">
+<span class="lsw" style="background:${x.col?x.col[1]:'transparent'}"${x.col?` title="${x.col[0]}"`:''}></span>
+<span class="lmain"><b class="lt">${x.y} ${x.t}</b><span class="lmeta">${milesTxt(x)}${perYear(x)?`, ${perYear(x)}`:''}. ${x.col?x.col[0]+'. ':''}${sellerTxt(x)}</span></span>
+<b class="lprice">${money(x.p)}</b></a><button class="pvb" data-key="${x.key}" aria-expanded="false">Details</button><div class="ipv" hidden></div></li>`).join('')}</ul>
+<p class="lsr">Search more: ${(SR[c.id]||[]).map(s=>`<a href="${s[2]}" target="_blank" rel="noopener noreferrer">${s[0]}, ${s[1]}</a>`).join(', ')}</p></div>`}).join('');
+ document.getElementById('listCount').textContent=`${n} cars for the ${S.length} models in the line-up, all under £18,000, checked 28 November 2026. Cinch prices include its £99 admin fee. Good cars sell fast, so check each is still there.`;
 }
-function previewHTML(x){return `<div class="pvh"><b>${x.src}</b><span>${x.host}</span></div><div class="pvi"><img alt="" data-u="${x.url}"><span class="pvl">Loading a snapshot of the page</span></div><p class="pvd">${x.det}</p>`}
-function loadShot(img){let n=0;const u=img.dataset.u,box=img.parentNode;
- const fail=()=>{box.classList.add('nopv');box.querySelector('.pvl').textContent=HOSTED_HERE?'No snapshot available for this page. Open it to see the listing.':'Page snapshots only load in the hosted version of this page.'};
- img.addEventListener('load',()=>{if(img.naturalWidth!==800&&n<6){n++;setTimeout(()=>{img.src=shotURL(u,n)},2500)}else if(img.naturalWidth===800)box.classList.add('ok');else fail()});
- img.addEventListener('error',fail);img.src=shotURL(u,0)}
+function previewHTML(x){const c=by(x.car);
+ return `<div class="pvph" style="--c1:${x.col?x.col[1]:'#7d8c91'}"><svg viewBox="0 0 120 50" aria-hidden="true"><use href="#carsil"/></svg><img alt="" src="${imgURL(x.car,480)}"><span class="pvcap">Photo of the model, not this car</span></div>
+<div class="pvbody"><div class="pvtop"><b>${x.y} ${c.n}</b><b class="pvp">${money(x.p)}</b></div><p class="pvt">${x.t}</p>
+<dl class="pvf"><dt>Age</dt><dd>${ageTxt(x)}</dd><dt>Mileage</dt><dd>${milesTxt(x)}${perYear(x)?`, ${perYear(x)}`:''}</dd><dt>Colour</dt><dd>${x.col?`<i class="sws" style="background:${x.col[1]}"></i>${x.col[0]}`:'Not given'}</dd><dt>Seller</dt><dd>${sellerTxt(x)}</dd>
+<dt>This model</dt><dd>${r0(WT(c).range)} mi winter range, ${r0(WT(c).tot)} min winter stop, insurance group ${insTxt(c)}</dd></dl>
+<p class="pvn">${x.n}.</p><p class="pvo">${new URL(x.u).hostname.replace(/^www\./,'')}</p></div>`}
+function wirePreviewImgs(root){root.querySelectorAll('.pvph img').forEach(i=>{const gone=()=>i.remove();if(i.complete&&i.naturalWidth===0)gone();else i.addEventListener('error',gone,{once:true})})}
 const pop=document.getElementById('pop');let popKey=null,popT=null;
 function showPop(a){const x=LIST.find(l=>l.key===a.dataset.key);if(!x)return;clearTimeout(popT);
- if(popKey!==x.key){popKey=x.key;pop.innerHTML=previewHTML(x);loadShot(pop.querySelector('img'))}
- const r=a.getBoundingClientRect(),pw=Math.min(420,innerWidth-24),left=Math.min(innerWidth-pw-12,Math.max(12,r.left+24));
+ if(popKey!==x.key){popKey=x.key;pop.innerHTML=previewHTML(x);wirePreviewImgs(pop)}
+ const r=a.getBoundingClientRect(),pw=Math.min(380,innerWidth-24),left=Math.min(innerWidth-pw-12,Math.max(12,r.left+24));
  pop.style.width=pw+'px';pop.style.left=left+'px';pop.hidden=false;const ph=pop.offsetHeight,below=r.bottom+8+ph<innerHeight;
  pop.style.top=(below?r.bottom+8:Math.max(8,r.top-8-ph))+'px'}
 const hidePop=()=>{popT=setTimeout(()=>{pop.hidden=true},120)};
@@ -716,8 +783,8 @@ if(matchMedia('(hover:hover)').matches){
  lists.addEventListener('focusout',hidePop);
 }
 lists.addEventListener('click',e=>{const b=e.target.closest('.pvb');if(!b)return;const li=b.closest('li'),box=li.querySelector('.ipv'),open=box.hidden;
- if(open&&!box.innerHTML){box.innerHTML=previewHTML(LIST.find(l=>l.key===b.dataset.key));loadShot(box.querySelector('img'))}
- box.hidden=!open;b.setAttribute('aria-expanded',open);b.textContent=open?'Hide preview':'Preview'});
+ if(open&&!box.innerHTML){box.innerHTML=previewHTML(LIST.find(l=>l.key===b.dataset.key));wirePreviewImgs(box)}
+ box.hidden=!open;b.setAttribute('aria-expanded',open);b.textContent=open?'Hide':'Details'});
 document.addEventListener('scroll',()=>{if(!pop.hidden)pop.hidden=true},{passive:true});
 
 /* ---------- at-a-glance table ---------- */
@@ -729,6 +796,8 @@ const MX=[
  {k:'range',l:'Winter range',u:'motorway, full to empty',n:c=>WT(c).range,b:'high',max:250,eps:1,fv:v=>`${r0(v)}<small> mi</small>`,fd:d=>fsign(d,x=>r0(x)),opt:1,sub:c=>`summer ${r0(trip(c,'summer').range)} mi`},
  {k:'stop',l:'Winter stop',u:'each way to Enniskillen',n:c=>WT(c).tot,b:'low',max:55,eps:1,fv:v=>`${r0(v)}<small> min</small>`,fd:d=>fsign(d,x=>r0(x)),opt:1,sub:c=>`summer ${r0(trip(c,'summer').tot)} min`},
  {k:'cost',l:'Charging a year',u:'at 8,000 miles',n:c=>yearly(c,8000),b:'low',max:1800,eps:25,fv:v=>gbp(v),fd:d=>fsign(d,gbp),opt:1,sub:c=>`${(100*((c.cc+c.cm)/2/1000)).toFixed(1)} kWh/100 mi`},
+ {k:'ins',l:'Insurance',u:'group, 1 to 50',n:insMid,b:'low',cell(c){const v=insMid(c),kv=insMid(K),d=v-kv,same=Math.abs(d)<1.5,cls=c===K?'base':same?'eq':d<0?'up':'dn';
+  return `<div class="${cls}"><div class="v">${insTxt(c)}${c===K?'':`<span class="d">${same?'similar':(d>0?'+':'-')+r0(Math.abs(d))}</span>`}</div><div class="mb"><i style="width:${v/50*100}%"></i>${c===K?'':`<b style="left:${kv/50*100}%"></b>`}</div></div>`}},
  {k:'theft',l:'Theft risk',u:'DVLA, 2026',n:c=>TH[c.id][1],b:'low',cell(c){const[t,lv]=TH[c.id],kl=TH.kona[1],cls=c===K?'base':lv==null?'eq':lv<kl?'up':lv>kl?'dn':'eq';
   return `<div class="${cls}"><div class="v sm">${t}</div><div class="meter">${[1,2,3,4].map(i=>`<i class="${lv==null?'':i<=lv?'on':i-.5<=lv?'half':''}"></i>`).join('')}</div>${c.id==='pole'?'<div class="s">insurance group 35</div>':c.id==='m3'?'<div class="s">insurance group 41</div>':''}</div>`}}
 ];
@@ -736,15 +805,15 @@ function numCell(col,c){const v=col.n(c),kv=col.n(K),d=v-kv,same=Math.abs(d)<col
  const cls=c===K?'base':same?'eq':better?'up':'dn',dt=c===K?'':same?'same':col.fd(d);
  return `<div class="${cls}"><div class="v">${col.fv(v)}${dt?`<span class="d">${dt}</span>`:''}</div><div class="mb"><i style="width:${Math.min(100,v/col.max*100)}%"></i>${c===K?'':`<b style="left:${kv/col.max*100}%"></b>`}</div><div class="s${col.opt?' opt':''}">${col.sub(c)}</div></div>`}
 let sortK='boot';
-const SORTS=[['boot','Boot'],['stop','Winter stop'],['range','Range'],['price','Price'],['cost','Running cost'],['theft','Theft']];
+const SORTS=[['boot','Boot'],['stop','Winter stop'],['range','Range'],['price','Price'],['cost','Charging cost'],['ins','Insurance'],['theft','Theft']];
 const sorter=document.getElementById('sorter');
 sorter.insertAdjacentHTML('beforeend',SORTS.map(s=>`<button data-k="${s[0]}" aria-pressed="${s[0]===sortK}">${s[1]}</button>`).join(''));
 function drawMx(){
  const col=MX.find(m=>m.k===sortK),rest=shown().filter(c=>c!==K).sort((a,b)=>{const x=col.n(a),y=col.n(b);if(x==null)return 1;if(y==null)return -1;return col.b==='high'?y-x:x-y});
  let h=`<div class="mr mh"><div>Car</div>${MX.map(m=>`<div><b>${m.l}</b>${m.u}</div>`).join('')}</div>`;
  for(const c of [K,...rest]){
-  h+=`<div class="mr${c===K?' base':''}"><div class="c0"><button class="nm" data-id="${c.id}"><b><i class="gd g${G[c.id]}"></i><em>${c.n}</em>${c===K?'<span class="tag">Jo\'s choice</span>':''}</b><span>${c.sp}</span></button><div class="row2">${c.col.length?`<div class="swm">${c.col.map(x=>`<i style="background:${x[1]}" title="${x[0]}"></i>`).join('')}</div>`:''}${c===K?'':`<button class="hide" data-hide="${c.id}" aria-label="Take ${c.n} out of the line-up">Take out</button>`}</div></div>`;
-  h+=MX.map(m=>`<div data-l="${m.l}${m.k==='cost'?' at 8,000 mi':m.k==='stop'?' each way':''}">${m.cell?m.cell(c):numCell(m,c)}</div>`).join('')+'</div>';
+  h+=`<div class="mr${c===K?' base':''}"><div class="c0"><button class="nm" data-id="${c.id}"><b><i class="gd g${G[c.id]}"></i><em>${c.n}</em></b>${c===K?'<span class="tag">Baseline</span>':''}<span>${c.sp}</span></button><div class="row2">${c.col.length?`<div class="swm">${c.col.map(x=>`<i style="background:${x[1]}" title="${x[0]}"></i>`).join('')}</div>`:''}${c===K?'':`<button class="hide" data-hide="${c.id}" aria-label="Take ${c.n} out of the line-up">Take out</button>`}</div></div>`;
+  h+=MX.map(m=>`<div data-l="${m.l}${m.k==='cost'?' at 8,000 mi':m.k==='stop'?' each way':m.k==='ins'?' group':''}">${m.cell?m.cell(c):numCell(m,c)}</div>`).join('')+'</div>';
  }
  if(!rest.length)h+='<p class="note" style="padding:10px">Every other car is out of the line-up. Bring cars back at the top of the page.</p>';
  document.getElementById('mx').innerHTML=h;
@@ -799,13 +868,14 @@ const ROWS=[
  {l:'Reliability',v:c=>EX[c.id].rel},
  {l:'Warranty left',v:c=>c.war},
  {l:'Heat pump',v:c=>c.hp},
- {l:'Theft risk and insurance',v:c=>c.theft},
+ {l:'Insurance group (1 to 50)',v:c=>`<span class="big">${insTxt(c)}</span> ${INS[c.id][2]}`,n:insMid,b:'min'},
+ {l:'Theft risk',v:c=>c.theft},
  {l:'Check before buying',v:c=>c.chk},
  {l:'Charge port',v:c=>c.port},
  {l:'Battery warming for winter charging',v:c=>c.warm},
  {l:'On Tesla Superchargers',v:c=>c.tesla},
  {l:'Colours',v:c=>(c.col.length?`<div class="sw">${c.col.map(x=>`<span><i style="background:${x[1]}"></i>${x[0]}</span>`).join('')}</div>`:'')+`<span class="small">${c.colNote}</span>`},
- {l:'Cars for sale',v:c=>`<ul class="ls">${LS[c.id].map(l=>`<li><a href="${l[1]}">${l[0]}</a></li>`).join('')}</ul>`}
+ {l:'Cars for sale',v:c=>`<ul class="ls">${(LS2[c.id]||[]).map(x=>`<li><a href="${x.u}" target="_blank" rel="noopener noreferrer">${x.y} ${x.t}, ${milesTxt(x)}, ${money(x.p)}</a></li>`).join('')}${(SR[c.id]||[]).map(s=>`<li><a href="${s[2]}" target="_blank" rel="noopener noreferrer">Search ${s[0]}</a></li>`).join('')}</ul>`}
 ];
 const PIC=id=>`<figure class="pic"><img class="cimg" src="${imgURL(id,640)}" alt="" loading="lazy"><figcaption>Photo: ${EX[id].a}, <a href="${fileURL(id)}">Wikimedia Commons</a></figcaption></figure>`;
 const killBroken=()=>document.querySelectorAll('img.cimg').forEach(i=>{const gone=()=>{const f=i.closest('figure');if(f)f.remove()};if(i.complete&&i.naturalWidth===0&&i.src)gone();i.addEventListener('error',gone,{once:true})});
@@ -822,11 +892,13 @@ function drawCmp(){
 document.getElementById('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.id;
  if(sel.includes(id))sel=sel.filter(x=>x!==id);else{sel.push(id);if(sel.length>3)sel.shift()}drawCmp()});
 
+
+S.push(['Honest John: Kona Electric insurance groups','https://www.honestjohn.co.uk/insurance/hyundai/kona-electric-2019'],['Finder: Kia e-Niro and Niro EV insurance groups','https://www.finder.com/uk/kia-niro-insurance-group'],['Parkers: Ioniq 5 77kWh insurance group','https://www.parkers.co.uk/hyundai/ioniq-5/suv-2021/168kw-ultimate-plus-77-kwh-5dr-auto/specs/'],['Parkers: Kia EV6 insurance groups','https://www.parkers.co.uk/kia/ev6/suv-2021/insurance-groups/'],['Parkers: Polestar 2 insurance groups (2026 check)','https://parkers.co.uk/polestar/2/fastback-2020/insurance-groups'],['Carbuyer: Model 3 Long Range AWD insurance group 50','https://www.carbuyer.co.uk/tesla/model-3/prices-specs/89233/long-range-awd-4dr-auto'],['Zego: EV insurance costs in 2026','https://www.zego.com/blog/is-car-insurance-cheaper-for-electric-cars']);
 document.getElementById('src').innerHTML=S.map(s=>`<li><a href="${s[1]}">${s[0]}</a></li>`).join('');
 
 /* ---------- render ---------- */
 function render(){drawLineup();drawHead();drawGroups();drawScatter();drawRadar();drawMx();drawListings();drawTrip();drawBoots();drawCmp()}
-if(!HOSTED_HERE){const m=`Photos and page previews can't load inside Claude. <a href="${HOSTED}" target="_blank" rel="noopener noreferrer">Open the full version on leighbedford.com</a>.`;for(const id of ['hostnote','listHost']){const e=document.getElementById(id);e.innerHTML=m;e.hidden=false}}
+if(!HOSTED_HERE){const m=`Photos can't load inside Claude. <a href="${HOSTED}" target="_blank" rel="noopener noreferrer">Open the full version on leighbedford.com</a>.`;for(const id of ['hostnote','listHost']){const e=document.getElementById(id);e.innerHTML=m;e.hidden=false}}
 const RO=(id,fn)=>{let w0=0;new ResizeObserver(e=>{const w=Math.round(e[0].contentRect.width);if(w&&w!==w0){w0=w;fn()}}).observe(document.getElementById(id))};
 render();
 RO('scatter',drawScatter);RO('radar',drawRadarSvg);
