@@ -388,8 +388,10 @@ details ul{font-size:14px;padding-left:18px}
 .chk span{display:inline-flex;align-items:center;gap:6px}
 .chk .kr{width:22px;height:10px;border-radius:0 4px 4px 0;background:var(--ink);opacity:.75}
 .chk .kx{width:22px;height:10px;border-radius:0 4px 4px 0;background:var(--ink);opacity:.25}
+.chk .kt{width:3px;height:16px;background:var(--ink);border-radius:1px}
+.ctrack .ctest{position:absolute;top:-3px;width:3px;height:22px;margin-left:-1.5px;border-radius:1px;background:var(--ink)}
 .chk .kc{width:12px;height:12px;border-radius:50%;border:2.5px solid var(--ink);background:var(--bg);box-sizing:border-box}
-.crow{display:grid;grid-template-columns:7.2em 1fr 7.6em;align-items:center;gap:10px;min-height:34px}
+.crow{display:grid;grid-template-columns:7.2em 1fr 8.6em;align-items:center;gap:10px;min-height:34px}
 .crow .cn{font-weight:700;font-size:14px;white-space:nowrap}
 .crow .cv{font-size:13px;line-height:1.2;font-variant-numeric:tabular-nums}
 .crow .cv b{display:block;font-size:14px}
@@ -494,9 +496,9 @@ details ul{font-size:14px;padding-left:18px}
 <section class="band" id="charging">
 <div class="wrap">
 <h2>Charging speed</h2>
-<p class="note">10 to 80% on a rapid charger: maker's claim against real-world tests.</p>
+<p class="note">10 to 80% at a typical rapid charger, the time you should plan for. Maker's claims and best tests are marked for comparison.</p>
 <div class="chg" id="chg"></div>
-<p class="note" style="margin-top:10px">Winter adds about 10%, more with a cold battery. Most rapid chargers on the route are 150kW or less, which is why the Ioniq 5 and EV6 take nearer 25 minutes.</p>
+<p class="note" style="margin-top:10px">Typical is the slower end of independent tests on the 150kW-or-less chargers found at motorway services, as on the Christmas run. The trip times use the same figures. Winter adds about 10%. Add about 5 minutes to plug in and pay. Claims and best tests are faster because they use faster chargers and a warm battery. The Ioniq 5 and EV6 only reach 18 minutes on a 350kW charger.</p>
 </div>
 </section>
 
@@ -573,31 +575,31 @@ details ul{font-size:14px;padding-left:18px}
 <script>
 {
 const C=[
-{id:'kona',n:'Hyundai Kona Electric',sh:'Kona',sp:'64kWh, pre-facelift 2018-21',u:64,hc:376,hm:291,cc:320,cm:229,kw:64,t:'44 min',pk:'77kW',boot:332,down:1114,fr:0,cases:4,est:true,port:'Front, nose',warm:'Battery heater fitted, but no warming on the way to a charger',tesla:'Full speed (its 77kW limit)',
+{id:'kona',n:'Hyundai Kona Electric',sh:'Kona',sp:'64kWh, pre-facelift 2018-21',u:64,hc:376,hm:291,cc:320,cm:229,kw:61.1,t:'44 min',pk:'77kW',boot:332,down:1114,fr:0,cases:4,est:true,port:'Front, nose',warm:'Battery heater fitted, but no warming on the way to a charger',tesla:'Full speed (its 77kW limit)',
  price:'£10,000 to £16,000 (2020-21 cars £11,000 to £16,000)',war:'Battery to 2028-29 (8 years or 100,000 miles, transfers). 5-year car warranty mostly ended',hp:'Standard on UK pre-facelift 64kWh',theft:'Moderate. Insurance group 27 (2021 Premium SE)',chk:'Battery recalls R/2020/308, R/2021/087 and R/2026/128 done, with invoices. Full Hyundai service history, or the battery cover can lapse. 12V battery, reduction-gear whine',
  col:[['Ceramic Blue','#2f9cc6'],['Acid Yellow','#c6cf33'],['Tangerine Comet','#c4622f'],['Chalk White','#ebe8e1'],['Galactic Grey','#6b7074']],colNote:'Ceramic Blue was the launch colour and a pearl option, so it is common but not dominant.'},
-{id:'eniro',n:'Kia e-Niro',sh:'e-Niro',sp:'64kWh, 2019-22',u:64,hc:389,hm:303,cc:328,cm:242,kw:64,t:'44 min',pk:'77kW',boot:451,down:1405,fr:0,cases:5,port:'Front, nose',warm:'No warming on the way to a charger',tesla:'Full speed (its 77kW limit)',
+{id:'eniro',n:'Kia e-Niro',sh:'e-Niro',sp:'64kWh, 2019-22',u:64,hc:389,hm:303,cc:328,cm:242,kw:59.7,t:'44 min',pk:'77kW',boot:451,down:1405,fr:0,cases:5,port:'Front, nose',warm:'No warming on the way to a charger',tesla:'Full speed (its 77kW limit)',
  price:'£11,500 to £16,500',war:'Kia 7 years or 100,000 miles: ends 2026 to 2029 depending on age',hp:'Higher trims (check)',theft:'Higher (Niro family)',chk:'Recall check on GOV.UK. Same battery and motor as the Kona. Top average battery health (97.25%) in a 2026 Aviloo-based study',
  col:[],colNote:'Colour range not checked here. Filter listings by colour.'},
-{id:'niro',n:'Kia Niro EV',sh:'Niro EV',sp:'64.8kWh, 2022 on',u:64.8,hc:381,hm:295,cc:324,cm:236,kw:70,t:'41 min',pk:'80kW',boot:475,down:1392,fr:0,cases:7,port:'Front, nose',warm:'Check the trim',tesla:'Full speed (its 80kW limit)',
+{id:'niro',n:'Kia Niro EV',sh:'Niro EV',sp:'64.8kWh, 2022 on',u:64.8,hc:381,hm:295,cc:324,cm:236,kw:66.4,t:'41 min',pk:'80kW',boot:475,down:1392,fr:0,cases:7,port:'Front, nose',warm:'Check the trim',tesla:'Full speed (its 80kW limit)',
  price:'£14,000 to £17,000',war:'Kia 7 years or 100,000 miles: to 2029-30',hp:'Check the trim',theft:'Higher: Niro 2 EV and 4 EV in the DVLA top 20',chk:'What Car? readers rate it reliable with no serious issues. Charging is barely faster than the Kona',
  col:[['Mineral Blue','#45698c'],['Runway Red','#9b1d24'],['Cityscape Green','#4f5f52'],['Interstellar Grey','#5a5f63']],colNote:'Cityscape Green was offered on top-spec 4 cars.'},
-{id:'ioniq',n:'Hyundai Ioniq 5',sh:'Ioniq 5',sp:'77kWh RWD, mid-2022 on',u:74,hc:435,hm:336,cc:361,cm:271,kw:124,t:'18 min (350kW), about 25 (150kW)',pk:'about 230kW',boot:527,down:1587,fr:57,cases:7,port:'Rear right',warm:'Standard on 77kWh cars. Earlier 73kWh cars: check the update was done',tesla:'Slower, about 90 to 126kW reported, as it is an 800V car',
+{id:'ioniq',n:'Hyundai Ioniq 5',sh:'Ioniq 5',sp:'77kWh RWD, mid-2022 on',u:74,hc:435,hm:336,cc:361,cm:271,kw:124.3,t:'18 min (350kW), about 25 (150kW)',pk:'about 230kW',boot:527,down:1587,fr:57,cases:7,port:'Rear right',warm:'Standard on 77kWh cars. Earlier 73kWh cars: check the update was done',tesla:'Slower, about 90 to 126kW reported, as it is an 800V car',
  price:'£13,000 to £18,000 (77kWh cars from about £15,000, often with higher mileage)',war:'Hyundai 5 years, unlimited miles, to 2027-28. Battery 8 years or 100,000 miles',hp:'Option on Premium (check)',theft:'Highest: 3rd most stolen UK car, and thefts rising',chk:'ICCU recall R/2024/164 done, with invoice. What Car? reliability score 80.7%, among the lowest for EVs. Budget £500 to £700 for an immobiliser and tracker',
  col:[['Lucid Blue','#6f95c2'],['Digital Teal','#2d6f6f'],['Mystic Olive','#626c4c'],['Gravity Gold matte','#a7997a']],colNote:'Same brand as the Kona, with retro pixel styling.'},
-{id:'ev6',n:'Kia EV6',sh:'EV6',sp:'77.4kWh RWD, 2021-23',u:74,hc:411,hm:322,cc:344,cm:255,kw:124,t:'18 min (350kW), about 25 (150kW)',pk:'about 230kW',boot:490,down:1300,fr:52,cases:7,port:'Rear right',warm:'Check the car',tesla:'Slower, about 90 to 120kW reported, as it is an 800V car',
+{id:'ev6',n:'Kia EV6',sh:'EV6',sp:'77.4kWh RWD, 2021-23',u:74,hc:411,hm:322,cc:344,cm:255,kw:124.3,t:'18 min (350kW), about 25 (150kW)',pk:'about 230kW',boot:490,down:1300,fr:52,cases:7,port:'Rear right',warm:'Check the car',tesla:'Slower, about 90 to 120kW reported, as it is an 800V car',
  price:'£15,000 to £18,000 (cars under £18,000 tend to have higher mileage)',war:'Kia 7 years or 100,000 miles: to 2028-30',hp:'Most GT-Line cars',theft:'High',chk:'ICCU recall R/2024/197 done, with invoice. What Car? rates its reliability below the Ioniq 5',
  col:[['Yacht Blue','#1f3a5f'],['Runway Red','#9b1d24'],['Moonscape matte','#7b8084']],colNote:'Lower and sportier in shape than the others.'},
-{id:'enyaq',n:'Skoda Enyaq iV 80',sh:'Enyaq iV 80',sp:'77kWh, 2021-23',u:77,hc:393,hm:306,cc:335,cm:245,kw:88,t:'about 37 min (135kW), 38 (125kW)',pk:'125 or 135kW',boot:585,down:1710,fr:0,cases:9,port:'Rear right',warm:'Check the car',tesla:'Full speed (its 135kW limit)',
+{id:'enyaq',n:'Skoda Enyaq iV 80',sh:'Enyaq iV 80',sp:'77kWh, 2021-23',u:77,hc:393,hm:306,cc:335,cm:245,kw:87.4,t:'about 37 min (135kW), 38 (125kW)',pk:'125 or 135kW',boot:585,down:1710,fr:0,cases:9,port:'Rear right',warm:'Check the car',tesla:'Full speed (its 135kW limit)',
  price:'£14,000 to £18,000',war:'3-year car warranty ended. Battery 8 years or 100,000 miles, to 2029-31',hp:'Option',theft:'Low to moderate. Insurance group 26 to 28',chk:'Cars built from January 2022 charge at 135kW. Software updates done. Current What Car? reliability score not confirmed',
  col:[['Race Blue','#1f4ea3'],['Energy Blue','#2f86c9'],['Mamba Green','#50703a']],colNote:'The most conservative styling here.'},
-{id:'id4',n:'Volkswagen ID.4',sh:'ID.4',sp:'77kWh Pro Performance, 2021-23',u:77,hc:420,hm:335,cc:303,cm:208,kw:88,t:'about 27 to 37 min (tests differ). 2021 cars charge at 125kW',pk:'125 or 135kW',boot:543,down:1575,fr:0,cases:9,port:'Rear right',warm:'None listed for 2021-23 cars',tesla:'Full speed (its 135kW limit)',
+{id:'id4',n:'Volkswagen ID.4',sh:'ID.4',sp:'77kWh Pro Performance, 2021-23',u:77,hc:420,hm:335,cc:303,cm:208,kw:87.4,t:'about 27 to 37 min (tests differ). 2021 cars charge at 125kW',pk:'125 or 135kW',boot:543,down:1575,fr:0,cases:9,port:'Rear right',warm:'None listed for 2021-23 cars',tesla:'Full speed (its 135kW limit)',
  price:'£13,000 to £17,000 (2021-22 1st Edition and Life cars; 2023 cars nearer £18,000)',war:'3-year or 60,000-mile car warranty ended. Battery 8 years or 100,000 miles, to 2029-31',hp:'Option (check the car)',theft:'No UK model figures found. Insurance group 26 to 31',chk:'What Car? reliability 79.6%, last of 27 electric SUVs; most reported faults were the motor (18%) and battery pack (11%). Ask a VW dealer whether the steering recall (missing bearing bush) was done. Check whether it charges at 125 or 135kW',
  col:[['Blue Dusk','#2b4166'],['Kings Red','#9d1b22'],['Honey Yellow','#d6a21e'],['Manganese Grey','#4c5055'],['Moonstone Grey','#8e9297'],['Glacier White','#eef0ef']],colNote:'Blue Dusk is a deep metallic blue. Honey Yellow was a launch colour on 1st Edition cars. Same platform and battery as the Enyaq.'},
-{id:'pole',n:'Polestar 2',sh:'Polestar 2',sp:'78kWh Long Range Single Motor, 2021-23',u:75,hc:405,hm:313,cc:341,cm:250,kw:97,t:'34 min',pk:'150kW',boot:405,down:1095,fr:35,cases:7,port:'Rear left',warm:'Check the car',tesla:'Full speed (its 150kW limit)',
+{id:'pole',n:'Polestar 2',sh:'Polestar 2',sp:'78kWh Long Range Single Motor, 2021-23',u:75,hc:405,hm:313,cc:341,cm:250,kw:92.6,t:'34 min',pk:'150kW',boot:405,down:1095,fr:35,cases:7,port:'Rear left',warm:'Check the car',tesla:'Full speed (its 150kW limit)',
  price:'£13,000 to £18,000 (2023 cars near London about £17,400 to £17,900)',war:'3-year or 60,000-mile car warranty ended or ending. Battery 8 years or 100,000 miles, to 2029-31',hp:'Only with the optional Plus pack',theft:'No UK theft figures found. Insurance group 35',chk:'What Car? 2024 reliability 89.3% (10th of 20 EVs). In the 2023 Driver Power survey 69% of first-year owners reported faults, mostly software. Battery health holds up well: 92.5% median at 93,000 miles (Aviloo). Polestar\'s finances: shares fell sharply after its 2026 half-year results and a $950m loan is due in early 2027. Serviced at Volvo workshops. Low rear seat, so try the child seat',
  col:[['Midnight','#26324a'],['Jupiter (2023)','#bba99c'],['Thunder','#5b6066'],['Magnesium','#a9adb0'],['Snow','#eef0ee']],colNote:'Midnight, a dark blue, is the only colour that is not grey, black or white. Jupiter is a warm grey-gold. A fastback with a lifting tailgate, not a saloon bootlid.'},
-{id:'m3',n:'Tesla Model 3',sh:'Model 3',sp:'Long Range AWD, 2021',u:72,hc:343,hm:262,cc:300,cm:215,kw:106,t:'about 27 to 31 min (independent tests)',pk:'250kW',boot:450,down:0,fr:88,cases:9,port:'Rear left',warm:'Automatic when navigating to a Supercharger',tesla:'Its own network, at Tesla owner prices',
+{id:'m3',n:'Tesla Model 3',sh:'Model 3',sp:'Long Range AWD, 2021',u:72,hc:343,hm:262,cc:300,cm:215,kw:94.5,t:'about 27 to 31 min (independent tests)',pk:'250kW',boot:450,down:0,fr:88,cases:9,port:'Rear left',warm:'Automatic when navigating to a Supercharger',tesla:'Its own network, at Tesla owner prices',
  price:'£14,000 to £18,000 (2021 Long Range near London: from £14,990 with 84,000 miles)',war:'4-year or 50,000-mile car warranty ended. Battery and drive unit 8 years or 120,000 miles, with 70% capacity guaranteed',hp:'Standard on 2021-on cars',theft:'Low: 33 Teslas stolen in the UK in 2024, mostly Model 3s. Insurance group 41',chk:'What Car? reliability 92.8% (8th of 15 EVs); bodywork and suspension faults most common. Many recalls, mostly fixed over the air, so check on GOV.UK. Battery health is the lowest of the cars here with data: 88.9% median at 93,000 miles (Aviloo), varying by battery supplier, so get a battery test. Saloon bootlid: try the pushchair. Serviced by Tesla',
  col:[['Deep Blue','#1d3b6e'],['Red Multi-Coat','#a3121d'],['Midnight Silver','#4f5357'],['Pearl White','#f2f2ef']],colNote:'A true saloon with a bootlid hinged below the rear window.'}
 ];
@@ -835,13 +837,13 @@ const CHG={
  pole:{c:35,cn:'Polestar, on a 150kW charger',r:[34,34],rn:'EV Database',pk:'150kW peak'},
  m3:{c:null,cn:'Tesla quotes miles added, not a 10 to 80% time',r:[27,32],rn:'independent tests',pk:'250kW peak'}};
 function drawCharging(){
- const S=shown().filter(c=>CHG[c.id]).sort((a,b)=>(CHG[a.id].r[0]+CHG[a.id].r[1])-(CHG[b.id].r[0]+CHG[b.id].r[1])),X=v=>(v/60*100).toFixed(2)+'%';
- document.getElementById('chg').innerHTML=`<div class="chk"><span><i class="kr"></i>Real world, best test</span><span><i class="kx"></i>Slower tests</span><span><i class="kc"></i>Maker's claim</span></div>
+ const typ=c=>c.u*.7/c.kw*60,S=shown().filter(c=>CHG[c.id]).sort((a,b)=>typ(a)-typ(b)),X=v=>(v/60*100).toFixed(2)+'%';
+ document.getElementById('chg').innerHTML=`<div class="chk"><span><i class="kr"></i>At a typical charger, mild day</span><span><i class="kx"></i>Extra in winter</span><span><i class="kc"></i>Maker's claim</span><span><i class="kt"></i>Best independent test</span></div>
 <div class="crow cax" aria-hidden="true"><span></span><div class="ctrack">${[0,15,30,45,60].map(v=>`<span style="left:${X(v)}">${v}${v===60?'<span class="u"> min</span>':''}</span>`).join('')}</div><span></span></div>`+
- S.map(c=>{const d=CHG[c.id],[a,b]=d.r,rt=a===b?`${a} min`:`${a} to ${b} min`;
-  return `<div class="crow" title="Claim: ${d.c?d.c+' min, ':''}${d.cn}. Real world: ${rt}, ${d.rn}. ${d.pk}."><span class="cn">${dot(c.id)}${c.sh}</span>
-<div class="ctrack" role="img" aria-label="${c.n}: real world ${rt}, ${d.c?`claimed ${d.c} min`:'no 10 to 80% time claimed'}">${[15,30,45].map(v=>`<i class="cg" style="left:${X(v)}"></i>`).join('')}<i class="cbar" style="--cc:${CAR[c.id]};width:${X(a)}"></i>${b>a?`<i class="cx" style="--cc:${CAR[c.id]};left:${X(a)};width:${X(b-a)}"></i>`:''}${d.c?`<i class="cclaim" style="left:${X(d.c)}"></i>`:''}</div>
-<span class="cv"><b>${rt}</b><small>${d.c?`${d.c} claimed`:'no claim'}</small></span></div>`}).join('');
+ S.map(c=>{const d=CHG[c.id],m=typ(c),w=m*SLOW,bt=d.r[0];
+  return `<div class="crow" title="Typical: ${r0(m)} min on a mild day, ${r0(w)} in winter. Claim: ${d.c?d.c+' min, ':''}${d.cn}. Best tests: ${d.r[0]===d.r[1]?d.r[0]:d.r[0]+' to '+d.r[1]} min, ${d.rn}. ${d.pk}."><span class="cn">${dot(c.id)}${c.sh}</span>
+<div class="ctrack" role="img" aria-label="${c.n}: typical ${r0(m)} minutes on a mild day, ${r0(w)} in winter; ${d.c?`maker claims ${d.c}`:'no maker claim'}; best test ${bt}">${[15,30,45].map(v=>`<i class="cg" style="left:${X(v)}"></i>`).join('')}<i class="cbar" style="--cc:${CAR[c.id]};width:${X(m)}"></i><i class="cx" style="--cc:${CAR[c.id]};left:${X(m)};width:${X(w-m)}"></i><i class="ctest" style="left:${X(bt)}"></i>${d.c?`<i class="cclaim" style="left:${X(d.c)}"></i>`:''}</div>
+<span class="cv"><b>${r0(m)} to ${r0(w)} min</b><small>${d.c?`claim ${d.c}, `:''}test ${bt}</small></span></div>`}).join('');
 }
 
 
