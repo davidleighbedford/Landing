@@ -170,7 +170,7 @@ details ul{font-size:14px;padding-left:18px}
 .small{font-size:14px;color:var(--mute)}
 
 /* line-up and settings */
-:root{--car-kona:light-dark(#00b894,#00a888);--car-ioniq:light-dark(#257de0,#338ced);--car-ev6:light-dark(#f47230,#e76624);--car-eniro:light-dark(#f2a600,#d28e05);--car-niro:light-dark(#ee7fac,#e24d8b);--car-enyaq:light-dark(#008a17,#0aac23);--car-pole:light-dark(#6a4ce2,#9887ef);--car-m3:light-dark(#ec4647,#eb6263);--kona:var(--car-kona);--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888)}
+:root{--car-kona:light-dark(#00b894,#00a888);--car-ioniq:light-dark(#257de0,#338ced);--car-ev6:light-dark(#f47230,#e76624);--car-eniro:light-dark(#f2a600,#d28e05);--car-niro:light-dark(#ee7fac,#e24d8b);--car-enyaq:light-dark(#008a17,#0aac23);--car-pole:light-dark(#6a4ce2,#9887ef);--car-m3:light-dark(#ec4647,#eb6263);--car-id4:light-dark(#56636b,#aab7be);--kona:var(--car-kona);--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888)}
 .lineup{padding-top:20px;padding-bottom:20px;border-bottom:1px solid var(--line)}
 .luhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin-bottom:10px}
 .luhead h2{font-size:21px;margin:0}
@@ -336,6 +336,7 @@ details ul{font-size:14px;padding-left:18px}
 .radar .cp,.rgrid .cp{color:var(--cc)}
 .radar .cp .poly{fill:currentColor;fill-opacity:.07;stroke:currentColor;stroke-width:2}
 .radar .cp.hl .poly{fill-opacity:.25;stroke-width:3.5}
+.radar .cp.dsh .poly,.rgrid .cp.dsh .poly{stroke-dasharray:6 4}
 .radar .cp.dim{opacity:.2}
 .radar .cp .pt,.rgrid .cp .pt{fill:currentColor;stroke:var(--bg);stroke-width:1.5}
 .radar .cp .pt.nd,.rgrid .cp .pt.nd{fill:var(--bg);stroke:currentColor}
@@ -399,9 +400,9 @@ details ul{font-size:14px;padding-left:18px}
 .ctrack .cx{position:absolute;top:2px;height:12px;border-radius:0 4px 4px 0;background:var(--cc);opacity:.35}
 .ctrack .cclaim{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border:2.5px solid var(--ink);background:var(--bg);box-sizing:border-box}
 .cax .ctrack{height:18px}
-.cax .ctrack span{position:absolute;transform:translateX(-50%);font-size:12px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
-.cax .ctrack span:first-child{transform:none}
-.cax .ctrack span:last-child{transform:translateX(-100%)}
+.cax .ctrack>span{position:absolute;transform:translateX(-50%);font-size:12px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.cax .ctrack>span:first-child{transform:none}
+.cax .ctrack>span:last-child{transform:translateX(-100%)}
 @media(max-width:640px){.crow{grid-template-columns:5.6em 1fr 6.4em;gap:8px}.crow .cn{font-size:13px}.cax .u{display:none}}
 </style>
 </head>
@@ -512,7 +513,7 @@ details ul{font-size:14px;padding-left:18px}
 </ul></div>
 <div class="card"><h3>Running costs</h3><ul>
 <li id="tripCost"></li>
-<li>Insurance groups: mid 20s for the Kona, e-Niro and Enyaq; mid 30s for the Ioniq 5, EV6 and Polestar 2; 50 for the Model 3. Get a quote on the actual car.</li>
+<li>Insurance groups: mid 20s for the Kona, e-Niro and Enyaq; 26 to 31 for the ID.4; mid 30s for the Ioniq 5, EV6 and Polestar 2; 50 for the Model 3. Get a quote on the actual car.</li>
 <li>Road tax £200 a year for all. A 3p-a-mile charge is planned from April 2028.</li>
 <li>Tesla owners pay less on Superchargers, so the Model 3 figure is likely high.</li>
 </ul></div>
@@ -543,7 +544,7 @@ details ul{font-size:14px;padding-left:18px}
 <p class="small"><b>Estimated:</b> winter range (midpoint of EV Database's cold and mild motorway figures), a 10% winter charging penalty, 3 to 4 case spaces for the pushchair, the Kona's case count, drive times, charging at 54p per kWh on lamp posts (70%) and 82p on rapids (30%) with 10% losses. Rapid charging to 80% with a 10% buffer. Ioniq 5 figures are for the 77kWh rear-drive car.</p>
 <p class="small"><b>Map:</b> outline from Natural Earth (world-atlas package); route drawn approximately. 8-hour crossing, 20 minutes to leave the ferry. Night shading uses late-December sunrise and sunset.</p>
 <p class="small"><b>Spider chart scales,</b> middle to edge: boot 300 to 600 L, winter range 150 to 250 mi, charging stop 60 to 20 min, charging cost £2,000 to £1,200, insurance group 50 to 20, theft very high to low, price £18k to £8k. Insurance midpoints plotted. Polestar 2 theft has no UK data, so it sits mid-scale as an open circle.</p>
-<p class="small"><b>Charging claims:</b> Hyundai Kona 47 min (100kW charger); Kia e-Niro about 47 min (handbook, 100kW); Kia Niro EV 43 min; Ioniq 5 and EV6 18 min (350kW); Skoda Enyaq 29 min (135kW cars, 38 for earlier 125kW cars); Polestar 2 35 min (150kW). Tesla quotes miles added, not a 10 to 80% time.</p>
+<p class="small"><b>Charging claims:</b> Hyundai Kona 47 min (100kW charger); Kia e-Niro about 47 min (handbook, 100kW); Kia Niro EV 43 min; Ioniq 5 and EV6 18 min (350kW); Skoda Enyaq 29 min (135kW cars, 38 for earlier 125kW cars); Polestar 2 35 min (150kW); VW ID.4 about 36 min, but that is 5 to 80% on a 135kW car. Tesla quotes miles added, not a 10 to 80% time. The ID.4 uses the same battery and charging hardware as the Enyaq iV 80, so the page uses the same real-world charging speed for both.</p>
 <p class="small"><b>Listings</b> checked on Cinch, LMC Cars, Cazoo and Honest John. Miles a year is approximate. Preview photos show the model, not the car.</p>
 </details>
 <details><summary>Source links</summary><ul id="src"></ul></details>
@@ -571,6 +572,9 @@ const C=[
 {id:'enyaq',n:'Skoda Enyaq iV 80',sh:'Enyaq iV 80',sp:'77kWh, 2021-23',u:77,hc:393,hm:306,cc:335,cm:245,kw:88,t:'about 37 min (135kW), 38 (125kW)',pk:'125 or 135kW',boot:585,down:1710,fr:0,cases:9,port:'Rear right',warm:'Check the car',tesla:'Full speed (its 135kW limit)',
  price:'£14,000 to £18,000',war:'3-year car warranty ended. Battery 8 years or 100,000 miles, to 2029-31',hp:'Option',theft:'Low to moderate. Insurance group 26 to 28',chk:'Cars built from January 2022 charge at 135kW. Software updates done. Current What Car? reliability score not confirmed',
  col:[['Race Blue','#1f4ea3'],['Energy Blue','#2f86c9'],['Mamba Green','#50703a']],colNote:'The most conservative styling here.'},
+{id:'id4',n:'Volkswagen ID.4',sh:'ID.4',sp:'77kWh Pro Performance, 2021-23',u:77,hc:420,hm:335,cc:303,cm:208,kw:88,t:'about 27 to 37 min (tests differ). 2021 cars charge at 125kW',pk:'125 or 135kW',boot:543,down:1575,fr:0,cases:9,port:'Rear right',warm:'None listed for 2021-23 cars',tesla:'Full speed (its 135kW limit)',
+ price:'£13,000 to £17,000 (2021-22 1st Edition and Life cars; 2023 cars nearer £18,000)',war:'3-year or 60,000-mile car warranty ended. Battery 8 years or 100,000 miles, to 2029-31',hp:'Option (check the car)',theft:'No UK model figures found. Insurance group 26 to 31',chk:'What Car? reliability 79.6%, last of 27 electric SUVs; most reported faults were the motor (18%) and battery pack (11%). Ask a VW dealer whether the steering recall (missing bearing bush) was done. Check whether it charges at 125 or 135kW',
+ col:[['Blue Dusk','#2b4166'],['Kings Red','#9d1b22'],['Honey Yellow','#d6a21e'],['Manganese Grey','#4c5055'],['Moonstone Grey','#8e9297'],['Glacier White','#eef0ef']],colNote:'Blue Dusk is a deep metallic blue. Honey Yellow was a launch colour on 1st Edition cars. Same platform and battery as the Enyaq.'},
 {id:'pole',n:'Polestar 2',sh:'Polestar 2',sp:'78kWh Long Range Single Motor, 2021-23',u:75,hc:405,hm:313,cc:341,cm:250,kw:97,t:'34 min',pk:'150kW',boot:405,down:1095,fr:35,cases:7,port:'Rear left',warm:'Check the car',tesla:'Full speed (its 150kW limit)',
  price:'£13,000 to £18,000 (2023 cars near London about £17,400 to £17,900)',war:'3-year or 60,000-mile car warranty ended or ending. Battery 8 years or 100,000 miles, to 2029-31',hp:'Only with the optional Plus pack',theft:'No UK theft figures found. Insurance group 35',chk:'What Car? 2024 reliability 89.3% (10th of 20 EVs). In the 2023 Driver Power survey 69% of first-year owners reported faults, mostly software. Battery health holds up well: 92.5% median at 93,000 miles (Aviloo). Polestar\'s finances: shares fell sharply after its 2026 half-year results and a $950m loan is due in early 2027. Serviced at Volvo workshops. Low rear seat, so try the child seat',
  col:[['Midnight','#26324a'],['Jupiter (2023)','#bba99c'],['Thunder','#5b6066'],['Magnesium','#a9adb0'],['Snow','#eef0ee']],colNote:'Midnight, a dark blue, is the only colour that is not grey, black or white. Jupiter is a warm grey-gold. A fastback with a lifting tailgate, not a saloon bootlid.'},
@@ -592,10 +596,10 @@ function trip(c,s){
  return{k,range:u/k,need,st,chg,tot,ferry,cost,per100:100*k/c.kw*60*slow,stopSoc:1-st*k/u};
 }
 
-const EX={kona:{f:'2019_Hyundai_Kona_Electric_front_charging_4.2.18.jpg',a:'Kevauto',rel:'Recall-heavy history, fixed free',bat:'92.95% at 93,000 miles (Aviloo); 97.2% in a second study'},eniro:{f:'Kia_e-Niro_(DE;_2018).jpg',a:'Jakub CA',rel:'Good record',bat:'97.25%, best in a 2026 study'},niro:{f:'Kia_Niro_EV_(SG2)_1X7A7188.jpg',a:'Alexander Migl',rel:'What Car? readers rate it reliable',bat:'No study data found'},ioniq:{f:'Hyundai_Ioniq_5_IAA_2021_1X7A0189.jpg',a:'Alexander Migl',rel:'What Car? 80.7%, ICCU recall',bat:'93.6% at 93,000 miles (Aviloo)'},ev6:{f:'Kia_EV6_GT-Line_1X7A0317.jpg',a:'Alexander Migl',rel:'Below the Ioniq 5 (What Car?), ICCU recall',bat:'95.95% in a 2026 study'},enyaq:{f:'2021_Skoda_Enyaq_IV_80_Loft_Front.jpg',a:'Vauxford',rel:'Not confirmed',bat:'92.88% in a 2026 study'},pole:{f:'2022_Polestar_2_in_Thunder,_Front_Right,_08-04-2022.jpg',a:'Elise240SX',rel:'What Car? 89.3%; many early software faults',bat:'92.5% at 93,000 miles (Aviloo)'},m3:{f:'Tesla_Model_3_IMG_5264.jpg',a:'Alexander Migl',rel:'What Car? 92.8%',bat:'88.9% at 93,000 miles (Aviloo), lowest here'}};
-const PH={kona:'https://www.autotrader.co.uk/cars/used/hyundai/kona/electric',eniro:'https://www.autotrader.co.uk/cars/used/kia/e-niro',niro:'https://www.cinch.co.uk/used-cars/kia/niro-ev',ioniq:'https://www.autotrader.co.uk/cars/used/hyundai/ioniq-5',ev6:'https://www.autotrader.co.uk/cars/used/kia/ev6',enyaq:'https://www.autotrader.co.uk/cars/used/skoda/enyaq',pole:'https://www.autotrader.co.uk/cars/used/polestar/polestar-2',m3:'https://www.autotrader.co.uk/cars/used/tesla/model-3/long-range-awd'};
+const EX={kona:{f:'2019_Hyundai_Kona_Electric_front_charging_4.2.18.jpg',a:'Kevauto',rel:'Recall-heavy history, fixed free',bat:'92.95% at 93,000 miles (Aviloo); 97.2% in a second study'},eniro:{f:'Kia_e-Niro_(DE;_2018).jpg',a:'Jakub CA',rel:'Good record',bat:'97.25%, best in a 2026 study'},niro:{f:'Kia_Niro_EV_(SG2)_1X7A7188.jpg',a:'Alexander Migl',rel:'What Car? readers rate it reliable',bat:'No study data found'},ioniq:{f:'Hyundai_Ioniq_5_IAA_2021_1X7A0189.jpg',a:'Alexander Migl',rel:'What Car? 80.7%, ICCU recall',bat:'93.6% at 93,000 miles (Aviloo)'},ev6:{f:'Kia_EV6_GT-Line_1X7A0317.jpg',a:'Alexander Migl',rel:'Below the Ioniq 5 (What Car?), ICCU recall',bat:'95.95% in a 2026 study'},enyaq:{f:'2021_Skoda_Enyaq_IV_80_Loft_Front.jpg',a:'Vauxford',rel:'Not confirmed',bat:'92.88% in a 2026 study'},id4:{f:null,a:'',rel:'What Car? 79.6%, last of 27 electric SUVs',bat:'90.6% at 93,000 miles (Aviloo median)'},pole:{f:'2022_Polestar_2_in_Thunder,_Front_Right,_08-04-2022.jpg',a:'Elise240SX',rel:'What Car? 89.3%; many early software faults',bat:'92.5% at 93,000 miles (Aviloo)'},m3:{f:'Tesla_Model_3_IMG_5264.jpg',a:'Alexander Migl',rel:'What Car? 92.8%',bat:'88.9% at 93,000 miles (Aviloo), lowest here'}};
+const PH={kona:'https://www.autotrader.co.uk/cars/used/hyundai/kona/electric',eniro:'https://www.autotrader.co.uk/cars/used/kia/e-niro',niro:'https://www.cinch.co.uk/used-cars/kia/niro-ev',ioniq:'https://www.autotrader.co.uk/cars/used/hyundai/ioniq-5',ev6:'https://www.autotrader.co.uk/cars/used/kia/ev6',enyaq:'https://www.autotrader.co.uk/cars/used/skoda/enyaq',id4:'https://www.autotrader.co.uk/cars/used/volkswagen/id-4/pro-performance',pole:'https://www.autotrader.co.uk/cars/used/polestar/polestar-2',m3:'https://www.autotrader.co.uk/cars/used/tesla/model-3/long-range-awd'};
 const NOTE={kona:'No What Car? case test found for this car. About 3 to 4 cases is an estimate from its 332 litres (the e-Niro\'s 451 litres took 5).',
-eniro:'What Car? fitted 5 carry-on cases.',niro:'What Car? fitted 7 carry-on cases.',ioniq:'What Car? fitted 7 carry-on cases. The boot is fairly shallow; the 57-litre front boot takes cables.',ev6:'What Car? fitted 7 carry-on cases. The front boot takes cables only.',enyaq:'What Car? fitted 9 carry-on cases, the most here.',pole:'What Car? fitted 7 carry-on cases. Full hatchback opening; the front boot takes cables only.',
+eniro:'What Car? fitted 5 carry-on cases.',niro:'What Car? fitted 7 carry-on cases.',ioniq:'What Car? fitted 7 carry-on cases. The boot is fairly shallow; the 57-litre front boot takes cables.',ev6:'What Car? fitted 7 carry-on cases. The front boot takes cables only.',enyaq:'What Car? fitted 9 carry-on cases, the most here.',id4:'What Car? fitted 9 carry-on cases below the parcel shelf, level with the Enyaq. No front boot.',pole:'What Car? fitted 7 carry-on cases. Full hatchback opening; the front boot takes cables only.',
 m3:'What Car? fitted 9 carry-on cases in the main boot, some of them in a deep well under the floor, plus 1 in the front boot. The saloon bootlid leaves a letterbox-shaped opening, so a pushchair is harder to load than in the hatchbacks, though reviewers say one fits. Try yours before buying.'};
 const LS={
 kona:[['Cinch: 2021 Premium SE, Ceramic Blue, 38,637 miles, 1 owner, £15,999','https://www.cinch.co.uk/used-cars/hyundai/kona/details/f7365433-b1d8-4dc4-8bf8-e0484313d2c8'],['EV Experts, Surrey: recent Kona sales as a price guide','https://www.evexperts.co.uk/electric-cars-for-sale/hyundai/kona/39576/'],['Search Autotrader: used Kona, electric','https://www.autotrader.co.uk/cars/used/hyundai/kona/electric'],['Search Cinch: used Kona','https://www.cinch.co.uk/used-cars/hyundai/kona']],
@@ -606,18 +610,18 @@ ev6:[['Cinch: 2022 Air, 61,949 miles, £17,199','https://www.cinch.co.uk/used-ca
 pole:[['Invicta Horsham and Crawley: 2023 Long Range Single Motor, 44,000 to 50,000 miles, £17,399 to £17,850 (several)','https://www.honestjohn.co.uk/cars-for-sale/search/Polestar/2/shape-Hatchback/trim-Long--Range/?l=KT13+8QH'],['SB Autos, West Malling, Kent: 2023 Long Range, 41,378 miles, main-dealer serviced, £17,500','https://www.pistonheads.com/buy/listing/20003632'],['Mazz Motors, Surbiton: 2021 Long Range with a 93% battery health certificate','https://www.pistonheads.com/buy/listing/21023399'],['Search Autotrader: used Polestar 2','https://www.autotrader.co.uk/cars/used/polestar/polestar-2']],
 m3:[['Parkers, London: 2021 Long Range cars from £14,990 (84,400 miles)','https://www.parkers.co.uk/tesla/model-3/for-sale/location-london'],['Search Autotrader: Model 3 Long Range AWD','https://www.autotrader.co.uk/cars/used/tesla/model-3/long-range-awd']],
 enyaq:[['Monarch Cars, Upminster: 2023 80 ecoSuite, 29,142 miles, 96% battery health, £16,475 (via Cazoo)','https://www.cazoo.co.uk/cars/skoda/enyaq/london/'],['Cinch: 2021 80 ecoSuite, 45,657 miles, £17,899','https://www.cinch.co.uk/used-cars/skoda/enyaq-iv/2021-year'],['Search Autotrader: used Enyaq','https://www.autotrader.co.uk/cars/used/skoda/enyaq']]};
-const S=[['EV Database: Kona Electric 64kWh (2020-21)','https://ev-database.org/uk/car/1204/Hyundai-Kona-Electric-64-kWh'],['EV Database: Kia e-Niro 64kWh','https://ev-database.org/uk/car/1338/Kia-e-Niro-64-kWh'],['EV Database: Kia Niro EV','https://ev-database.org/uk/car/1666/Kia-Niro-EV'],['EV Database: Ioniq 5 Long Range 2WD (2022)','https://ev-database.org/uk/car/1662/Hyundai-IONIQ-5-Long-Range-2WD'],['EV Database: Kia EV6 Long Range 2WD','https://ev-database.org/uk/car/1481/Kia-EV6-Long-Range-2WD'],['EV Database: Skoda Enyaq iV 80','https://ev-database.org/uk/car/1280/Skoda-Enyaq-iV-80'],['evkx: Enyaq iV 80 charging curve','https://evkx.net/models/skoda/enyaq_iv/enyaq_iv80/charging/'],['Skoda UK: 135kW charging from January 2022','https://www.skoda.co.uk/news/details/skoda-powers-up-design-and-functionality-updates-for-new-2022-enyaq-iv'],['Hyundai UK: Ioniq 5 77.4kWh with battery conditioning','https://www.hyundai.news/uk/articles/press-releases/hyundai-ioniq-5-to-receive-product-enhancements-for-2023-model-year.html'],['Kia UK: Niro EV charging times','https://www.kia.com/uk/electric-hybrid-cars/charging-and-range/public-charging-duration/'],['Kona Electric UK brochure (heat pump, battery heater, colours)','https://www.howardsgroup.co.uk/assets/media/kona_electric_brochure15072019-123828.pdf'],['What Car?: Enyaq iV vs e-Niro boots','https://www.whatcar.com/news/new-skoda-enyaq-iv-vs-kia-e-niro-practicality/n23422'],['What Car?: Ioniq 5 boot','https://www.whatcar.com/news/new-hyundai-ioniq-5-vs-tesla-model-3-vs-volkswagen-id4-practicality/n23824'],['What Car?: EV6 boot','https://whatcar.com/news/new-kia-ev6-vs-new-polestar-2-vs-tesla-model-3-practicality/n24368'],['What Car?: Niro EV boot','https://production.whatcar.com/news/new-kia-niro-ev-vs-kia-soul-ev-practicality/n25344'],['Stena Line: onboard EV charging','https://www.stenaline.co.uk/faqs/onboard/can-i-charge-my-electric-car-onboard'],['Direct Ferries: Birkenhead to Belfast timetable','https://www.directferries.com/liverpool_belfast_ferry.htm'],['InstaVolt: Prenton, Birkenhead','https://instavolt.co.uk/location/electric-vehicle-charging-station-birkenhead-000673/'],['Rome2Rio: London to Birkenhead','https://www.rome2rio.com/s/London/Birkenhead'],['Discover Northern Ireland: Belfast to Enniskillen','https://discovernorthernireland.com/blog/post/getting-to-county-fermanagh/'],['Zapmap Price Index','https://www.zapmap.com/charging-price-index/'],['Carwow: rapid charging could pass £1 per kWh in 2027','https://www.carwow.co.uk/news/11543/ev-rapid-charging-costs-1-pound-kwh-2027-report-warns'],['E-GMP cars on Tesla Superchargers','https://tarantas.news/en/posts/id3163-hyundai-and-kia-vs-tesla-superchargers-slower-800v-charging'],['GOV.UK vehicle recall checker','https://www.check-vehicle-recalls.service.gov.uk/'],['EV Database: Polestar 2 Long Range Single Motor (2021-22)','https://ev-database.org/uk/car/1487/Polestar-2-Long-Range-Single-Motor'],['EV Database: Tesla Model 3 Long Range AWD (2021)','https://ev-database.org/uk/car/1321/Tesla-Model-3-Long-Range-AWD'],['What Car?: EV6 vs Polestar 2 vs Model 3 boots','https://whatcar.com/news/new-kia-ev6-vs-new-polestar-2-vs-tesla-model-3-practicality/n24368'],['Cazoo: Model 3 boot and bootlid','https://www.cazoo.co.uk/reviews/cars/tesla/model-3/'],['What Car?: used Model 3 prices','https://car-leasing.whatcar.com/tesla/model-3/hatchback/used-review/n22340'],['EV news: Polestar postpones Q3 2026 results','https://eletric-vehicles.com/geely/polestar/polestar-postpones-q3-results-two-days-out-amid-mounting-pressure/'],['Autotrader: used Ioniq 6','https://www.autotrader.co.uk/cars/used/hyundai/ioniq-6/2023'],['Cinch: used BMW i4 2022','https://www.cinch.co.uk/used-cars/bmw/i4-gran-coupe/2022-year'],['What Car?: most reliable electric cars (Model 3 92.8%)','https://www.whatcar.com/news/most-reliable-electric-cars/n26158'],['Bumper: Polestar 2 reliability (What Car? 2024, Driver Power)','https://www.bumper.co/blog/polestar-2-reliability-issues'],['Polestar UK: warranty','https://www.polestar.com/uk/support/faq/warranty/'],['Auto Express: Polestar 2 vs Model 3 warranty and Volvo servicing','https://autoexpress.co.uk/polestar/2/352983/polestar-2-review-reliability-and-safety'],['Polestar: Plus pack heat pump','https://www.polestar.com/uk/polestar-2-2023/plus-pack'],['Parkers: Polestar 2 insurance groups','https://parkers.co.uk/polestar/2/fastback-2020/insurance-groups'],['Parkers: Model 3 insurance groups','https://parkers.co.uk/tesla/model-3/saloon-2016/insurance-groups'],['Carwow: Tesla thefts 2024','https://www.carwow.co.uk/news/9018/cars-most-likely-to-be-stolen-dvla-data'],['Aviloo battery report 2026 (via Canberra Times)','https://www.canberratimes.com.au/story/9347918/how-long-an-ev-battery-will-last-revealed/'],['InsideEVs: 2021 Model 3 Long Range charging test','https://insideevs.com/news/519382/tesla-model3-82kwh-charging-analysis/'],['Carwow: Polestar 2 colours','https://www.carwow.co.uk/polestar/2/colours'],['Polestar: Space and Jupiter colours','https://about.polestar.com/news/details-make-a-difference-polestar-2-design-and-performance-upgrades']];
+const S=[['EV Database: VW ID.4 Pro Performance (2021-23)','https://ev-database.org/car/1314/Volkswagen-ID4-Pro-Performance'],['What Car?: ID.4 boot, 9 carry-on cases','https://www.whatcar.com/news/new-ford-mustang-mach-e-vs-new-volkswagen-id-4-practicality/n23162'],['What Car?: used ID.4 reliability','https://www.whatcar.com/volkswagen/id4/estate/used-review/n25724/reliability'],['Parkers: ID.4 insurance groups','https://parkers.co.uk/volkswagen/id4/suv-2021/insurance-groups'],['AVILOO battery report via Charged EVs (ID.4 median health)','https://chargedevs.com/?p=630877'],['VW Newsroom: ID.4 technical data (135kW, about 36 min 5 to 80%)','https://www.volkswagen-newsroom.com/en/the-id4-from-volkswagen-15712/technical-data-of-the-id4-15724'],['carwow: ID.4 colours','https://www.carwow.co.uk/volkswagen/id4/colours'],['EV Database: Kona Electric 64kWh (2020-21)','https://ev-database.org/uk/car/1204/Hyundai-Kona-Electric-64-kWh'],['EV Database: Kia e-Niro 64kWh','https://ev-database.org/uk/car/1338/Kia-e-Niro-64-kWh'],['EV Database: Kia Niro EV','https://ev-database.org/uk/car/1666/Kia-Niro-EV'],['EV Database: Ioniq 5 Long Range 2WD (2022)','https://ev-database.org/uk/car/1662/Hyundai-IONIQ-5-Long-Range-2WD'],['EV Database: Kia EV6 Long Range 2WD','https://ev-database.org/uk/car/1481/Kia-EV6-Long-Range-2WD'],['EV Database: Skoda Enyaq iV 80','https://ev-database.org/uk/car/1280/Skoda-Enyaq-iV-80'],['evkx: Enyaq iV 80 charging curve','https://evkx.net/models/skoda/enyaq_iv/enyaq_iv80/charging/'],['Skoda UK: 135kW charging from January 2022','https://www.skoda.co.uk/news/details/skoda-powers-up-design-and-functionality-updates-for-new-2022-enyaq-iv'],['Hyundai UK: Ioniq 5 77.4kWh with battery conditioning','https://www.hyundai.news/uk/articles/press-releases/hyundai-ioniq-5-to-receive-product-enhancements-for-2023-model-year.html'],['Kia UK: Niro EV charging times','https://www.kia.com/uk/electric-hybrid-cars/charging-and-range/public-charging-duration/'],['Kona Electric UK brochure (heat pump, battery heater, colours)','https://www.howardsgroup.co.uk/assets/media/kona_electric_brochure15072019-123828.pdf'],['What Car?: Enyaq iV vs e-Niro boots','https://www.whatcar.com/news/new-skoda-enyaq-iv-vs-kia-e-niro-practicality/n23422'],['What Car?: Ioniq 5 boot','https://www.whatcar.com/news/new-hyundai-ioniq-5-vs-tesla-model-3-vs-volkswagen-id4-practicality/n23824'],['What Car?: EV6 boot','https://whatcar.com/news/new-kia-ev6-vs-new-polestar-2-vs-tesla-model-3-practicality/n24368'],['What Car?: Niro EV boot','https://production.whatcar.com/news/new-kia-niro-ev-vs-kia-soul-ev-practicality/n25344'],['Stena Line: onboard EV charging','https://www.stenaline.co.uk/faqs/onboard/can-i-charge-my-electric-car-onboard'],['Direct Ferries: Birkenhead to Belfast timetable','https://www.directferries.com/liverpool_belfast_ferry.htm'],['InstaVolt: Prenton, Birkenhead','https://instavolt.co.uk/location/electric-vehicle-charging-station-birkenhead-000673/'],['Rome2Rio: London to Birkenhead','https://www.rome2rio.com/s/London/Birkenhead'],['Discover Northern Ireland: Belfast to Enniskillen','https://discovernorthernireland.com/blog/post/getting-to-county-fermanagh/'],['Zapmap Price Index','https://www.zapmap.com/charging-price-index/'],['Carwow: rapid charging could pass £1 per kWh in 2027','https://www.carwow.co.uk/news/11543/ev-rapid-charging-costs-1-pound-kwh-2027-report-warns'],['E-GMP cars on Tesla Superchargers','https://tarantas.news/en/posts/id3163-hyundai-and-kia-vs-tesla-superchargers-slower-800v-charging'],['GOV.UK vehicle recall checker','https://www.check-vehicle-recalls.service.gov.uk/'],['EV Database: Polestar 2 Long Range Single Motor (2021-22)','https://ev-database.org/uk/car/1487/Polestar-2-Long-Range-Single-Motor'],['EV Database: Tesla Model 3 Long Range AWD (2021)','https://ev-database.org/uk/car/1321/Tesla-Model-3-Long-Range-AWD'],['What Car?: EV6 vs Polestar 2 vs Model 3 boots','https://whatcar.com/news/new-kia-ev6-vs-new-polestar-2-vs-tesla-model-3-practicality/n24368'],['Cazoo: Model 3 boot and bootlid','https://www.cazoo.co.uk/reviews/cars/tesla/model-3/'],['What Car?: used Model 3 prices','https://car-leasing.whatcar.com/tesla/model-3/hatchback/used-review/n22340'],['EV news: Polestar postpones Q3 2026 results','https://eletric-vehicles.com/geely/polestar/polestar-postpones-q3-results-two-days-out-amid-mounting-pressure/'],['Autotrader: used Ioniq 6','https://www.autotrader.co.uk/cars/used/hyundai/ioniq-6/2023'],['Cinch: used BMW i4 2022','https://www.cinch.co.uk/used-cars/bmw/i4-gran-coupe/2022-year'],['What Car?: most reliable electric cars (Model 3 92.8%)','https://www.whatcar.com/news/most-reliable-electric-cars/n26158'],['Bumper: Polestar 2 reliability (What Car? 2024, Driver Power)','https://www.bumper.co/blog/polestar-2-reliability-issues'],['Polestar UK: warranty','https://www.polestar.com/uk/support/faq/warranty/'],['Auto Express: Polestar 2 vs Model 3 warranty and Volvo servicing','https://autoexpress.co.uk/polestar/2/352983/polestar-2-review-reliability-and-safety'],['Polestar: Plus pack heat pump','https://www.polestar.com/uk/polestar-2-2023/plus-pack'],['Parkers: Polestar 2 insurance groups','https://parkers.co.uk/polestar/2/fastback-2020/insurance-groups'],['Parkers: Model 3 insurance groups','https://parkers.co.uk/tesla/model-3/saloon-2016/insurance-groups'],['Carwow: Tesla thefts 2024','https://www.carwow.co.uk/news/9018/cars-most-likely-to-be-stolen-dvla-data'],['Aviloo battery report 2026 (via Canberra Times)','https://www.canberratimes.com.au/story/9347918/how-long-an-ev-battery-will-last-revealed/'],['InsideEVs: 2021 Model 3 Long Range charging test','https://insideevs.com/news/519382/tesla-model3-82kwh-charging-analysis/'],['Carwow: Polestar 2 colours','https://www.carwow.co.uk/polestar/2/colours'],['Polestar: Space and Jupiter colours','https://about.polestar.com/news/details-make-a-difference-polestar-2-design-and-performance-upgrades']];
 const yearly=(c,m)=>m*((c.cc+c.cm)/2/1000)*LOSS*(.7*PAC+.3*PDC);
 const K=C.find(c=>c.id==='kona'),WT=c=>trip(c,'winter'),by=id=>C.find(c=>c.id===id);
-const G={kona:0,eniro:1,niro:1,ioniq:2,ev6:2,enyaq:2,pole:2,m3:3};
-const PR={kona:[10,16],eniro:[11.5,16.5],niro:[14,17],ioniq:[13,18],ev6:[15,18],enyaq:[14,18],pole:[13,18],m3:[14,18]};
-const TH={kona:['Moderate',2],eniro:['High',3],niro:['High',3],ioniq:['Very high',4],ev6:['High',3],enyaq:['Low to moderate',1.5],pole:['No UK data',null],m3:['Low',1]};
+const G={kona:0,eniro:1,niro:1,ioniq:2,ev6:2,enyaq:2,id4:2,pole:2,m3:3};
+const PR={kona:[10,16],eniro:[11.5,16.5],niro:[14,17],ioniq:[13,18],ev6:[15,18],enyaq:[14,18],id4:[13,17],pole:[13,18],m3:[14,18]};
+const TH={kona:['Moderate',2],eniro:['High',3],niro:['High',3],ioniq:['Very high',4],ev6:['High',3],enyaq:['Low to moderate',1.5],id4:['No UK data',null],pole:['No UK data',null],m3:['Low',1]};
 const HPS={kona:1,m3:1};
 const fk=x=>'£'+(Number.isInteger(x)?x:x.toFixed(1))+'k';
 const lohi=c=>[Math.max(0,c.cases-4),Math.max(0,c.cases-3)];
 const span=(ids,f,fmt)=>{const v=ids.map(id=>f(by(id))),a=fmt(Math.min(...v)),b=fmt(Math.max(...v));return a===b?a:a+' to '+b};
 const listJoin=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
-const NUM=['No','One','Two','Three','Four','Five','Six','Seven','Eight'];
+const NUM=['No','One','Two','Three','Four','Five','Six','Seven','Eight','Nine'];
 const imgURL=(id,w)=>'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(EX[id].f)+'?width='+w;
 const fileURL=id=>'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(EX[id].f);
 
@@ -639,17 +643,17 @@ const anyOff=()=>Object.keys(man).length||FL.some(f=>flt[f.k]);
 function drawLineup(){
  const S=shown();
  document.getElementById('count').textContent=`${S.length} of ${C.length}`;
- document.getElementById('fl').innerHTML='<span class="fll">Quick filters</span>'+FL.map(f=>`<button data-f="${f.k}" aria-pressed="${flt[f.k]}">${f.l}</button>`).join('')+(anyOff()?'<button class="reset" data-reset="1">Show all eight</button>':'');
+ document.getElementById('fl').innerHTML='<span class="fll">Quick filters</span>'+FL.map(f=>`<button data-f="${f.k}" aria-pressed="${flt[f.k]}">${f.l}</button>`).join('')+(anyOff()?`<button class="reset" data-reset="1">Show all ${C.length}</button>`:'');
  document.getElementById('lu').innerHTML=C.map(c=>{const w=why(c),isK=c===K;
   return `<button class="lc${isK?' base':''}${w?' off':''}" data-id="${c.id}"${isK?' aria-disabled="true"':` aria-pressed="${!w}"`} aria-label="${c.n}: ${isK?'baseline, always shown':w?'out of the line-up, tap to bring back':'in the line-up, tap to take out'}">
-<span class="ph" style="--c1:${(c.col[0]||['','#7d8c91'])[1]}"><svg viewBox="0 0 120 50" aria-hidden="true"><use href="#carsil"/></svg><img class="lim" src="${imgURL(c.id,400)}" alt="" loading="lazy"></span>
+<span class="ph" style="--c1:${(c.col[0]||['','#7d8c91'])[1]}"><svg viewBox="0 0 120 50" aria-hidden="true"><use href="#carsil"/></svg>${EX[c.id].f?`<img class="lim" src="${imgURL(c.id,400)}" alt="" loading="lazy">`:''}</span>
 <span class="tx"><b>${c.sh}</b><span class="pr">${fk(PR[c.id][0])} to ${fk(PR[c.id][1])}</span><span class="state">${isK?'Baseline':w||'In'}</span></span></button>`}).join('');
  document.querySelectorAll('img.lim').forEach(i=>{
   const gone=()=>i.remove(),ok=()=>{document.getElementById('credits').hidden=false};
   if(i.complete&&i.naturalWidth===0&&i.src)gone();else if(i.complete&&i.naturalWidth)ok();
   i.addEventListener('error',gone,{once:true});i.addEventListener('load',ok,{once:true})});
 }
-document.getElementById('credits').innerHTML='Photos from Wikimedia Commons, licence on each file page: '+C.map(c=>`<a href="${fileURL(c.id)}">${c.sh}</a> by ${EX[c.id].a}`).join(', ')+'.';
+document.getElementById('credits').innerHTML='Photos from Wikimedia Commons, licence on each file page: '+C.filter(c=>EX[c.id].f).map(c=>`<a href="${fileURL(c.id)}">${c.sh}</a> by ${EX[c.id].a}`).join(', ')+'. No free photo found yet for the ID.4.';
 document.getElementById('lineup').addEventListener('click',e=>{
  const f=e.target.closest('[data-f]'),r=e.target.closest('[data-reset]'),b=e.target.closest('.lc');
  if(f)flt[f.dataset.f]=!flt[f.dataset.f];
@@ -664,7 +668,7 @@ document.getElementById('lineup').addEventListener('click',e=>{
 function drawHead(){
  const S=shown(),A=S.filter(c=>c!==K),kt=WT(K).tot,fast=A.filter(c=>kt-WT(c).tot>=10),n=A.length,f=fast.length;
  const all=n===C.length-1;
- document.getElementById('kick').textContent=`Replacing the Kona: ${all?'':`${S.length} of `}8 used EVs under £18k`;
+ document.getElementById('kick').textContent=`Replacing the Kona: ${all?'':`${S.length} of `}${C.length} used EVs under £18k`;
  let h;
  if(!n)h='Only the Kona is in the line-up.';
  else{
@@ -685,7 +689,7 @@ function drawHead(){
 function grp(g,t,ids,li){return `<div class="grp g${g}"><h3>${t}</h3><p class="who">${ids.map(id=>`<span class="wh">${dot(id)}${by(id).sh}</span>`).join(' ')}</p><ul>${li.map(x=>`<li>${x}</li>`).join('')}</ul></div>`}
 function drawGroups(){
  const ok=new Set(shown().map(c=>c.id)),f=a=>a.filter(i=>ok.has(i)),kt=WT(K).tot;
- const g1=f(['eniro','niro']),g2=f(['ioniq','ev6','pole','enyaq']),g3=f(['m3']);
+ const g1=f(['eniro','niro']),g2=f(['ioniq','ev6','pole','enyaq','id4']),g3=f(['m3']);
  const out=[`<div class="grp g0"><h3>Baseline</h3><p class="who"><span class="wh">${dot('kona')}Kona Electric 64kWh</span></p><ul><li>${K.boot} L boot, ${r0(kt)} min winter stop, ${r0(WT(K).range)} mi winter range</li><li>From ${fk(PR.kona[0])}. Ceramic Blue is easy to find</li></ul></div>`];
  if(g1.length)out.push(grp(1,'Same battery, bigger boot',g1,[
   `Boot ${span(g1,c=>c.boot,String)} L`,
@@ -697,20 +701,20 @@ function drawGroups(){
   `Winter stop ${span(g2,c=>WT(c).tot,r0)} min, ${span(g2,c=>kt-WT(c).tot,r0)} less than the Kona`,
   `Winter range ${span(g2,c=>WT(c).range,r0)} mi. From ${fk(Math.min(...g2.map(i=>PR[i][0])))}`].concat(risky.length?[`High theft rate: ${listJoin(risky)}`]:[])))}
  if(g3.length){const m=by('m3');out.push(grp(3,'Fastest and furthest',g3,[
-  `Winter stop ${r0(WT(m).tot)} min, ${r0(WT(m).range)} mi winter range: best of the eight`,
-  `Cheapest to run, about ${gbp(yearly(m,8000))} a year at 8,000 mi`,
+  `Winter stop ${r0(WT(m).tot)} min, ${r0(WT(m).range)} mi winter range: best of all`,
+  `${shown().every(c=>yearly(m,8000)<=yearly(c,8000)+1)?'Cheapest to run, a':'A'}bout ${gbp(yearly(m,8000))} a year to charge at 8,000 mi`,
   `${m.boot} L saloon boot. Lowest battery health with data`]))}
  document.getElementById('groups').innerHTML=out.join('');
 }
 
 const HOSTED='https://leighbedford.com/ev-compare/',HOSTED_HERE=/(^|\.)leighbedford\.com$/.test(location.hostname);
 /* ---------- fixed colour per car (validated categorical palette; the Kona keeps its aqua everywhere) ---------- */
-const CAR={kona:'var(--car-kona)',eniro:'var(--car-eniro)',niro:'var(--car-niro)',ioniq:'var(--car-ioniq)',ev6:'var(--car-ev6)',enyaq:'var(--car-enyaq)',pole:'var(--car-pole)',m3:'var(--car-m3)'};
+const CAR={kona:'var(--car-kona)',eniro:'var(--car-eniro)',niro:'var(--car-niro)',ioniq:'var(--car-ioniq)',ev6:'var(--car-ev6)',enyaq:'var(--car-enyaq)',id4:'var(--car-id4)',pole:'var(--car-pole)',m3:'var(--car-m3)'};
 const dot=id=>`<i class="cdot" style="--cc:${CAR[id]}"></i>`;
 
 /* ---------- insurance groups (Thatcham 1 to 50) ---------- */
 const INS={kona:[24,27,'2021 Premium and Ultimate 24, Premium SE 27'],eniro:[24,29,'2 Long Range 24, 3 26, 4+ 27, First Edition 28, 4 29'],niro:[28,30,'2 28, 3 and 2 Nav 29, 4 30'],
- ioniq:[34,36,'73kWh Premium 34, 77kWh rear-drive up to 36'],ev6:[33,35,'Air 33 to 34, GT-Line 34, GT-Line S 35'],enyaq:[26,28,'80 Loft 26, others up to 28'],
+ ioniq:[34,36,'73kWh Premium 34, 77kWh rear-drive up to 36'],ev6:[33,35,'Air 33 to 34, GT-Line 34, GT-Line S 35'],enyaq:[26,28,'80 Loft 26, others up to 28'],id4:[26,31,'Life 26, Family 27, Max 28 to 31, 1st Edition 30'],
  pole:[35,36,'36 with the Pilot and Plus packs'],m3:[50,50,'2021 cars listed at 50; some guides give 41']};
 const insMid=c=>(INS[c.id][0]+INS[c.id][1])/2,insTxt=c=>INS[c.id][0]===INS[c.id][1]?String(INS[c.id][0]):`${INS[c.id][0]} to ${INS[c.id][1]}`;
 
@@ -719,7 +723,7 @@ const MAP={"W":540,"H":500,"land":[{"n":"Ireland","d":"M0,148.2L2,148.7L1.1,147.
 const SAIL={day:{dep:630,label:'10:30'},night:{dep:1350,label:'22:30'}};
 const CHECKIN=60,UNLOAD=20,FERRY_MIN=480,SUNRISE=8*60+10,SUNSET=15*60+55;
 let KMAP=1,sail='day',tSim=0,playing=false,raf=null,lastTs=0,PLAN=null;
-const BODY={kona:'suv',eniro:'suv',niro:'suv',ioniq:'box',ev6:'cross',enyaq:'big',pole:'fast',m3:'saloon'};
+const BODY={kona:'suv',eniro:'suv',niro:'suv',ioniq:'box',ev6:'cross',enyaq:'big',id4:'big',pole:'fast',m3:'saloon'};
 const SIL={
  suv:'M3,17L3,8Q3,4 7,3.5L36,3Q40,3 43,6L48,10L58,11Q62,12 62,15L62,17L56,17A5.5,5.5 0 0 0 45,17L20,17A5.5,5.5 0 0 0 9,17Z',
  box:'M2,17L2,4Q2,2.5 4,2.5L40,2.5L50,9.5L60,10.5Q63,11 63,14L63,17L57,17A5.5,5.5 0 0 0 46,17L19,17A5.5,5.5 0 0 0 8,17Z',
@@ -774,7 +778,7 @@ function drawTripMap(){
   return `<tr><td>${dot(c.id)}${c.sh}</td><td class="n"><b>${hhmm(P.depart+P.D[c.id])}</b></td><td class="n">${r0(L.tot)} min</td><td class="n">${P.D[c.id]<.5?'first':r0(P.D[c.id])+' min'}</td></tr>`}).join('')}</tbody></table><p class="note" style="margin-top:6px">Check-in closes ${hhmm(SAIL[sail].dep-CHECKIN)}. All arrive in Enniskillen at about ${hhmm(P.depart+P.t4+L2*M2)}. Normal traffic, no other breaks.</p>`;
  tSim=Math.min(tSim,P.end);paintTrip();
 }
-const PKW=k=>4*34*k+12*k,PKH=k=>48*k;
+const PKW=k=>4*34*k+12*k,PKH=k=>(20+Math.ceil(((PLAN&&PLAN.S.length)||8)/4)*14)*k;
 function parkBox(w){const k=KMAP,[x,y]=MAP.places[w];return w==='Birkenhead'?[x-10*k-PKW(k),y+6*k]:[Math.max(8*k,x-PKW(k)/2+20*k),y+26*k]}
 function parkXY(w,q){const k=KMAP,[x0,y0]=parkBox(w),c=q%4,r=Math.floor(q/4);return[x0+6*k+17*k+c*34*k,y0+29*k+r*14*k]}
 function paintTrip(){if(!PLAN)return;const P=PLAN,k=KMAP,sc=.5*k,clock=P.depart+tSim;let onFerry=false;
@@ -808,6 +812,7 @@ const CHG={
  ioniq:{c:18,cn:'Hyundai, on a 350kW charger',r:[18,25],rn:'18 on 350kW, about 25 on 150kW',pk:'about 230kW peak'},
  ev6:{c:18,cn:'Kia, on a 350kW charger',r:[18,25],rn:'18 on 350kW, about 25 on 150kW',pk:'about 230kW peak'},
  enyaq:{c:29,cn:'Skoda, 135kW cars (125kW cars: 38)',r:[27,37],rn:'tests differ',pk:'125 or 135kW peak'},
+ id4:{c:36,cn:'VW, 5 to 80% on 135kW cars',r:[27,37],rn:'EV Database 27; same hardware as the Enyaq',pk:'125 or 135kW peak'},
  pole:{c:35,cn:'Polestar, on a 150kW charger',r:[34,34],rn:'EV Database',pk:'150kW peak'},
  m3:{c:null,cn:'Tesla quotes miles added, not a 10 to 80% time',r:[27,32],rn:'independent tests',pk:'250kW peak'}};
 function drawCharging(){
@@ -848,7 +853,7 @@ function radarSVG(o){/* o:{W,cars,hl,labels,ticks,ref,mini} */
  if(o.ref){const P=shape(o.ref);s+=`<polygon class="refpoly" style="--cc:${CAR[o.ref.id]}" points="${pts(P)}"/>`}
  const order=[...o.cars].sort((a,b)=>(a.id===o.hl)-(b.id===o.hl));
  for(const c of order){const P=shape(c),on=o.hl===c.id;
-  s+=`<g class="cp${o.hl&&!on?' dim':''}${on?' hl':''}" style="--cc:${CAR[c.id]}"><polygon class="poly" points="${pts(P)}"/>${P.map((p,i)=>`<circle class="pt${tval(AX[i],c)==null?' nd':''}" cx="${p[0]}" cy="${p[1]}" r="${o.mini?3:4}"/>`).join('')}</g>`}
+  s+=`<g class="cp${c.id==='id4'?' dsh':''}${o.hl&&!on?' dim':''}${on?' hl':''}" style="--cc:${CAR[c.id]}"><polygon class="poly" points="${pts(P)}"/>${P.map((p,i)=>`<circle class="pt${tval(AX[i],c)==null?' nd':''}" cx="${p[0]}" cy="${p[1]}" r="${o.mini?3:4}"/>`).join('')}</g>`}
  if(!o.mini)for(const c of o.cars)shape(c).forEach((p,i)=>s+=`<circle class="hit" cx="${p[0]}" cy="${p[1]}" r="11" data-id="${c.id}" data-i="${i}"/>`);
  return s+'</svg>'}
 function drawRadarSvg(){
@@ -912,6 +917,8 @@ ev6:[
 enyaq:[
  {y:2023,t:'80 Loft (77kWh usable)',col:['Silver','#b7bcc0'],mi:72450,p:17299,s:'Cinch',w:'online',n:'Charges at 125kW, not the later 135kW. Insurance group 26',u:CN+'skoda/enyaq-iv/details/8aa41fa7-09e8-4d51-938e-fd95bf06abac'},
  {y:2023,t:'80 ecoSuite (77kWh usable)',col:null,mi:79774,p:16800,s:'Car Planet',w:'Watford',n:'Listed via Cazoo. Colour not given',u:'https://www.cazoo.co.uk/cars-for-sale/80456096/'}],
+id4:[
+ {y:2023,t:'Life Edition 77kWh',col:['Blue','#2b4166'],mi:93365,p:15200,s:'LMC Cars',w:'Upminster, Essex',n:'High mileage for its age. Ask whether it charges at 125 or 135kW',u:'https://www.pistonheads.com/buy/listing/21252916'}],
 pole:[
  {y:2023,t:'Long Range Single Motor',col:null,mi:'44,242 to 50,780',p:'£17,399 to £17,850',s:'Invicta',w:'Horsham, Crawley and Chelmsford',n:'Six similar cars at one dealer group. The two private-dealer cars found earlier have sold',u:'https://www.honestjohn.co.uk/cars-for-sale/search/Polestar/2/shape-Hatchback/trim-Long--Range/?l=KT13+8QH'}],
 m3:[
@@ -925,6 +932,7 @@ niro:[['Cinch','used Niro EV','https://www.cinch.co.uk/used-cars/kia/niro-ev'],[
 ioniq:[['Cinch','used Ioniq 5','https://www.cinch.co.uk/used-cars/hyundai/ioniq-5'],['Autotrader','blue Ioniq 5','https://www.autotrader.co.uk/cars/used/hyundai/ioniq-5/blue']],
 ev6:[['Cinch','used EV6','https://www.cinch.co.uk/used-cars/kia/ev6'],['Autotrader','used EV6','https://www.autotrader.co.uk/cars/used/kia/ev6']],
 enyaq:[['Cinch','used Enyaq','https://www.cinch.co.uk/used-cars/skoda/enyaq-iv'],['Autotrader','used Enyaq','https://www.autotrader.co.uk/cars/used/skoda/enyaq']],
+id4:[['Autotrader','ID.4 Pro Performance','https://www.autotrader.co.uk/cars/used/volkswagen/id-4/pro-performance'],['Cinch','used ID.4','https://www.cinch.co.uk/used-cars/volkswagen/id.4']],
 pole:[['Autotrader','Polestar 2 Long Range','https://www.autotrader.co.uk/cars/used/polestar/polestar-2/long-range']],
 m3:[['Cinch','Model 3 Long Range','https://www.cinch.co.uk/used-cars/tesla/model-3/long-range'],['Autotrader','Long Range AWD','https://www.autotrader.co.uk/cars/used/tesla/model-3/long-range-awd']]};
 /*LISTINGS-END*/
@@ -966,7 +974,7 @@ function drawListings(){
 document.getElementById('ltools').addEventListener('click',e=>{const s=e.target.closest('[data-ls]'),c=e.target.closest('[data-lc]');if(s)lsort=s.dataset.ls;else if(c)lcol=c.dataset.lc;else return;lsave();drawListings()});
 document.getElementById('ltools').addEventListener('change',e=>{if(e.target.id==='lmax'){lmax=+e.target.value;lsave();drawListings()}});
 function previewHTML(x){const c=by(x.car);
- return `<div class="pvph" style="--c1:${x.col?x.col[1]:'#7d8c91'}"><svg viewBox="0 0 120 50" aria-hidden="true"><use href="#carsil"/></svg><img alt="" src="${imgURL(x.car,480)}"><span class="pvcap">Photo of the model, not this car</span></div>
+ return `<div class="pvph" style="--c1:${x.col?x.col[1]:'#7d8c91'}"><svg viewBox="0 0 120 50" aria-hidden="true"><use href="#carsil"/></svg>${EX[x.car].f?`<img alt="" src="${imgURL(x.car,480)}"><span class="pvcap">Photo of the model, not this car</span>`:''}</div>
 <div class="pvbody"><div class="pvtop"><b>${x.y} ${c.n}</b><b class="pvp">${money(x.p)}</b></div><p class="pvt">${x.t}</p>
 <dl class="pvf"><dt>Age</dt><dd>${ageTxt(x)}</dd><dt>Mileage</dt><dd>${milesTxt(x)}${perYear(x)?`, ${perYear(x)}`:''}</dd><dt>Colour</dt><dd>${x.col?`<i class="sws" style="background:${x.col[1]}"></i>${x.col[0]}`:'Not given'}</dd><dt>Seller</dt><dd>${sellerTxt(x)}</dd>
 <dt>This model</dt><dd>${r0(WT(c).range)} mi winter range, ${r0(WT(c).tot)} min winter stop, insurance group ${insTxt(c)}</dd></dl>
@@ -1067,7 +1075,7 @@ const ROWS=[
  {l:'Colours',v:c=>(c.col.length?`<div class="sw">${c.col.map(x=>`<span><i style="background:${x[1]}"></i>${x[0]}</span>`).join('')}</div>`:'')+`<span class="small">${c.colNote}</span>`},
  {x:1,l:'Cars for sale',v:c=>`<ul class="ls">${(LS2[c.id]||[]).map(x=>`<li><a href="${x.u}" target="_blank" rel="noopener noreferrer">${x.y} ${x.t}, ${milesTxt(x)}, ${money(x.p)}</a></li>`).join('')}${(SR[c.id]||[]).map(s=>`<li><a href="${s[2]}" target="_blank" rel="noopener noreferrer">Search ${s[0]}</a></li>`).join('')}</ul>`}
 ];
-const PIC=id=>`<figure class="pic"><img class="cimg" src="${imgURL(id,640)}" alt="" loading="lazy"><figcaption>Photo: ${EX[id].a}, <a href="${fileURL(id)}">Wikimedia Commons</a></figcaption></figure>`;
+const PIC=id=>!EX[id].f?'':`<figure class="pic"><img class="cimg" src="${imgURL(id,640)}" alt="" loading="lazy"><figcaption>Photo: ${EX[id].a}, <a href="${fileURL(id)}">Wikimedia Commons</a></figcaption></figure>`;
 const killBroken=()=>document.querySelectorAll('img.cimg').forEach(i=>{const gone=()=>{const f=i.closest('figure');if(f)f.remove()};if(i.complete&&i.naturalWidth===0&&i.src)gone();i.addEventListener('error',gone,{once:true})});
 function drawCmp(){
  document.getElementById('chips').innerHTML=C.map(c=>`<button data-id="${c.id}" aria-pressed="${sel.includes(c.id)}">${c.sh}</button>`).join('');
