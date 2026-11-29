@@ -1,7 +1,7 @@
 {
   "name": "Bridge Tycoon",
   "short_name": "Bridge Tycoon",
-  "description": "Build toll roads and bridges across the United Kingdom, starting in 1905.",
+  "description": "Build toll roads and bridges across the United Kingdom from 1905, against rival road companies.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "fullscreen",

@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Bridge Tycoon">
-<meta name="description" content="Build toll roads and bridges across the United Kingdom, starting in 1905.">
+<meta name="description" content="Build toll roads and bridges across the United Kingdom from 1905, against rival road companies.">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -70,7 +70,7 @@ svg{display:block}
   padding:5px 5px 5px 14px;border-radius:12px;background:rgba(22,33,44,.96);border:1px solid var(--brass);font-size:13px;
   max-width:calc(100vw - 24px);box-shadow:0 4px 14px rgba(0,0,0,.3)}
 #banner .btn{min-height:32px}
-body.panel-open #banner{left:calc((100vw - var(--pw)) / 2)}
+body.panel-open #banner{left:calc((100vw - var(--pw)) / 2);max-width:calc(100vw - var(--pw) - 24px)}
 body.panel-open #goalChip{display:none}
 #toasts{position:fixed;z-index:30;bottom:calc(var(--bot) + var(--sab) + 8px);left:calc(8px + var(--sal));display:flex;flex-direction:column;
   align-items:flex-start;gap:5px;pointer-events:none;width:min(380px,46vw)}
@@ -125,6 +125,25 @@ body.panel-open #panel{transform:none}
 .card.hl{border-color:var(--brass)}
 .tag{display:inline-block;font-size:9.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 6px;border-radius:5px;
   background:var(--ink3);color:var(--brass2);margin-left:4px;vertical-align:middle;font-family:system-ui,sans-serif}
+.rk{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:5px;margin-left:4px;vertical-align:1px}
+.rk0{background:rgba(124,196,127,.2);color:var(--good)}.rk1{background:rgba(240,184,74,.18);color:var(--warn)}
+.rk2{background:rgba(236,140,70,.22);color:#f39a5a}.rk3{background:rgba(236,106,85,.25);color:var(--bad)}
+.est{display:grid;grid-template-columns:1.4fr 1fr;gap:8px;margin-top:6px}
+.est>div{background:var(--ink2);border:1px solid var(--line);border-radius:10px;padding:7px 8px;display:flex;flex-direction:column;gap:1px}
+.est small{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.est b{font-size:14px;font-variant-numeric:tabular-nums}.est span{font-size:11.5px;color:var(--muted)}.est span b{font-size:12.5px}
+.rr{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+.rr small{display:block;color:var(--muted);font-size:11px;margin-top:1px}.rr .v{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
+.val{margin-top:4px;font-size:12.5px}.val>div{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px dashed rgba(58,79,98,.7)}
+.val b{font-variant-numeric:tabular-nums;white-space:nowrap}.val .tot{border-bottom:0;border-top:1px solid var(--cream);margin-top:2px;padding-top:5px;font-weight:700}
+.val .muted b{color:var(--muted);font-weight:500}.val .badt b{color:var(--bad)}
+.cosw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px;box-shadow:0 0 0 1px rgba(255,255,255,.35)}
+.card.co{display:block;width:100%;text-align:left}.card.co.gone{opacity:.6}
+.cogrid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 8px;margin-top:7px;font-size:12.5px;font-variant-numeric:tabular-nums}
+.cogrid small{display:block;font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.sect{margin-top:6px;font-size:12px}.srow{display:grid;grid-template-columns:1fr 46px 60px;gap:6px;padding:4px 0;border-bottom:1px solid var(--line);align-items:center}
+.srow small{display:block;color:var(--muted);font-size:10.5px}.srow span:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.srow.hd{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .li{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:13px;text-align:left}
 .li .v{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .goal{display:flex;gap:9px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
@@ -233,6 +252,7 @@ details[open] summary::before{content:"\25BE  ";}
   <button class="tb" data-act="tool" data-v="services" id="tbServices"><i></i><span>Services</span></button>
   <button class="tb" data-act="tool" data-v="contracts" id="tbContracts"><i></i><span>Contracts</span><em class="badge hidden" id="tenderBadge">0</em></button>
   <button class="tb" data-act="tool" data-v="finances" id="tbFinances"><i></i><span>Finances</span></button>
+  <button class="tb" data-act="tool" data-v="companies" id="tbCompanies"><i></i><span>Companies</span><em class="badge hidden" id="coBadge">0</em></button>
 </nav>
 
 <div id="modal" class="hidden"><div id="modalCard"></div></div>
@@ -259,8 +279,9 @@ details[open] summary::before{content:"\25BE  ";}
 <script>
 'use strict';
 /* =====================================================================
-   BRIDGE TYCOON  ·  version 2
-   The whole UK, one era (from 1905). Geography lives in map-uk.js.
+   BRIDGE TYCOON  ·  version 3
+   The whole UK from 1905, with rival companies, construction risk and
+   branching roads. Geography lives in map-uk.js.
    Structure: CONFIG -> DATA -> geometry -> state -> terrain and costs ->
    road model -> traffic model -> simulation -> rendering -> input -> UI -> boot.
    Map units are kilometres (British National Grid style). x runs east, y runs south.
@@ -268,8 +289,9 @@ details[open] summary::before{content:"\25BE  ";}
 
 /* ============================== CONFIG ============================== */
 const CONFIG = {
-  version: 2,
-  saveKey: 'bridgeTycoon.save.v2',
+  version: 3,
+  saveKey: 'bridgeTycoon.save.v3',
+  prevSaveKey: 'bridgeTycoon.save.v2',     // version 2 saves are carried over
   oldSaveKey: 'bridgeTycoon.save.v1',
   startYear: 1905,
   secondsPerMonth: 5,          // at 1x speed
@@ -301,6 +323,33 @@ const CONFIG = {
   buildMonthsBase: 2, buildKmPerMonth: 8, waterMonthsPerKm: 2,
   bypassCostFactor: 0.55, bypassGap: 0.9,
   mountainDesignCap: 30, bogWearExtra: 0.5,
+
+  // ---- JUNCTIONS AND BRANCHES ----
+  junctionBase: 500,           // plus one km of the ground rate where the junction sits
+  junctionTurnMin: 0.5,        // minutes added to traffic turning from one road to another
+  junctionRisk: 0.03,          // accident risk added per junction on a road
+  maxJunctions: 40,
+  junctionSnapPx: 16,
+
+  // ---- CONSTRUCTION RISK ----
+  // Each risk has a chance of happening during the works and a cost and delay range if it does.
+  // Ground investigation halves the chance of ground risks and narrows their cost.
+  giFrac: 0.025, giMin: 200, giMonths: 2, giChanceFactor: 0.4, giCostFactor: 0.6,
+  contracts: {
+    fixed:    { name: 'Fixed price', short: 'Fixed', markup: 0.15, shareGround: 0.5, shareOther: 0.1, note: 'Contractor carries most overruns. Unforeseen ground is shared 50/50.' },
+    target:   { name: 'Target cost', short: 'Target', markup: 0.05, shareGround: 0.5, shareOther: 0.5, note: 'Overruns shared 50/50 with the contractor.' },
+    costplus: { name: 'Cost plus',   short: 'Cost plus', markup: 0,  shareGround: 1,   shareOther: 1,   note: 'No mark-up, but you pay every overrun.' },
+  },
+  riskBands: [0.10, 0.20, 0.35],   // could-reach overrun as a share of the base cost: Low, Medium, High, then Very high
+  latePenaltyFrac: 0.02,           // per month late on a government contract, share of the contract value
+
+  // ---- RIVAL COMPANIES ----
+  coStartCash: 40000, coDebtRate: 0.05, coBustMonths: 6, coMaxRoads: 10,
+  coBuildChance: 0.18,             // chance each month that one rival looks for a new road
+  coOfferChance: 0.004,            // chance each month, per rival, of an offer for one of your roads
+  shareBlocks: 10, sharePriceRise: 0.08, shareSellDiscount: 0.05, controlBlocks: 6,
+  valMultMin: 8, valMultMax: 10, ddFrac: 0.01, ddMin: 250, ddValidMonths: 24,
+  auctionMonths: 3, offerMonths: 3,
 
   // ---- TRAFFIC ----
   // demand = K * PopA^e * PopB^e / ((distance + offset)^2 * (1 + distance / longDecay)), pops in thousands
@@ -383,8 +432,20 @@ const CROSS = {
   transporter: { name: 'transporter bridge', short: 'Transporter bridge' },
 };
 
-const FIRMS = [ { name: 'Northern Highways Co.', rep: 55 }, { name: 'Pennine Roads Ltd', rep: 48 }, { name: 'Mersey Turnpike Trust', rep: 62 },
-  { name: 'Caledonian Road Company', rep: 52 }, { name: 'Great Western Highways', rep: 58 } ];
+// Rival road companies. Style decides how they price, maintain and expand.
+const COMPANIES = [
+  { id: 'nh', name: 'Northern Highways Co.',   short: 'NH', col: '#2e8b57', home: 'Newcastle', region: 2, style: 'cautious',   rep: 55 },
+  { id: 'pr', name: 'Pennine Roads Ltd',       short: 'PR', col: '#7b4fa0', home: 'Leeds',     region: 1, style: 'aggressive', rep: 48 },
+  { id: 'mt', name: 'Mersey Turnpike Trust',   short: 'MT', col: '#13909f', home: 'Liverpool', region: 0, style: 'cautious',   rep: 62 },
+  { id: 'cr', name: 'Caledonian Road Company', short: 'CR', col: '#2f4aa8', home: 'Glasgow',   region: 7, style: 'cheapskate', rep: 52 },
+  { id: 'gw', name: 'Great Western Highways',  short: 'GW', col: '#c4512a', home: 'Bristol',   region: 5, style: 'aggressive', rep: 58 },
+];
+const STYLE = {
+  cautious:   { name: 'Cautious',   desc: 'Prices fairly, maintains well, builds only safe earners.', toll: 1.0, payback: 9,  resurfaceAt: 60, maint: true,  dividend: 0.5, premium: 0.3, condBias: [0, 4],   hidden: [0, 0.06],   seeds: 2 },
+  aggressive: { name: 'Aggressive', desc: 'Undercuts rivals, borrows to expand, starts price wars.',  toll: 0.9, payback: 13, resurfaceAt: 45, maint: true,  dividend: 0.3, premium: 0.4, condBias: [2, 8],   hidden: [0, 0.12],   seeds: 2 },
+  cheapskate: { name: 'Cheapskate', desc: 'High tolls, little maintenance, and the books may flatter.', toll: 1.25, payback: 8, resurfaceAt: 25, maint: false, dividend: 0.6, premium: 0.2, condBias: [12, 25], hidden: [0.15, 0.35], seeds: 1 },
+};
+const FIRMS = COMPANIES;
 
 const GOALS = [
   { id: 'first',      text: 'Open your first toll road',                          reward: 2000 },
@@ -401,6 +462,10 @@ const GOALS = [
   { id: 'rep75',      text: 'Reach a reputation of 75',                           reward: 3000 },
   { id: 'income100',  text: 'Earn £100,000 a year',                               reward: 10000 },
   { id: 'tenmillion', text: 'Carry ten million vehicles',                         reward: 5000 },
+  { id: 'branch',     text: 'Build a branch off one of your roads',               reward: 1500 },
+  { id: 'buyroad',    text: 'Buy your first rival road',                          reward: 3000 },
+  { id: 'takeover',   text: 'Take over a rival company',                          reward: 10000 },
+  { id: 'halfroads',  text: 'Own half the toll roads in Britain',                 reward: 20000 },
 ];
 
 const TUTORIAL = [
@@ -408,6 +473,8 @@ const TUTORIAL = [
   ['Build a road', 'Tap <b>Build</b>, tap a town, tap the map to add waypoints, then tap another town. The route is coloured by cost per km, and the plan shows an itemised bill of quantities.'],
   ['Know your ground', 'Hold your finger on the map to survey the ground there. Bog, hills, mountains and town land cost more. Rivers, canals and railways need bridges, and estuaries need long bridges or tunnels. The <b>£</b> button shades the whole map by cost.'],
   ['Set tolls and speeds', 'Tap your road to set tolls and the speed limit. Too fast and accidents happen. Too slow or too pricey and drivers stay on the free roads.'],
+  ['Branches and risk', 'Start or finish a new road on one of your own roads to make a junction. Every plan shows a risk rating and how much it could cost. Bog, mountains, town land and big bridges are where overruns happen. A ground investigation or a fixed-price contract reduces the risk.'],
+  ['Rivals', 'Five rival companies build and run roads in their own colours. Tap <b>Companies</b> to see what they are worth, buy shares, buy single roads or take them over. Watch for price wars and auctions when a rival goes bust.'],
   ['Grow the business', 'Add services, bid for government tenders in <b>Contracts</b>, and build bypasses when towns clog up. Try to build one of the great crossings before history did. Good luck!'],
 ];
 
@@ -420,6 +487,7 @@ const ICON = {
   contracts: '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h3"/>',
   finances: '<path d="M4 20h16"/><path d="M6.5 17v-5M10.5 17V8M14.5 17v-7M18.5 17V5"/>',
   costmap: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',
+  companies: '<path d="M3 21h18M5 21V9l5-3v15M10 21V4l9 4v13"/><path d="M13 10h3M13 13h3M13 16h3M7 12h1M7 15h1"/>',
 };
 const svg = (p) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 
@@ -510,8 +578,24 @@ function newGameState(region = 0) {
     roads: [], freeMods: {}, freeVol: {}, trunks: [], tenders: [], nextTender: CONFIG.tenderFirst,
     events: { winter: 0, boom: 0, recession: 0 }, goals: {}, flags: {}, history: [], capex: 0, historic: {},
     lifetimeVeh: 0, bankrupt: 0, prompt: {}, nextId: 1, tutorialDone: false, over: false,
+    junctions: [], companies: null, auctions: [], offers: [], news: [],
   };
 }
+
+// ---- nodes: towns first, then junctions ----
+function nodeCount() { return S.towns.length + S.junctions.length; }
+function isTownNode(n) { return n < S.towns.length; }
+function nodeXY(n) { const N = S.towns.length; if (n < N) return [S.towns[n].x, S.towns[n].y]; const j = S.junctions[n - N]; return j ? [j.x, j.y] : [0, 0]; }
+function nodeName(n) { const N = S.towns.length; if (n < N) return S.towns[n].name; const j = S.junctions[n - N]; return j ? j.name : 'Junction'; }
+function nearestTown(x, y) { let b = 0, bd = Infinity; S.towns.forEach((t, i) => { const d = Math.hypot(t.x - x, t.y - y); if (d < bd) { bd = d; b = i; } }); return b; }
+function junctionName(x, y, avoid = []) {
+  let b = -1, bd = Infinity;
+  S.towns.forEach((t, i) => { if (avoid.includes(i)) return; const d = Math.hypot(t.x - x, t.y - y); if (d < bd) { bd = d; b = i; } });
+  const base = S.towns[b < 0 ? nearestTown(x, y) : b].name + ' Junction';
+  const n = S.junctions.filter((j) => !j.temp && j.name.startsWith(base)).length;
+  return n ? base + ' ' + (n + 1) : base;
+}
+const isMine = (r) => !r.owner;
 
 // ---- free road network: each town to its nearest neighbours over land, plus old roads and ferries ----
 function cellAt(x, y) { return M.cellAt(GRID, x, y); }
@@ -690,6 +774,16 @@ function analyseLines(lines, std = 0, choices = {}, opt = {}) {
     res.waterTotals = totals;
     for (const r of res.runs) { r.kind = r.opts[ch.water] != null ? ch.water : (r.opts.bridge <= r.opts.tunnel ? 'bridge' : 'tunnel'); r.cost = r.opts[r.kind]; }
   }
+  // other toll roads crossed, and junctions where the route starts or ends on one of your roads
+  res.roadX = []; res.endJ = [];
+  if (opt.roadX && lines.length === 1) {
+    res.roadX = roadCrossingsOn(lines[0], opt.selfId);
+    ch.xj = res.roadX.some((x) => x.joinable) ? (choices.xj || 'junction') : null;
+    for (const x of res.roadX) { x.cls = x.joinable && ch.xj === 'junction' ? 'junction' : 'over'; x.cost = x.cls === 'junction' ? junctionCost(x.x, x.y, std) : crossCost('over', std); }
+  }
+  for (const p of opt.endJ || []) res.endJ.push({ x: p.x, y: p.y, rn: p.rn, cost: junctionCost(p.x, p.y, std), g: junctionGround(p.x, p.y) });
+  res.junctions = res.endJ.length + res.roadX.filter((x) => x.cls === 'junction').length;
+  const rxCost = res.roadX.reduce((s, x) => s + x.cost, 0) + res.endJ.reduce((s, x) => s + x.cost, 0);
   res.choices = ch;
   // costs
   let groundCost = 0, tc = 0, landKm = 0;
@@ -697,8 +791,9 @@ function analyseLines(lines, std = 0, choices = {}, opt = {}) {
   const crossCostSum = res.crossings.reduce((s, c) => s + c.cost, 0), waterCost = res.runs.reduce((s, r) => s + r.cost, 0);
   res.avgT = tc / Math.max(0.01, landKm);
   res.groundCost = Math.round(groundCost);
-  res.crossCost = crossCostSum + waterCost;
-  res.cost = Math.round((groundCost + crossCostSum + waterCost) / 50) * 50;
+  res.waterCost = waterCost;
+  res.crossCost = crossCostSum + waterCost + rxCost;
+  res.cost = Math.round((groundCost + crossCostSum + waterCost + rxCost) / 50) * 50;
   res.actFee = opt.noAct ? 0 : Math.round((CONFIG.actFeeBase + CONFIG.actFeePerKm * res.len) / 10) * 10;
   res.total = res.cost + res.actFee;
   res.flatEquiv = Math.round(res.len * CONFIG.baseCostPerKm * sm * gf / 50) * 50;
@@ -733,11 +828,72 @@ function analyseLines(lines, std = 0, choices = {}, opt = {}) {
   }
   bill.crossings = [...agg.values()];
   for (const r of res.runs) bill.crossings.push({ name: r.name, what: CROSS[r.kind].name, cls: r.kind, qty: r.km, unit: 'km', rate: null, amount: r.cost, extra: r.cost, water: true });
+  for (const x of res.roadX) if (x.cls === 'over') bill.crossings.push({ name: x.rn, what: 'overbridge, no connection', cls: 'over', qty: 1, unit: '', rate: x.cost, amount: x.cost, extra: x.cost });
+  bill.junctions = [];
+  const jl = (rn, x, y, cost) => { const g = junctionGround(x, y); return { name: 'Junction with the ' + rn, what: `£${CONFIG.junctionBase} + ${GKEY[g] ? GKEY[g].name.toLowerCase() : 'ground'} at ${fmtMoney(groundRate(g, std))}/km`, amount: cost, extra: cost }; };
+  for (const x of res.endJ) bill.junctions.push(jl(x.rn, x.x, x.y, x.cost));
+  for (const x of res.roadX) if (x.cls === 'junction') bill.junctions.push(jl(x.rn, x.x, x.y, x.cost));
   if (res.actFee) bill.fees.push({ name: 'Private Act of Parliament', what: `£${CONFIG.actFeeBase} + £${CONFIG.actFeePerKm} per km`, amount: res.actFee });
   res.bill = bill;
   return res;
 }
 function analyseRoute(pts, std = 0, choices = {}, opt = {}) { return analyseLines([pts], std, choices, opt); }
+
+// ---- junctions ----
+function junctionGround(x, y) { const g = groundAt(x, y); return CONFIG.ground[g.k] != null ? g.k : 'flat'; }
+function junctionCost(x, y, std = 0) { return Math.round((CONFIG.junctionBase + groundRate(junctionGround(x, y), std)) / 50) * 50; }
+// Can the player join a new road onto this one?
+function canJoin(r) {
+  if (!r || r.kind !== 'road' || !(r.status === 'open' || r.status === 'works')) return false;
+  if (r.contract && r.contract.type === 'dandb') return false;
+  return isMine(r) || controls(r.owner);
+}
+function joinWhyNot(r) {
+  if (!r) return '';
+  if (r.kind !== 'road') return 'You cannot join a bypass.';
+  if (r.owner && !controls(r.owner)) { const co = coById(r.owner); return `That road belongs to ${co ? co.name : 'another company'}. Buy it, or take control of the company, to join it.`; }
+  if (r.status === 'act' || r.status === 'build') return 'You can only join roads that are open.';
+  if (r.contract && r.contract.type === 'dandb') return 'This road is being built for the government.';
+  return '';
+}
+// Where a planned route crosses other toll roads. Your own open roads can take a junction.
+function roadCrossingsOn(pts, selfId) {
+  const out = [], cum = cumLen(pts), L = cum[cum.length - 1], bb = bboxOf(pts);
+  for (const r of S.roads) {
+    if (r.id === selfId) continue;
+    const arcs = r.kind === 'bypass' ? (r._an ? r._an.arcs : []) : [r.pts];
+    const rb = r._bb || (r._bb = bboxOf(r.kind === 'bypass' ? arcs.flat() : r.pts));
+    if (!inBox(rb, bb)) continue;
+    const join = canJoin(r) && S.junctions.filter((j) => !j.temp).length < CONFIG.maxJunctions;
+    for (const arc of arcs) for (let j = 1; j < arc.length; j++) for (let i = 1; i < pts.length; i++) {
+      const p = segX(pts[i - 1], pts[i], arc[j - 1], arc[j]); if (!p) continue;
+      const s = cum[i - 1] + dist(pts[i - 1], p);
+      if (s < 0.4 || s > L - 0.4) continue;
+      if (out.some((o) => o.road === r.id && Math.abs(o.s - s) < 0.5)) continue;
+      const wet = !isLandCell(cellAt(p[0], p[1]));
+      out.push({ road: r.id, rn: roadName(r), x: p[0], y: p[1], s, ang: Math.atan2(pts[i][1] - pts[i - 1][1], pts[i][0] - pts[i - 1][0]), joinable: join && !wet });
+    }
+  }
+  return out.sort((a, b) => a.s - b.s);
+}
+// nearest point on a polyline, with its chainage
+function nearestOnLine(pts, x, y) {
+  let best = null, bd = Infinity, acc = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy, L = Math.sqrt(L2);
+    const t = L2 ? clamp(((x - a[0]) * dx + (y - a[1]) * dy) / L2, 0, 1) : 0, px = a[0] + dx * t, py = a[1] + dy * t, d = Math.hypot(x - px, y - py);
+    if (d < bd) { bd = d; best = { x: px, y: py, s: acc + L * t, d }; }
+    acc += L;
+  }
+  return best;
+}
+// a stretch of a polyline between two chainages
+function slicePts(pts, cum, s0, s1) {
+  const out = [pointAt(pts, cum, s0).slice(0, 2)];
+  for (let i = 1; i < pts.length - 1; i++) if (cum[i] > s0 + 1e-6 && cum[i] < s1 - 1e-6) out.push(pts[i].slice());
+  out.push(pointAt(pts, cum, s1).slice(0, 2));
+  return out;
+}
 
 // Ring road around a town, broken where it meets water.
 function analyseBypass(ti, std = 0, Rfixed = 0) {
@@ -773,6 +929,7 @@ function makeRoad(o) {
     tollCar: 4, tollLorry: 8, cond: 100, maint: true, lighting: false, barriers: false, causeway: false, services: {},
     status: 'act', sm: 0, smTotal: 1, buildMonths: 1, choices: {}, contract: null, bill: null,
     cars: 0, lorries: 0, vol: 0, inc: 0, svc: 0, run: 0, closed: 0, closedWhy: '', openFrac: 1, accidents: 0, veh: 0, cost: 0, built: S.m,
+    owner: null, risk: null, pm: 0, cb: 0,
   }, o);
 }
 function prepRoad(r) {
@@ -784,10 +941,26 @@ function prepRoad(r) {
     r._an = an; r.len = r.len || an.len; r._pts = an.longest.length > 1 ? an.longest : [[S.towns[r.a].x, S.towns[r.a].y], [S.towns[r.a].x + 0.1, S.towns[r.a].y]]; r._cum = cumLen(r._pts);
   }
   r._dots = r._dots || []; r._bb = null;
+  prepLinks(r);
 }
+// Split a road into links between the nodes along it: its two ends plus any junctions on it.
+function prepLinks(r) {
+  r._links = [];
+  if (r.kind !== 'road' || !r._cum) return;
+  const N = S.towns.length, L = r._cum[r._cum.length - 1];
+  const nodes = [{ n: r.a, s: 0 }, { n: r.b, s: L }];
+  S.junctions.forEach((j, i) => {
+    if (!j.on || !j.on.includes(r.id)) return;
+    const q = nearestOnLine(r._pts, j.x, j.y); nodes.push({ n: N + i, s: clamp(q.s, 0.01, L - 0.01) });
+  });
+  nodes.sort((p, q) => p.s - q.s);
+  for (let k = 1; k < nodes.length; k++) r._links.push({ r, k: k - 1, a: nodes[k - 1].n, b: nodes[k].n, s0: nodes[k - 1].s, s1: nodes[k].s, frac: (nodes[k].s - nodes[k - 1].s) / Math.max(1e-6, L) });
+  r._jn = nodes.filter((x) => x.n >= N).length;
+}
+function refreshLinks() { for (const r of S.roads) prepLinks(r); }
 function roadName(r) {
   if (r.kind === 'bypass') return S.towns[r.a].name + ' Bypass';
-  return S.towns[r.a].name + '–' + S.towns[r.b].name + ' Road';
+  return nodeName(r.a) + '–' + nodeName(r.b) + ' Road';
 }
 function isOpen(r) { return (r.status === 'open' || r.status === 'works') && r.cond >= 15 && r.openFrac > 0; }
 function designSpeed(r) { return Math.min(STANDARDS[r.std].design, r._an ? r._an.designCap : 99); }
@@ -826,6 +999,7 @@ function riskOf(r) {
   if (r.lanes > 1) k *= 0.9;
   k *= 1 + 0.6 * Math.max(0, (r.vol || 0) / roadCap(r) - 0.8);   // crowded roads are more dangerous
   if (r._an) k *= r._an.riskMult;                                  // level crossings and opening bridges
+  if (r._jn) k *= 1 + CONFIG.junctionRisk * r._jn;                 // junctions
   return k;
 }
 function riskLabel(k) { return k < 1.1 ? ['Low', 'goodt'] : k < 2 ? ['Moderate', 'warnt'] : k < 4 ? ['High', 'warnt'] : ['Extreme', 'badt']; }
@@ -837,66 +1011,110 @@ function demand(o, d) {
   return CONFIG.demandK * Math.pow(A.pop, e) * Math.pow(B.pop, e) / (q * q * (1 + dd / CONFIG.demandLongDecay));
 }
 
-// Assign every town-to-town trip. Each origin runs a two-state Dijkstra
-// (state 0 = free roads only, state 1 = has used at least one toll asset),
-// then a logit split between the best free route and the best toll route.
+// Time, toll and owner reputation on one link of a toll road.
+function linkTime(L, c) {
+  const r = L.r, lim = effLimit(r), mph = c ? Math.min(lim, CONFIG.lorryMaxMph) : lim;
+  const lv = r.lv && r.lv.length === r._links.length ? r.lv[L.k] : (r.vol || 0);
+  return r.len * L.frac / (mph * 1.609) * 60 * bpr(lv / roadCap(r)) + (r._an ? r._an.delay : 0) * L.frac;
+}
+// One toll per road. Part journeys pay pro rata, with a minimum of 1d per journey on the road.
+function linkToll(L, c) { return tollOf(L.r, c) * L.frac; }
+function partToll(t, frac) { return t <= 0 ? 0 : Math.max(Math.round(t * frac * 2) / 2, Math.min(t, 1)); }
+function ownerRep(r) { if (!r.owner) return S.rep; const co = coById(r.owner); return co && !co.gone ? co.rep : 40; }
+function repPenalty(rep) { return rep < 50 ? (50 - rep) * 0.25 : -(rep - 50) * 0.05; }
+
+// Small binary heap for Dijkstra.
+class Heap {
+  constructor() { this.k = []; this.v = []; }
+  get size() { return this.k.length; }
+  push(key, val) {
+    const k = this.k, v = this.v; let i = k.length; k.push(key); v.push(val);
+    while (i > 0) { const p = (i - 1) >> 1; if (k[p] <= key) break; k[i] = k[p]; v[i] = v[p]; i = p; }
+    k[i] = key; v[i] = val;
+  }
+  pop() {
+    const k = this.k, v = this.v, top = v[0], tk = k[0], lk = k.pop(), lv = v.pop(), n = k.length;
+    if (n) {
+      let i = 0;
+      for (;;) { let c = 2 * i + 1; if (c >= n) break; if (c + 1 < n && k[c + 1] < k[c]) c++; if (k[c] >= lk) break; k[i] = k[c]; v[i] = v[c]; i = c; }
+      k[i] = lk; v[i] = lv;
+    }
+    this.lastKey = tk; return top;
+  }
+}
+
+// Assign every town-to-town trip. The network has towns and junctions as nodes.
+// Each origin runs a two-state Dijkstra (state 0 = free roads only, state 1 = has used
+// at least one toll road), then a logit split between the best free route and the best toll route.
 function assign(extra) {
-  const N = S.towns.length, towns = S.towns;
-  const roads = S.roads.filter((r) => r.kind === 'road' && isOpen(r));
+  const NT = S.towns.length, NN = NT + S.junctions.length, towns = S.towns;
+  const roads = S.roads.filter((r) => r.kind === 'road' && isOpen(r) && r !== extra);
   if (extra && extra.kind === 'road') roads.push(extra);
-  const byp = new Array(N).fill(null);
+  const byp = new Array(NT).fill(null);
   for (const r of S.roads) if (r.kind === 'bypass' && isOpen(r)) byp[r.a] = r;
   if (extra && extra.kind === 'bypass') byp[extra.a] = extra;
-  const adj = towns.map(() => []);
+  const adj = Array.from({ length: NN }, () => []);
   for (const e of FE) { adj[e.a].push([e.b, e, false]); adj[e.b].push([e.a, e, false]); }
-  for (const r of roads) { adj[r.a].push([r.b, r, true]); adj[r.b].push([r.a, r, true]); }
-  const out = { road: {}, thru: new Array(N).fill(0), free: {}, freeTime: towns.map(() => new Array(N).fill(Infinity)) };
+  for (const r of roads) { if (!r._links) prepLinks(r); for (const L of r._links) { adj[L.a].push([L.b, L, true]); adj[L.b].push([L.a, L, true]); } }
+  const out = { road: {}, lv: {}, thru: new Array(NT).fill(0), free: {}, freeTime: towns.map(() => new Array(NT).fill(Infinity)) };
   const g = Math.pow(1 + CONFIG.demandGrowthPerYear, S.m / 12) * (S.events.recession > 0 ? 0.85 : 1);
   const ls = Math.min(0.5, CONFIG.lorryShare * (S.events.boom > 0 ? 1.6 : 1));
-  const repPen = S.rep < 50 ? (50 - S.rep) * 0.25 : -(S.rep - 50) * 0.05;
   const cd = towns.map((t, i) => centreDelay(i));
-  const addR = (id, c, v) => { const o = out.road[id] || (out.road[id] = { cars: 0, lorries: 0 }); if (c) o.lorries += v; else o.cars += v; };
+  const addL = (L, c, v) => { const a = out.lv[L.r.id] || (out.lv[L.r.id] = new Array(L.r._links.length).fill(0)); a[L.k] += v * (c ? 2 : 1); };
+  // a journey along part or all of one road pays once, pro rata with a 1d minimum
+  const pay = (r, c, v, frac) => {
+    const t = tollOf(r, c), pf = t > 0 ? Math.max(t * frac, Math.min(t, 1)) / t : frac;
+    const o = out.road[r.id] || (out.road[r.id] = { cars: 0, lorries: 0 }); if (c) o.lorries += v * pf; else o.cars += v * pf;
+  };
+  const addB = (b, c, v) => { const o = out.road[b.id] || (out.road[b.id] = { cars: 0, lorries: 0 }); if (c) o.lorries += v; else o.cars += v; };
   const dem0 = towns.map((t, o) => towns.map((u, d) => (o === d ? 0 : demand(o, d))));
+  const turn = CONFIG.junctionTurnMin;
   for (let c = 0; c < 2; c++) {
     const vot = c ? CONFIG.votLorry : CONFIG.votCar, pcu = c ? 2 : 1;
     const ec = new Map();
     for (const e of FE) ec.set(e, feTime(e, c));
-    for (const r of roads) ec.set(r, roadTime(r, c) + tollOf(r, c) / vot);
-    const bc = byp.map((b) => (b ? bypassTime(b, c) + tollOf(b, c) / vot : Infinity));
-    for (let o = 0; o < N; o++) {
-      const D0 = new Array(N).fill(Infinity), D1 = new Array(N).fill(Infinity), dist2 = [D0, D1];
-      const pred = [new Array(N).fill(null), new Array(N).fill(null)];
-      const done = [new Array(N).fill(false), new Array(N).fill(false)];
-      D0[o] = 0;
-      for (;;) {
-        let bs = -1, bn = -1, bd = Infinity;
-        for (let s = 0; s < 2; s++) { const dd = dist2[s], dn = done[s]; for (let n = 0; n < N; n++) if (!dn[n] && dd[n] < bd) { bd = dd[n]; bs = s; bn = n; } }
-        if (bs < 0) break;
-        done[bs][bn] = true;
-        const tc = bn === o ? 0 : cd[bn], useB = bn !== o && byp[bn];
+    for (const r of roads) { const rp = repPenalty(ownerRep(r)); for (const L of r._links) ec.set(L, linkTime(L, c) + linkToll(L, c) / vot + rp * L.frac); }
+    const bc = byp.map((b) => (b ? bypassTime(b, c) + tollOf(b, c) / vot + repPenalty(ownerRep(b)) : Infinity));
+    for (let o = 0; o < NT; o++) {
+      const D = [new Float64Array(NN).fill(Infinity), new Float64Array(NN).fill(Infinity)];
+      const pred = [new Array(NN).fill(null), new Array(NN).fill(null)];
+      const done = [new Uint8Array(NN), new Uint8Array(NN)];
+      const hp = new Heap();
+      D[0][o] = 0; hp.push(0, o);
+      while (hp.size) {
+        const code = hp.pop(), bd = hp.lastKey, bs = code >= NN ? 1 : 0, bn = code - bs * NN;
+        if (done[bs][bn] || bd > D[bs][bn]) continue;
+        done[bs][bn] = 1;
+        const isT = bn < NT, tc = isT && bn !== o ? cd[bn] : 0, useB = isT && bn !== o && byp[bn];
+        const pin = pred[bs][bn], inR = pin && pin.isP ? pin.e.r : null;
         for (const [to, e, isP] of adj[bn]) {
-          const w = ec.get(e);
-          const ns = (isP || bs === 1) ? 1 : 0;
+          let w = ec.get(e);
+          if (!isT && inR && isP && e.r !== inR) w += turn;      // turning at a junction
+          const ns = isP || bs === 1 ? 1 : 0;
           let nd = bd + tc + w;
-          if (nd < dist2[ns][to]) { dist2[ns][to] = nd; pred[ns][to] = { s: bs, n: bn, e, isP, b: false }; }
-          if (useB) { nd = bd + bc[bn] + w; if (nd < D1[to]) { D1[to] = nd; pred[1][to] = { s: bs, n: bn, e, isP, b: true }; } }
+          if (nd < D[ns][to]) { D[ns][to] = nd; pred[ns][to] = { s: bs, n: bn, e, isP, b: false }; hp.push(nd, ns * NN + to); }
+          if (useB) { nd = bd + bc[bn] + w; if (nd < D[1][to]) { D[1][to] = nd; pred[1][to] = { s: bs, n: bn, e, isP, b: true }; hp.push(nd, NN + to); } }
         }
       }
       const trace = (s, n, v) => {
-        let k = 0;
-        while (!(n === o && s === 0) && k++ < 90) {
+        let k = 0, cr = null, cf = 0;
+        const flush = () => { if (cr) pay(cr, c, v, Math.min(1, cf)); cr = null; cf = 0; };
+        while (!(n === o && s === 0) && k++ < 200) {
           const p = pred[s][n]; if (!p) break;
-          if (p.isP) addR(p.e.id, c, v); else out.free[p.e.id] = (out.free[p.e.id] || 0) + v * pcu;
-          if (p.n !== o) { if (p.b) addR(byp[p.n].id, c, v); else out.thru[p.n] += v * pcu; }
+          if (p.isP) { addL(p.e, c, v); if (p.e.r !== cr) { flush(); cr = p.e.r; } cf += p.e.frac; }
+          else { flush(); out.free[p.e.id] = (out.free[p.e.id] || 0) + v * pcu; }
+          if (p.n !== o && p.n < NT) { flush(); if (p.b) addB(byp[p.n], c, v); else out.thru[p.n] += v * pcu; }
           s = p.s; n = p.n;
         }
+        flush();
       };
-      for (let d = 0; d < N; d++) {
+      const D0 = D[0], D1 = D[1];
+      for (let d = 0; d < NT; d++) {
         if (d === o) continue;
         if (c === 0) out.freeTime[o][d] = D0[d];
-        const g0 = D0[d], g1 = D1[d] + repPen, th = CONFIG.logitTheta;
+        const g0 = D0[d], g1 = D1[d], th = CONFIG.logitTheta;
         let p1 = 0, best = g0;
-        if (D1[d] < Infinity) {
+        if (g1 < Infinity) {
           if (g0 < Infinity) { const mn = Math.min(g0, g1); p1 = 1 / (1 + Math.exp(th * (g1 - g0))); best = mn - Math.log(Math.exp(-th * (g0 - mn)) + Math.exp(-th * (g1 - mn))) / th; }
           else { p1 = 1; best = g1; }
         }
@@ -915,7 +1133,12 @@ function applyAssign(A, w = 0.5) {
   for (const r of S.roads) {
     const v = A.road[r.id], cars = v ? v.cars : 0, lor = v ? v.lorries : 0;
     r.cars = r.cars * (1 - w) + cars * w; r.lorries = r.lorries * (1 - w) + lor * w;
-    r.vol = r.vol * (1 - w) + (cars + 2 * lor) * w;
+    if (r.kind === 'road' && r._links && r._links.length) {
+      const nl = r._links.length, lv = A.lv[r.id];
+      if (!r.lv || r.lv.length !== nl) r.lv = new Array(nl).fill(nl === 1 ? r.vol || 0 : 0);
+      for (let k = 0; k < nl; k++) r.lv[k] = r.lv[k] * (1 - w) + (lv ? lv[k] : 0) * w;
+      r.vol = Math.max(...r.lv);
+    } else r.vol = r.vol * (1 - w) + (cars + 2 * lor) * w;
   }
   S.towns.forEach((t, i) => { t.thru = (t.thru || 0) * (1 - w) + A.thru[i] * w; });
   for (const e of FE) S.freeVol[e.id] = (S.freeVol[e.id] || 0) * (1 - w) + (A.free[e.id] || 0) * w;
@@ -923,9 +1146,16 @@ function applyAssign(A, w = 0.5) {
 }
 function settleTraffic() { for (let k = 0; k < 5; k++) applyAssign(assign(), k === 0 ? 1 : 0.5); }
 
-function freeTimeBetween(a, b) { const B = UI.base || assign(); return B.freeTime[a][b]; }
+function freeTimeBetween(a, b) { const B = UI.base || assign(); return B.freeTime[a] ? B.freeTime[a][b] : NaN; }
+// Free-road time between any two nodes. Junctions have no free roads, so use a winding estimate.
+function freeTimeNodes(a, b) {
+  const N = S.towns.length;
+  if (a < N && b < N) return freeTimeBetween(a, b);
+  const p = nodeXY(a), q = nodeXY(b);
+  return dist(p, q) * CONFIG.freeWinding * 1.1 / (CONFIG.freeCarMph * 1.609) * 60 + 6;
+}
 function suggestTolls(hyp) {
-  const ft = freeTimeBetween(hyp.a, hyp.b), rt = roadTime(hyp, 0);
+  const ft = freeTimeNodes(hyp.a, hyp.b), rt = roadTime(hyp, 0);
   const saving = Math.max(0, ft - rt);
   const car = clamp(Math.round(saving * CONFIG.votCar * 0.5), 1, 48);
   return { car, lorry: clamp(Math.round(car * 1.8), 1, 96), saving, ft, rt };
@@ -971,43 +1201,51 @@ function monthTick() {
 
   // 1. construction, works and closures
   for (const r of [...S.roads]) {
+    const mine = isMine(r);
     r.openFrac = 1 - Math.min(1, r.closed || 0);
-    if (r.closed > 0) { r.closed = Math.max(0, r.closed - 1); if (r.closed === 0) toast(`The ${roadName(r)} has reopened.`, 'info'); }
+    if (r.closed > 0) { r.closed = Math.max(0, r.closed - 1); if (r.closed === 0 && mine) toast(`The ${roadName(r)} has reopened.`, 'info'); }
     if (r.status === 'act') {
-      if (--r.sm <= 0) { r.status = 'build'; r.sm = r.smTotal = r.buildMonths; toast(`Parliament has passed the ${roadName(r)} Act. Construction begins.`, 'good', () => selectRoad(r.id)); }
+      riskTick(r, 'act');
+      if (--r.sm <= 0) { r.status = 'build'; r.sm = r.smTotal = r.buildMonths; if (mine) toast(`Parliament has passed the ${roadName(r)} Act. Construction begins.`, 'good', () => selectRoad(r.id)); }
     } else if (r.status === 'build') {
+      latePenalty(r);
+      if (!buildCanProceed(r)) continue;
+      riskTick(r, 'build');
       if (--r.sm <= 0) completeRoad(r);
     } else if (r.status === 'works') {
-      if (--r.sm <= 0) { r.status = 'open'; toast(`Works finished on the ${roadName(r)}.`, 'good'); }
+      if (--r.sm <= 0) { r.status = 'open'; if (mine) toast(`Works finished on the ${roadName(r)}.`, 'good'); }
     }
   }
 
   // 2. events and weather
   const ev = S.events, mon = S.m % 12;   // 0 = January
   ['winter', 'boom', 'recession'].forEach((k) => { if (ev[k] > 0) { ev[k]--; if (!ev[k]) toast(k === 'winter' ? 'The harsh winter is over.' : k === 'boom' ? 'The trade boom has eased off.' : 'Trade has recovered.', 'info'); } });
-  if (mon === 11 && rand() < CONFIG.winterChance) { ev.winter = 3; toast('A harsh winter has set in. Expect more accidents, faster wear and snow on high ground for three months.', 'bad'); }
+  if (mon === 11 && rand() < CONFIG.winterChance) { ev.winter = 3; toast('A harsh winter has set in. Expect more accidents, faster wear, snow on high ground and building work stopped in the hills for three months.', 'bad'); }
   if (!ev.boom && rand() < 0.015) { ev.boom = 12; toast('Trade boom! The mills and docks are busy and lorry traffic is up for a year.', 'good'); }
   if (!ev.recession && S.m > 24 && rand() < 0.012) { ev.recession = 12; toast('Trade has slumped. Traffic will be down for a year.', 'bad'); }
   const live = S.roads.filter((r) => r.status === 'open' || r.status === 'works');
   if ([10, 11, 0, 1].includes(mon) && rand() < CONFIG.galeChance) {
     const hit = live.filter((r) => r.kind === 'road' && r._an.galeProne);
     hit.forEach((r) => closeRoad(r, 1, 'gale'));
-    if (hit.length) toast(`Gales! ${hit.length > 1 ? hit.length + ' long bridges are' : 'The ' + roadName(hit[0]) + ' bridge is'} closed for a month. Tunnels stay open.`, 'bad');
+    const mh = hit.filter(isMine);
+    if (mh.length) toast(`Gales! ${mh.length > 1 ? mh.length + ' of your long bridges are' : 'The ' + roadName(mh[0]) + ' bridge is'} closed for a month. Tunnels stay open.`, 'bad');
   }
   if ([9, 10, 11, 0, 1, 2].includes(mon) && rand() < CONFIG.floodChance) {
     const hit = live.filter((r) => r._an && r._an.floodKm > 0.5 && !r.causeway);
     hit.forEach((r) => closeRoad(r, 1, 'flood'));
-    if (hit.length) toast(`Floods! ${hit.map(roadName).slice(0, 2).join(' and ')}${hit.length > 2 ? ' and others' : ''} closed for a month. A raised causeway prevents this.`, 'bad');
+    const mh = hit.filter(isMine);
+    if (mh.length) toast(`Floods! ${mh.map(roadName).slice(0, 2).join(' and ')}${mh.length > 2 ? ' and others' : ''} closed for a month. A raised causeway prevents this.`, 'bad');
   }
   if (ev.winter > 0) {
     const hit = live.filter((r) => r._an && r._an.snowProne && rand() < CONFIG.snowCloseChance);
     hit.forEach((r) => closeRoad(r, 1, 'snow'));
-    if (hit.length) toast(`Snow has closed ${hit.length > 1 ? hit.length + ' of your roads' : 'the ' + roadName(hit[0])} over high ground.`, 'bad');
+    const mh = hit.filter(isMine);
+    if (mh.length) toast(`Snow has closed ${mh.length > 1 ? mh.length + ' of your roads' : 'the ' + roadName(mh[0])} over high ground.`, 'bad');
   }
-  const myRoads = S.roads.filter((r) => r.kind === 'road' && isOpen(r));
+  const myRoads = S.roads.filter((r) => r.kind === 'road' && isMine(r) && isOpen(r));
   if (myRoads.length && rand() < 0.015) govUpgrade(pick(myRoads));
 
-  // 3. towns grow, faster when connected to your roads
+  // 3. towns grow, faster when connected to toll roads
   for (let i = 0; i < S.towns.length; i++) {
     const n = Math.min(3, S.roads.filter((r) => isOpen(r) && (r.a === i || r.b === i)).length);
     S.towns[i].pop *= 1 + CONFIG.popGrowthMonthly + n * CONFIG.popGrowthPerRoad;
@@ -1016,15 +1254,19 @@ function monthTick() {
   // 4. traffic
   applyAssign(assign(), CONFIG.trafficSmoothing);
 
-  // 5. money
+  // 5. money: each road pays its owner
   let inc = 0, run = 0;
+  for (const co of S.companies) { co._inc = 0; co._run = 0; }
   for (const r of S.roads) {
     const m = roadMonthly(r);
     r.inc = m.inc; r.svc = m.svc; r.run = m.run;
     r.yearInc = (r.yearInc || 0) + m.inc + m.svc;
-    inc += m.inc + m.svc; run += m.run;
+    const live2 = r.status === 'open' || r.status === 'works';
+    r.pm = live2 ? (r.pm == null ? m.inc + m.svc - m.run : r.pm * 0.85 + (m.inc + m.svc - m.run) * 0.15) : 0;
+    if (isMine(r)) { inc += m.inc + m.svc; run += m.run; }
+    else { const co = coById(r.owner); if (co && !co.gone) { co._inc += m.inc + m.svc; co._run += m.run; } }
     const veh = (r.cars + r.lorries) * 30 * (r.openFrac == null ? 1 : r.openFrac);
-    if (isOpen(r)) { r.veh += veh; S.lifetimeVeh += veh; }
+    if (isOpen(r)) { r.veh += veh; if (isMine(r)) S.lifetimeVeh += veh; }
   }
   const interest = S.loan * CONFIG.loanRate / 12;
   S.cash += inc - run - interest;
@@ -1033,23 +1275,25 @@ function monthTick() {
   S.capex = 0;
 
   // 6. wear, safety and reputation
-  let repDelta = Math.min(0.6, CONFIG.repRecovery + 0.03 * S.roads.filter(isOpen).length);
+  let repDelta = Math.min(0.6, CONFIG.repRecovery + 0.03 * S.roads.filter((r) => isMine(r) && isOpen(r)).length);
   for (const r of S.roads) {
     if (r.status !== 'open' && r.status !== 'works') continue;
-    const before = r.cond;
+    const mine = isMine(r), before = r.cond;
     let dec = CONFIG.decayBase + (r.cars + 8 * r.lorries) / (4000 * r.lanes) * CONFIG.decayWear;
     dec *= 1 + CONFIG.bogWearExtra * (r._an ? r._an.bogFrac : 0);   // bog roads settle
     if (ev.winter > 0) dec *= 2;
     if (r.maint) dec *= CONFIG.maintDecayFactor;
     r.cond = Math.max(0, r.cond - dec);
-    if (before >= 50 && r.cond < 50) toast(`The ${roadName(r)} is wearing out (${Math.round(r.cond)}%). Consider resurfacing.`, 'info', () => selectRoad(r.id));
-    if (before >= 35 && r.cond < 35) toast(`Poor surface on the ${roadName(r)}. Speeds restricted to 20 mph.`, 'bad', () => selectRoad(r.id));
-    if (before >= 15 && r.cond < 15) toast(`The ${roadName(r)} is unsafe and has been closed until it is resurfaced.`, 'bad', () => selectRoad(r.id));
-    if (r.cond < 35) repDelta -= 0.4;
-    if (r.services.cafe) repDelta += 0.04;
+    if (mine) {
+      if (before >= 50 && r.cond < 50) toast(`The ${roadName(r)} is wearing out (${Math.round(r.cond)}%). Consider resurfacing.`, 'info', () => selectRoad(r.id));
+      if (before >= 35 && r.cond < 35) toast(`Poor surface on the ${roadName(r)}. Speeds restricted to 20 mph.`, 'bad', () => selectRoad(r.id));
+      if (before >= 15 && r.cond < 15) toast(`The ${roadName(r)} is unsafe and has been closed until it is resurfaced.`, 'bad', () => selectRoad(r.id));
+      if (r.cond < 35) repDelta -= 0.4;
+      if (r.services.cafe) repDelta += 0.04;
+    }
     if (isOpen(r)) {
       const lam = CONFIG.accidentBase * ((r.cars + r.lorries) / 1000) * r.len * riskOf(r);
-      if (rand() < 1 - Math.exp(-lam)) { accident(r); accidentsThisMonth++; }
+      if (rand() < 1 - Math.exp(-lam)) { if (mine) { accident(r); accidentsThisMonth++; } else rivalAccident(r); }
     }
   }
   if (accidentsThisMonth) repDelta = Math.min(repDelta, 0);
@@ -1069,7 +1313,10 @@ function monthTick() {
     }
   }
 
-  // 9. bankruptcy
+  // 9. rival companies
+  companiesTick();
+
+  // 10. bankruptcy
   if (S.cash < 0) {
     S.bankrupt++;
     const left = CONFIG.bankruptMonths - S.bankrupt;
@@ -1084,14 +1331,18 @@ function monthTick() {
 
 function roadMid(r) { const p = pointAt(r._pts, r._cum, r._cum[r._cum.length - 1] / 2); return [p[0], p[1]]; }
 function completeRoad(r) {
+  riskClose(r);
   if (r.contract && r.contract.type === 'dandb') return handOver(r, true);
   r.status = 'open'; r.cond = 100;
-  toast(`The ${roadName(r)} is open for business!`, 'good', () => selectRoad(r.id));
-  checkHistoric(r);
-  checkGoals();
+  if (isMine(r)) {
+    const o = r.risk && r.risk.overrun ? ` Overruns cost you ${fmtMoney(r.risk.overrun)}${r.risk.delay ? ' and ' + r.risk.delay + ' month' + (r.risk.delay > 1 ? 's' : '') : ''}.` : r.risk ? ' On budget.' : '';
+    toast(`The ${roadName(r)} is open for business!${o}`, 'good', () => selectRoad(r.id));
+    checkHistoric(r);
+    checkGoals();
+  } else rivalRoadOpened(r);
 }
 function checkHistoric(r) {
-  if (r.kind !== 'road' || !r._an) return;
+  if (r.kind !== 'road' || !r._an || !isMine(r)) return;
   const pts = [...r._an.runs.map((x) => [(x.p0[0] + x.p1[0]) / 2, (x.p0[1] + x.p1[1]) / 2]), ...r._an.crossings.filter((c) => c.type !== 'rail').map((c) => [c.x, c.y])];
   for (const h of M.historic) {
     if (S.historic[h.name]) continue;
@@ -1102,10 +1353,18 @@ function checkHistoric(r) {
     else toast(`Your ${h.name} has opened.`, 'good');
   }
 }
-function handOver(r, dandb) {
+// A road passes to the government and becomes a free trunk road, split at any junctions on it.
+function toTrunk(r) {
   S.roads = S.roads.filter((x) => x !== r);
-  S.trunks.push({ a: r.a, b: r.b, pts: r.pts, len: r.len });
-  rebuildFreeEdges();
+  if (r.kind === 'road' && r._links && r._links.length > 1) for (const L of r._links) S.trunks.push({ a: L.a, b: L.b, pts: slicePts(r._pts, r._cum, L.s0, L.s1), len: r.len * L.frac });
+  else if (r.kind === 'road') S.trunks.push({ a: r.a, b: r.b, pts: r.pts, len: r.len });
+  for (const j of S.junctions) if (j.on) j.on = j.on.filter((id) => id !== r.id);
+  rebuildFreeEdges(); refreshLinks();
+  if (UI.panel && UI.panel.id === r.id) closePanel();
+}
+function handOver(r, dandb) {
+  if (!isMine(r)) return rivalHandOver(r, dandb);
+  toTrunk(r);
   const [mx, my] = roadMid(r);
   if (dandb) {
     payout(r.contract.fee, mx, my); S.rep = clamp(S.rep + 3, 0, 100);
@@ -1116,7 +1375,6 @@ function handOver(r, dandb) {
     else { S.rep = clamp(S.rep + 3, 0, 100); msg += ' It was in good order, which helps your reputation.'; }
     toast(msg, r.cond < 70 ? 'bad' : 'good');
   }
-  if (UI.panel && UI.panel.id === r.id) closePanel();
 }
 function accident(r) {
   const severe = riskOf(r) > 3;
@@ -1142,7 +1400,11 @@ function govUpgrade(r) {
 
 /* ============================== CONTRACTS =========================== */
 function contractsTick() {
-  for (const t of [...S.tenders]) if (S.m >= t.expires) { S.tenders = S.tenders.filter((x) => x !== t); const f = pick(FIRMS).name; toast(`The ${S.towns[t.a].name}–${S.towns[t.b].name} tender closed and went to ${f}${f.endsWith('.') ? '' : '.'}`, 'info'); }
+  for (const t of [...S.tenders]) if (S.m >= t.expires) {
+    S.tenders = S.tenders.filter((x) => x !== t);
+    const bids = rivalBids(t), win = bids[0];
+    if (win) { awardTender(t, coById(win.co), win.bid); const f = win.name; toast(`The ${S.towns[t.a].name}–${S.towns[t.b].name} tender closed and went to ${f}${f.endsWith('.') ? '' : '.'}`, 'info'); }
+  }
   for (const r of [...S.roads]) if (r.contract && r.contract.type !== 'dandb' && r.status === 'open' && S.m >= r.contract.end) handOver(r, false);
   if (S.m >= S.nextTender) {
     if (S.tenders.length < CONFIG.maxTenders) spawnTender();
@@ -1154,13 +1416,13 @@ function spawnTender() {
   const same = (r, a, b) => (r.a === a && r.b === b) || (r.a === b && r.b === a);
   const linked = (a, b) => S.roads.some((r) => r.kind === 'road' && same(r, a, b)) || S.trunks.some((r) => same(r, a, b)) || S.tenders.some((r) => same(r, a, b));
   const reg = M.regions[S.region || 0], local = S.m < CONFIG.tenderLocalYears * 12;
-  const mine = S.roads.filter((r) => r.kind === 'road');
+  const mine = S.roads.filter((r) => r.kind === 'road' && isMine(r));
   const cands = [];
   for (const e of FREE_BASE) {
     if (e.kind !== 'free' || e.len < 8 || e.len > 90 || linked(e.a, e.b)) continue;
     const A = S.towns[e.a], B = S.towns[e.b], mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2;
     let d = Math.hypot(mx - reg.x, my - reg.y);
-    if (!local && mine.length) d = Math.min(...mine.map((r) => Math.min(Math.hypot(mx - S.towns[r.a].x, my - S.towns[r.a].y), Math.hypot(mx - S.towns[r.b].x, my - S.towns[r.b].y))));
+    if (!local && mine.length) d = Math.min(...mine.map((r) => { const p = nodeXY(r.a), q = nodeXY(r.b); return Math.min(Math.hypot(mx - p[0], my - p[1]), Math.hypot(mx - q[0], my - q[1])); }));
     cands.push([e, Math.exp(-d / (local ? 90 : 150))]);
   }
   for (let tries = 0; tries < 8 && cands.length; tries++) {
@@ -1173,12 +1435,14 @@ function spawnTender() {
     const std = rand() < 0.6 ? 0 : 1, an = analyseRoute(pts, std, {}, { noAct: true });
     if (!an.valid) continue;
     const roll = rand(), type = roll < 0.4 ? 'concession' : roll < 0.75 ? 'dandb' : 'shadow';
-    const hyp = makeRoad({ id: 'tender', a, b, pts, std, limit: Math.min(STANDARDS[std].design, an.designCap), status: 'open', contract: type === 'shadow' ? { type: 'shadow', rate: 0 } : null });
-    hyp.len = an.len; hyp._an = an; S.nextId--;
+    const hyp = hypRoad(pts, std, {}, a, b, 'tender', an);
+    if (type === 'shadow') hyp.contract = { type: 'shadow', rate: 0 };
     const sug = suggestTolls(hyp); hyp.tollCar = sug.car; hyp.tollLorry = sug.lorry;
     const est = assign(hyp).road.tender || { cars: 0, lorries: 0 };
     const vol = est.cars + est.lorries;
-    const t = { id: 't' + (S.nextId++), a, b, pts, std, type, cost: an.cost, months: an.months, len: an.len, expires: S.m + CONFIG.tenderExpiry, vol, bill: an.bill, choices: an.choices, flatEquiv: an.flatEquiv, extraOver: an.extraOver };
+    const rk = riskAssess(an, 'target', false, { noAct: true });
+    const t = { id: 't' + (S.nextId++), a, b, pts, std, type, cost: rk.upfront, base: an.cost, months: an.months, len: an.len, expires: S.m + CONFIG.tenderExpiry, vol, bill: an.bill, choices: an.choices, flatEquiv: an.flatEquiv, extraOver: an.extraOver,
+      high: rk.high, monthsHigh: rk.monthsHigh, rating: rk.rating };
     if (type === 'concession') { t.term = 30; t.cap = Math.ceil(sug.car * 1.15); t.fair = Math.round(an.cost * 0.35 / 250) * 250; t.step = 250; }
     else if (type === 'dandb') { t.fair = Math.round(an.cost * 1.25 / 250) * 250; t.step = 250; }
     else { t.term = 25; t.fair = clamp(Math.round(an.cost * 1.3 * 240 / (Math.max(200, vol) * 30 * 12 * 7) * 2) / 2, 0.5, 24); t.step = 0.5; }
@@ -1190,18 +1454,24 @@ function spawnTender() {
   }
 }
 function tenderNeed(t) { return t.type === 'concession' ? Math.max(0, t.cost - t.bid) : t.cost; }
+function tenderScore(t, bid, rep) { return (bid + t.fair * 0.15) * (1 + (60 - rep) / 250); }
+// The road built after a tender is won, by you (owner null) or a rival.
+function makeTenderRoad(t, owner, bid) {
+  const r = makeRoad({ a: t.a, b: t.b, pts: t.pts, std: t.std, choices: t.choices || {}, status: 'build', sm: t.months, smTotal: t.months, buildMonths: t.months, cost: t.cost, bill: t.bill, owner: owner || null,
+    contract: { type: t.type, end: S.m + t.months + (t.term || 0) * 12, cap: t.cap || null, rate: t.type === 'shadow' ? bid : 0, fee: t.type === 'dandb' ? bid : 0 } });
+  prepRoad(r); r.limit = designSpeed(r);
+  const sug = suggestTolls(r);
+  r.tollCar = t.cap ? Math.min(t.cap, sug.car) : sug.car; r.tollLorry = t.cap ? Math.min(t.cap * 2, sug.lorry) : sug.lorry;
+  r.risk = makeRegister(r._an, 'target', false, { noAct: true, due: S.m + t.months, value: t.type === 'dandb' ? bid : t.cost });
+  S.roads.push(r);
+  return r;
+}
 function submitBid(id) {
   const t = S.tenders.find((x) => x.id === id); if (!t) return;
   const need = tenderNeed(t);
   if (S.cash < need) return toast(`You need ${fmtMoney(need)} to fund construction.`, 'bad');
-  const fair = t.fair;
-  const bids = [...FIRMS].sort(() => rand() - 0.5).slice(0, 3).map((f) => {
-    const k = t.type === 'concession' ? 0.4 + rand() * 1.2 : t.type === 'dandb' ? 0.92 + rand() * 0.4 : 0.85 + rand() * 0.45;
-    let v = fair * k; v = t.step < 1 ? Math.round(v * 2) / 2 : Math.round(v / 250) * 250;
-    return { name: f.name, bid: v, rep: f.rep };
-  });
-  bids.push({ name: 'Your company', bid: t.bid, rep: S.rep, me: true });
-  bids.forEach((b) => { b.score = (b.bid + fair * 0.15) * (1 + (60 - b.rep) / 250); });
+  const bids = rivalBids(t);
+  bids.push({ name: 'Your company', bid: t.bid, rep: S.rep, me: true, score: tenderScore(t, t.bid, S.rep) });
   bids.sort((x, y) => x.score - y.score);
   const win = bids[0].me;
   S.tenders = S.tenders.filter((x) => x !== t);
@@ -1211,24 +1481,19 @@ function submitBid(id) {
   if (win) {
     if (t.type === 'concession' && t.bid > 0) payout(t.bid, (S.towns[t.a].x + S.towns[t.b].x) / 2, (S.towns[t.a].y + S.towns[t.b].y) / 2);
     S.cash -= t.cost; S.capex += t.cost;
-    const r = makeRoad({ a: t.a, b: t.b, pts: t.pts, std: t.std, choices: t.choices || {}, status: 'build', sm: t.months, smTotal: t.months, buildMonths: t.months, cost: t.cost, bill: t.bill,
-      contract: { type: t.type, end: S.m + t.months + (t.term || 0) * 12, cap: t.cap || null, rate: t.type === 'shadow' ? t.bid : 0, fee: t.type === 'dandb' ? t.bid : 0 } });
-    prepRoad(r); r.limit = designSpeed(r);
-    const sug = suggestTolls(r);
-    r.tollCar = t.cap ? Math.min(t.cap, sug.car) : sug.car; r.tollLorry = t.cap ? Math.min(t.cap * 2, sug.lorry) : sug.lorry;
-    S.roads.push(r);
+    makeTenderRoad(t, null, t.bid);
     S.flags.wonContract = true; S.rep = clamp(S.rep + 2, 0, 100);
-    body = `<p class="goodt"><b>You won the contract.</b> Construction starts now and takes ${t.months} months.</p>` + body;
+    body = `<p class="goodt"><b>You won the contract.</b> Construction starts now and should take ${t.months} months${t.monthsHigh > t.months ? `, possibly ${t.monthsHigh}` : ''}. Finish late and the government charges a penalty each month.</p>` + body;
     checkGoals();
-  } else body = `<p>The contract went to <b>${esc(bids[0].name)}</b>.</p>` + body;
+  } else { awardTender(t, coById(bids[0].co), bids[0].bid); body = `<p>The contract went to <b>${esc(bids[0].name)}</b>.</p>` + body; }
   showModal(`${S.towns[t.a].name}–${S.towns[t.b].name} tender`, body, [{ label: 'OK', act: 'closeModal', pri: true }]);
   updateBadge(); refreshPanel();
 }
 
 /* ================================ GOALS ============================= */
 function connectedByPlayer(setA, setB) {
-  const adj = S.towns.map(() => []);
-  for (const r of S.roads) if (r.kind === 'road' && isOpen(r)) { adj[r.a].push(r.b); adj[r.b].push(r.a); }
+  const adj = Array.from({ length: nodeCount() }, () => []);
+  for (const r of S.roads) if (r.kind === 'road' && isMine(r) && isOpen(r)) for (const L of r._links || []) { adj[L.a].push(L.b); adj[L.b].push(L.a); }
   for (const s of setA) {
     const seen = new Set([s]), q = [s];
     while (q.length) { const n = q.shift(); if (setB.includes(n) && n !== s) return true; for (const m of adj[n]) if (!seen.has(m)) { seen.add(m); q.push(m); } }
@@ -1237,13 +1502,13 @@ function connectedByPlayer(setA, setB) {
 }
 function rolling12() { return S.history.slice(-12).reduce((a, h) => a + h.inc, 0); }
 const townsWhere = (f) => S.towns.map((t, i) => (f(t) ? i : -1)).filter((i) => i >= 0);
-const openRoads = () => S.roads.filter((r) => r.kind === 'road' && (r.status === 'open' || r.status === 'works'));
+const openRoads = () => S.roads.filter((r) => r.kind === 'road' && isMine(r) && (r.status === 'open' || r.status === 'works'));
 const GOAL_TEST = {
   first: () => openRoads().length > 0,
-  petrol: () => S.roads.some((r) => r.services.petrol),
+  petrol: () => S.roads.some((r) => isMine(r) && r.services.petrol),
   income: () => rolling12() >= 10000,
   contract: () => !!S.flags.wonContract,
-  bypass: () => S.roads.some((r) => r.kind === 'bypass' && (r.status === 'open' || r.status === 'works')),
+  bypass: () => S.roads.some((r) => r.kind === 'bypass' && isMine(r) && (r.status === 'open' || r.status === 'works')),
   estuary: () => openRoads().some((r) => r._an.waterKm > 0.3),
   lancsyorks: () => connectedByPlayer(townsWhere((t) => t.county === 'Lancs'), townsWhere((t) => t.county === 'Yorks')),
   londonbrum: () => connectedByPlayer([TI.London], [TI.Birmingham]),
@@ -1253,6 +1518,10 @@ const GOAL_TEST = {
   rep75: () => S.rep >= 75,
   income100: () => rolling12() >= 100000,
   tenmillion: () => S.lifetimeVeh >= 1e7,
+  branch: () => openRoads().some((r) => r.a >= S.towns.length || r.b >= S.towns.length),
+  buyroad: () => !!S.flags.boughtRoad,
+  takeover: () => !!S.flags.tookOver,
+  halfroads: () => { const all = S.roads.filter((r) => r.kind === 'road' && (r.status === 'open' || r.status === 'works')); return all.length >= 10 && openRoads().length * 2 >= all.length; },
 };
 function checkGoals() {
   for (const g of GOALS) if (!S.goals[g.id] && GOAL_TEST[g.id]()) {
@@ -1268,12 +1537,696 @@ function saveGame(quiet = true) {
   catch (e) { if (!quiet) toast('Could not save on this device.', 'bad'); return false; }
 }
 function loadGame() {
-  try { const raw = localStorage.getItem(CONFIG.saveKey); if (!raw) return null; const s = JSON.parse(raw); return s && s.v === CONFIG.version && !s.over ? s : null; }
-  catch (e) { return null; }
+  try {
+    let raw = localStorage.getItem(CONFIG.saveKey);
+    if (raw) { const s = JSON.parse(raw); return s && s.v === CONFIG.version && !s.over ? s : null; }
+    raw = localStorage.getItem(CONFIG.prevSaveKey);      // carry a version 2 company over
+    if (raw) { const s = JSON.parse(raw); return s && s.v === 2 && !s.over ? migrateV2(s) : null; }
+    return null;
+  } catch (e) { return null; }
+}
+// Version 2 saves have no junctions, owners, risk or rivals. Rivals are added when the game loads.
+function migrateV2(s) {
+  s.v = CONFIG.version; s.junctions = []; s.companies = null; s.auctions = []; s.offers = []; s.news = []; s.migrated = true;
+  for (const r of s.roads) { r.owner = null; if (r.pm == null) r.pm = (r.inc || 0) + (r.svc || 0) - (r.run || 0); }
+  return s;
 }
 function hasSave() { return !!loadGame(); }
+function hasPrevSave() { try { return !localStorage.getItem(CONFIG.saveKey) && !!localStorage.getItem(CONFIG.prevSaveKey); } catch (e) { return false; } }
 function hasOldSave() { try { return !!localStorage.getItem(CONFIG.oldSaveKey); } catch (e) { return false; } }
 function clearSave() { try { localStorage.removeItem(CONFIG.saveKey); } catch (e) {} }
+
+/* ========================= CONSTRUCTION RISK ======================== */
+// Every plan gets a risk register: what could go wrong, how likely it is, and what it would cost.
+// Risks happen at random during the Act stage or the build. Overruns are paid as they occur,
+// split with the contractor according to the contract. Ground investigation makes ground risks
+// less likely and narrows their cost.
+const RISKS = {
+  soft:     { name: 'Soft ground',                     why: 'Peat and fen settle under the road and need extra piling or brushwood mats.', ground: true,  stage: 'build' },
+  rock:     { name: 'Hard rock',                       why: 'Cuttings in the hills strike rock that has to be blasted.',                  ground: true,  stage: 'build' },
+  flood:    { name: 'Works flooded',                   why: 'Workings on the floodplain fill with water in a wet season.',                ground: false, stage: 'build' },
+  found:    { name: 'Bridge foundations',              why: 'Piers need deeper foundations, or scour protection in fast water.',          ground: true,  stage: 'build' },
+  ingress:  { name: 'Tunnel water ingress',            why: 'Water breaks into the tunnel and has to be pumped out and sealed.',         ground: true,  stage: 'build' },
+  land:     { name: 'Landowner objections',            why: 'Town landowners object to the Act. Land costs more and approval is slower.', ground: false, stage: 'act' },
+  rail:     { name: 'Railway or canal company objects', why: 'They petition against the Act and may force a dearer crossing.',            ground: false, stage: 'act' },
+  strike:   { name: 'Strike',                          why: 'The navvies down tools over pay.',                                           ground: false, stage: 'build' },
+  steel:    { name: 'Steel and cement prices rise',    why: 'Bridges and tunnels cost more when prices jump.',                            ground: false, stage: 'build' },
+  winter:   { name: 'Harsh winter on high ground',     why: 'Work on moor and mountain stops while the snow lies.',                       ground: false, stage: 'build', live: true },
+  accident: { name: 'Works accident',                  why: 'An accident on site costs money and reputation.',                            ground: false, stage: 'build' },
+};
+const RISK_NAMES = ['Low', 'Medium', 'High', 'Very high'];
+const RISK_CLS = ['goodt', 'warnt', 'warnt', 'badt'];
+// Ground risk for the survey and the hatching on planned routes: 0 low to 3 very high.
+const GROUND_RISK = { flat: 0, forest: 0, flood: 1, moor: 1, bog: 3, hills: 1, mountains: 2, town: 1, town100: 2, city: 2, water: 2 };
+const GROUND_RISK_WHY = {
+  flood: 'Workings can flood in a wet season.', moor: 'Exposed. Winter can stop work.', bog: 'Soft ground settles. Overruns are likely.',
+  hills: 'Cuttings may strike rock.', mountains: 'Rock cuttings and winter stoppages.', town: 'Landowners may object.',
+  town100: 'Landowners object and land costs rise.', city: 'Landowners object and land costs rise.', water: 'Foundations, scour or water ingress.',
+};
+
+function highGround(r) { const an = r._an; return !!an && an.len > 0 && (an.km.moor + an.km.mountains) / an.len > 0.2; }
+
+// Risk items for an analysed route.
+function riskItems(an, std = 0, gi = false) {
+  const km = an.km, items = [], cm = Math.sqrt(STANDARDS[std].costMult), rate = (k) => groundRate(k, std);
+  const add = (k, p, c0, c1, d0, d1) => {
+    if (p <= 0.005) return;
+    const R = RISKS[k];
+    if (gi && R.ground) { p *= CONFIG.giChanceFactor; c0 *= CONFIG.giCostFactor; c1 *= CONFIG.giCostFactor; }
+    items.push({ k, p: Math.min(0.9, p), c0: Math.round(c0 / 50) * 50, c1: Math.round(c1 / 50) * 50, d0, d1, stage: R.stage });
+  };
+  const months = an.months, ex = (x) => 1 - Math.exp(-x);
+  if (km.bog > 0.2) add('soft', Math.min(0.85, ex(0.25 * km.bog)), 0.25 * km.bog * rate('bog'), 0.7 * km.bog * rate('bog'), 1, 3);
+  const hk = km.hills + 2 * km.mountains;
+  if (hk > 0.5) { const gc = km.hills * rate('hills') + km.mountains * rate('mountains'); add('rock', Math.min(0.8, ex(0.05 * hk)), 0.15 * gc, 0.4 * gc, 1, 2); }
+  if (km.flood > 0.5) add('flood', Math.min(0.7, ex(0.12 * km.flood)), 0.2 * km.flood * rate('flood'), 0.5 * km.flood * rate('flood'), 1, 2);
+  const big = an.crossings.filter((c) => ['major', 'viaduct', 'highLevel', 'opening'].includes(c.cls));
+  const bridges = an.runs.filter((r) => r.kind !== 'tunnel');
+  const bkm = bridges.reduce((s, r) => s + r.km, 0), bcost = big.reduce((s, c) => s + c.cost, 0) + bridges.reduce((s, r) => s + r.cost, 0);
+  if (big.length || bkm > 0) add('found', Math.min(0.8, ex(0.12 * big.length + 0.35 * bkm)), 0.15 * bcost, 0.45 * bcost, 1, 3);
+  const tun = an.runs.filter((r) => r.kind === 'tunnel'), tkm = tun.reduce((s, r) => s + r.km, 0), tcost = tun.reduce((s, r) => s + r.cost, 0);
+  if (tkm > 0) add('ingress', Math.min(0.8, 0.35 + 0.1 * tkm), 0.15 * tcost, 0.5 * tcost, 2, 4);
+  const tk = 0.3 * km.town + km.town100 + 1.5 * km.city;   // big towns and cities object most
+  if (tk > 0.3) { const gc = km.town * rate('town') + km.town100 * rate('town100') + km.city * rate('city'); add('land', Math.min(0.6, ex(0.2 * tk)), 0.08 * gc, 0.25 * gc, 1, 3); }
+  const railX = an.crossings.filter((c) => c.type === 'rail'), navX = an.crossings.filter((c) => c.type !== 'rail' && c.navigable);
+  const nr = railX.length + navX.length;
+  if (nr) {
+    const lv = railX.filter((c) => c.cls === 'level').length;
+    if (lv) { const diff = lv * (crossCost('over', std) - crossCost('level', std)); add('rail', Math.min(0.6, 0.12 * nr), diff, diff, 1, 2); }
+    else { const xc = railX.concat(navX).reduce((s, c) => s + c.cost, 0); add('rail', Math.min(0.6, 0.12 * nr), 0.1 * xc, 0.3 * xc, 1, 2); }
+  }
+  add('strike', Math.min(0.5, 0.035 * months), 0.02 * an.cost, 0.06 * an.cost, 1, 2);
+  if (an.crossCost > 0.15 * an.cost) add('steel', an.crossCost > 0.3 * an.cost ? 0.3 : 0.15, 0.08 * an.crossCost, 0.2 * an.crossCost, 0, 0);
+  if (an.len > 0 && (km.moor + km.mountains) / an.len > 0.2) add('winter', 1 - Math.pow(1 - CONFIG.winterChance, Math.max(1, months) / 12), 0, 0, 1, 3);
+  add('accident', Math.min(0.5, 0.02 * months + 0.15 * (an.len ? km.mountains / an.len : 0) + (tkm ? 0.1 : 0)), 300 * cm, 1500 * cm, 0, 1);
+  return items;
+}
+
+// The headline numbers for a plan: risk rating, estimate, what it could reach, and time.
+function riskAssess(an, contract = 'target', gi = false, opt = {}) {
+  const std = opt.std || 0, C = CONFIG.contracts[contract] || CONFIG.contracts.target;
+  const items = riskItems(an, std, gi);
+  const giCost = gi ? Math.max(CONFIG.giMin, Math.round(CONFIG.giFrac * (an.groundCost + (an.waterCost || 0)) / 50) * 50) : 0;
+  const base = an.cost, markup = Math.round(base * C.markup / 50) * 50;
+  const actFee = opt.noAct ? 0 : an.actFee;
+  const upfront = base + markup + giCost + actFee;
+  let worst = 0, worstMine = 0, expected = 0;
+  for (const it of items) {
+    it.share = RISKS[it.k].ground ? C.shareGround : C.shareOther;
+    const w = Math.min(1, 1.6 * it.p) * it.c1;
+    worst += w; worstMine += w * it.share; expected += it.p * (it.c0 + it.c1) / 2 * it.share;
+  }
+  const frac = worst / Math.max(1, base), B = CONFIG.riskBands;
+  const level = frac < B[0] ? 0 : frac < B[1] ? 1 : frac < B[2] ? 2 : 3;
+  const actM = opt.noAct ? 0 : CONFIG.actMonths + (gi ? CONFIG.giMonths : 0);
+  const months = actM + an.months;
+  let extra = 0;
+  for (const it of items) extra += Math.min(1, 1.6 * it.p) * (it.d0 + it.d1) / 2;
+  const monthsHigh = Math.round(Math.min(months * 1.6 + 2, months + extra));
+  return { items, contract, gi, giCost, base, markup, actFee, upfront, expected: Math.round(expected), frac,
+    high: Math.ceil((upfront + worstMine) / 500) * 500, level, rating: RISK_NAMES[level], months, monthsHigh, actM, buildM: an.months };
+}
+
+// The register stored on a road while it is planned and built.
+function makeRegister(an, contract, gi, opt = {}) {
+  const A = riskAssess(an, contract, gi, opt);
+  return { contract, gi: !!gi, level: A.level, upfront: A.upfront, high: A.high, months: A.months, monthsHigh: A.monthsHigh,
+    actM: A.actM, buildM: A.buildM, overrun: 0, delay: 0, pen: 0, due: opt.due || null, value: opt.value || 0,
+    items: A.items.map((it) => ({ ...it, st: 'open', cost: 0, delay: 0 })) };
+}
+
+function ownerPay(r, x) {
+  if (!x) return;
+  if (isMine(r)) { S.cash -= x; S.capex += x; }
+  else { const co = coById(r.owner); if (co) co.cash -= x; }
+}
+function riskTick(r, stage) {
+  const R = r.risk; if (!R) return;
+  const months = stage === 'act' ? R.actM : R.buildM;
+  for (const it of R.items) {
+    if (it.st !== 'open' || it.stage !== stage || RISKS[it.k].live) continue;
+    const h = 1 - Math.pow(1 - it.p, 1 / Math.max(1, months));
+    if (rand() < h) riskHit(r, it);
+  }
+}
+function riskHit(r, it) {
+  const R = r.risk, mine = isMine(r);
+  const full = Math.round((it.c0 + (it.c1 - it.c0) * rand()) / 50) * 50, pay = Math.round(full * it.share / 50) * 50;
+  const delay = it.d0 + Math.floor(rand() * (it.d1 - it.d0 + 1));
+  it.st = 'hit'; it.cost = pay; it.full = full; it.delay = delay;
+  let extra = '';
+  if (it.k === 'rail' && r.choices && r.choices.rail === 'level' && r._an && r._an.crossings.some((c) => c.cls === 'level')) {
+    r.choices.rail = 'over'; prepRoad(r); extra = ' Parliament insists on overbridges instead of level crossings.';
+  }
+  if (it.k === 'accident') { if (mine) S.rep = clamp(S.rep - 2, 0, 100); else { const co = coById(r.owner); if (co) co.rep = clamp(co.rep - 2, 0, 100); } }
+  ownerPay(r, pay); r.cost += pay; R.overrun += pay; R.delay += delay;
+  r.sm += delay; if (r.status === 'build') r.smTotal += delay;
+  if (mine) {
+    const money = pay ? fmtMoney(pay) + (it.share < 1 ? ` (your share of ${fmtMoney(full)})` : '') : 'no extra cost to you';
+    toast(`${RISKS[it.k].name} on the ${roadName(r)}: ${money}${delay ? `, ${delay} month${delay > 1 ? 's' : ''} late` : ''}.${extra}`, 'bad', () => selectRoad(r.id));
+  }
+}
+// Work stops if the owner runs out of cash, or while snow lies on high ground.
+function buildCanProceed(r) {
+  const mine = isMine(r), co = mine ? null : coById(r.owner), cash = mine ? S.cash : co ? co.cash : 0;
+  if (cash < 0) {
+    if (!r.stopped && mine) toast(`Work has stopped on the ${roadName(r)}. The contractor will not carry on until you are out of debt.`, 'bad', () => openPanel('finances'));
+    r.stopped = true; return false;
+  }
+  if (r.stopped) { r.stopped = false; if (mine) toast(`Work has restarted on the ${roadName(r)}.`, 'good'); }
+  if (S.events.winter > 0 && highGround(r)) {
+    const it = r.risk && r.risk.items.find((x) => x.k === 'winter');
+    if (it) { it.st = 'hit'; it.delay = (it.delay || 0) + 1; }
+    if (r.risk) r.risk.delay += 1;
+    if (mine && r.winterNote !== S.events.winter + S.m) { if (S.events.winter === 3 || r.winterNote == null) toast(`Snow has stopped work on the ${roadName(r)} until the thaw.`, 'bad', () => selectRoad(r.id)); r.winterNote = S.events.winter + S.m; }
+    return false;
+  }
+  return true;
+}
+function latePenalty(r) {
+  const R = r.risk; if (!R || !R.due || !r.contract || S.m <= R.due) return;
+  const pen = Math.max(100, Math.round(R.value * CONFIG.latePenaltyFrac / 50) * 50);
+  ownerPay(r, pen); R.pen += pen;
+  if (isMine(r) && R.pen === pen) toast(`The ${roadName(r)} is late. The government charges ${fmtMoney(pen)} for every month until it opens.`, 'bad', () => selectRoad(r.id));
+}
+function riskClose(r) { if (r.risk) for (const it of r.risk.items) if (it.st === 'open') it.st = 'clear'; }
+
+// ---- panels ----
+function riskChip(level) { return `<span class="rk rk${level}">${RISK_NAMES[level]} risk</span>`; }
+function pct(p) { return p >= 0.995 ? 'certain' : Math.max(1, Math.round(p * 100)) + '%'; }
+function riskSummaryHTML(A) {
+  let h = `<div class="row"><span class="k">Construction risk</span><span class="v">${riskChip(A.level)}</span></div>`;
+  h += `<div class="est"><div><small>Cost</small><b>Estimate ${fmtMoney(A.upfront)}</b>${A.high > A.upfront + 250 ? `<span>could reach <b class="${RISK_CLS[A.level]}">${fmtMoney(A.high)}</b></span>` : '<span>little risk of overrun</span>'}</div>`;
+  h += `<div><small>Time</small><b>${A.months} months</b>${A.monthsHigh > A.months ? `<span>could take <b class="${RISK_CLS[A.level]}">${A.monthsHigh}</b></span>` : '<span>&nbsp;</span>'}</div></div>`;
+  return h;
+}
+function riskItemsHTML(items, done) {
+  if (!items.length) return '<div class="note">Nothing much can go wrong on this route.</div>';
+  return items.map((it) => {
+    const R = RISKS[it.k];
+    let st = `<span class="v">${pct(it.p)}</span>`;
+    if (done) st = it.st === 'hit' ? `<span class="v badt">${it.cost ? fmtMoney(it.cost) : ''}${it.delay ? (it.cost ? ', ' : '') + '+' + it.delay + ' mo' : ''}${!it.cost && !it.delay ? 'happened' : ''}</span>` : it.st === 'clear' ? '<span class="v goodt">avoided</span>' : `<span class="v">${pct(it.p)}</span>`;
+    const range = it.c1 > 0 ? (it.c0 === it.c1 ? fmtMoney(it.c1) : `${fmtMoney(it.c0)} to ${fmtMoney(it.c1)}`) : 'no extra cost';
+    const dl = it.d1 > 0 ? `, ${it.d0 === it.d1 ? it.d1 : it.d0 + '–' + it.d1} mo` : '';
+    return `<div class="rr"><div><b>${R.name}</b><small>${R.why} ${range}${dl}${it.share != null && it.share < 1 && it.c1 > 0 ? `, you pay ${Math.round(it.share * 100)}%` : ''}.</small></div>${st}</div>`;
+  }).join('');
+}
+function contractSeg(cur, gi, an, std, act) {
+  const opt = (k) => { const C = CONFIG.contracts[k]; return `<button class="${cur === k ? 'on' : ''}" data-act="${act}" data-k="contract" data-v="${k}"><b>${C.short}</b><br>+${Math.round(C.markup * 100)}%<br><small>you pay ${Math.round(C.shareOther * 100)}%${C.shareGround !== C.shareOther ? `, ground ${Math.round(C.shareGround * 100)}%` : ''}</small></button>`; };
+  const giCost = Math.max(CONFIG.giMin, Math.round(CONFIG.giFrac * (an.groundCost + (an.waterCost || 0)) / 50) * 50);
+  let h = `<div class="chq">Contract with the builder</div><div class="seg">${opt('fixed')}${opt('target')}${opt('costplus')}</div><div class="note">${CONFIG.contracts[cur].note}</div>`;
+  h += `<div class="chq">Ground investigation</div><div class="seg"><button class="${!gi ? 'on' : ''}" data-act="${act}" data-k="gi" data-v="0"><b>None</b><br>&nbsp;<br><small>&nbsp;</small></button><button class="${gi ? 'on' : ''}" data-act="${act}" data-k="gi" data-v="1"><b>Investigate</b><br>${fmtMoney(giCost)}<br><small>+${CONFIG.giMonths} months</small></button></div>`;
+  h += `<div class="note">Trial pits and borings cut the chance of soft ground, rock, foundation and tunnel trouble by ${Math.round((1 - CONFIG.giChanceFactor) * 100)}%, and their cost by ${Math.round((1 - CONFIG.giCostFactor) * 100)}%.</div>`;
+  return h;
+}
+function registerHTML(r) {
+  const R = r.risk; if (!R) return '';
+  const C = CONFIG.contracts[R.contract];
+  let h = `<div class="sec"><h4>Risk register ${riskChip(R.level)}</h4>`;
+  h += row('Contract', `${C.name}${R.gi ? ' · ground investigated' : ''}`);
+  h += row('Estimate', fmtMoney(R.upfront)) + row('Could reach', fmtMoney(R.high));
+  h += row('Overruns so far', fmtMoney(R.overrun), R.overrun ? 'badt' : 'goodt');
+  if (R.delay) h += row('Delays so far', R.delay + ' month' + (R.delay > 1 ? 's' : ''), 'badt');
+  if (R.due) h += row('Contract due', fmtDate(R.due) + (R.pen ? ` · penalties ${fmtMoney(R.pen)}` : ''), S.m > R.due ? 'badt' : '');
+  if (r.stopped) h += `<div class="note badt">Work has stopped because ${isMine(r) ? 'you are' : 'the owner is'} in debt.</div>`;
+  h += riskItemsHTML(R.items, true) + `</div>`;
+  return h;
+}
+
+/* ========================== RIVAL COMPANIES ========================= */
+// Five rival companies build roads, bid for tenders, set tolls, maintain (or neglect) their roads
+// and can go bust. The player can buy shares, single roads, or whole companies.
+const coById = (id) => (S && S.companies ? S.companies.find((c) => c.id === id) : null);
+const coInfo = (co) => COMPANIES.find((c) => c.id === co.id);
+const styleOf = (co) => STYLE[coInfo(co).style];
+const roadsOf = (co) => S.roads.filter((r) => r.owner === co.id);
+const activeCos = () => (S.companies || []).filter((c) => !c.gone && !c.bust);
+function controls(id) { const co = coById(id); return !!co && !co.gone && !co.bust && co.blocks >= CONFIG.controlBlocks; }
+function ownerCol(r) { if (!r.owner) return null; if (r.owner === 'rcv') return '#8a8a8a'; const co = coById(r.owner); return co ? coInfo(co).col : '#8a8a8a'; }
+function ownerName(r) { if (!r.owner) return 'Your company'; if (r.owner === 'rcv') return 'In receivership'; const co = coById(r.owner); return co ? coInfo(co).name : 'Unknown'; }
+function debtLimit(co) { return 10000 + 0.45 * roadsOf(co).filter((r) => r.status === 'open' || r.status === 'works').reduce((s, r) => s + r.cost, 0); }
+function creditRoom(co) { return Math.max(0, debtLimit(co) - co.debt); }
+function ddKnown(co) { return co.dd != null && S.m - co.dd <= CONFIG.ddValidMonths; }
+function viewCond(r, trueView) { return trueView || !r.owner ? r.cond : Math.min(100, r.cond + (r.cb || 0)); }
+function linkedByToll(i, j) {
+  const same = (r) => (r.a === i && r.b === j) || (r.a === j && r.b === i);
+  return S.roads.some((r) => r.kind === 'road' && same(r)) || S.trunks.some(same) || S.tenders.some(same);
+}
+const between = (lo, hi) => lo + (hi - lo) * rand();
+
+// ---- setting up ----
+function setupCompanies() {
+  S.companies = COMPANIES.map((c) => {
+    const st = STYLE[c.style];
+    return { id: c.id, cash: Math.round(CONFIG.coStartCash * between(0.85, 1.3) / 50) * 50, debt: 0, hidden: Math.round(between(...st.hidden) * CONFIG.coStartCash / 50) * 50,
+      rep: c.rep, blocks: 0, bust: false, gone: false, bustM: 0, pm: 0, dd: null, ddAt: null, wars: {}, home: TI[c.home], built: 0 };
+  });
+  UI.base = assign();
+  for (const co of S.companies) seedRoads(co, styleOf(co).seeds);
+  for (const co of S.companies) co.pm = roadsOf(co).reduce((s, r) => s + (r.pm || 0), 0);
+}
+// A rival's opening roads: busy pairs near home, avoiding the very biggest prizes and estuaries.
+function seedRoads(co, n) {
+  const home = co.home, T = S.towns, cands = [];
+  for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) {
+    const d = PAIR_D[i][j];
+    if (d < 12 || d > 60 || T[i].pop + T[j].pop > 1000) continue;
+    if (Math.max(PAIR_D[home][i], PAIR_D[home][j]) > 75 || linkedByToll(i, j)) continue;
+    cands.push([i, j, demand(i, j) / (d + 10)]);
+  }
+  cands.sort((p, q) => q[2] - p[2]);
+  let made = 0;
+  for (const [i, j] of cands.slice(0, 14)) {
+    if (made >= n) break;
+    if (linkedByToll(i, j)) continue;
+    const pts = rivalRoute(i, j), an = analyseRoute(pts, 0);
+    if (!an.valid || an.runs.length || an.total > 100000) continue;
+    const r = makeRoad({ owner: co.id, a: i, b: j, pts, std: 0, status: 'open', cost: an.total, built: -12 * (1 + Math.floor(rand() * 3)), bill: billSnapshot(an), cond: between(80, 100) });
+    r.cb = Math.round(between(...styleOf(co).condBias));
+    prepRoad(r); r.limit = designSpeed(r); r.maint = styleOf(co).maint;
+    S.roads.push(r);
+    rivalTolls(co, r, true);
+    co.debt += Math.round(an.total * 0.35 / 50) * 50;   // built before 1905, partly on borrowed money
+    made++;
+  }
+}
+function rivalRoute(i, j) {
+  const A = S.towns[i], B = S.towns[j], dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy), off = (rand() - 0.5) * 0.08 * L;
+  return [[A.x, A.y], [+((A.x + B.x) / 2 - dy / L * off).toFixed(3), +((A.y + B.y) / 2 + dx / L * off).toFixed(3)], [B.x, B.y]];
+}
+
+// ---- running ----
+function companiesTick() {
+  if (!S.companies) return;
+  const jan = S.m % 12 === 0;
+  S.companies.forEach((co, idx) => {
+    if (co.gone) return;
+    if (co.ddAt != null && S.m >= co.ddAt) {
+      co.dd = S.m; co.ddAt = null;
+      const roads = roadsOf(co), gap = roads.length ? roads.reduce((s, r) => s + viewCond(r, false) - r.cond, 0) / roads.length : 0;
+      toast(`Due diligence on ${coInfo(co).name} is done. Hidden debts: ${co.hidden ? fmtMoney(co.hidden) : 'none'}.${gap > 3 ? ` Its roads are ${Math.round(gap)}% worse than reported.` : ''}`, co.hidden || gap > 3 ? 'bad' : 'good', () => openPanel('company', co.id));
+    }
+    if (co.bust) return;
+    const st = styleOf(co), roads = roadsOf(co);
+    const interest = co.debt * CONFIG.coDebtRate / 12, profit = (co._inc || 0) - (co._run || 0) - interest;
+    co.cash += profit;
+    co.pm = co.pm * 0.85 + profit * 0.15;
+    const lim = debtLimit(co);
+    if (co.cash < 0 && co.debt < lim) { const take = Math.round(Math.min(lim - co.debt, -co.cash + 1000)); co.debt += take; co.cash += take; }
+    else if (co.cash > 15000 && co.debt > 0) { const pay = Math.min(co.debt, co.cash - 10000); co.debt -= pay; co.cash -= pay; }
+    if (co.cash < 0) { if (++co.bustM >= CONFIG.coBustMonths) return goBust(co); } else co.bustM = 0;
+    co.rep += (coInfo(co).rep - co.rep) * 0.04;
+    for (const r of roads) {
+      if (r.status !== 'open' && r.status !== 'works') continue;
+      r.maint = st.maint || r.cond < 40;
+      if (r.cond < st.resurfaceAt) { const c = costResurface(r); if (co.cash > c * 1.5) { co.cash -= c; r.cond = 100; } }
+    }
+    if ((S.m + idx) % 6 === 0) for (const r of roads) if (r.kind === 'road' && isOpen(r) && !(r.contract && r.contract.type === 'shadow')) rivalTolls(co, r);
+    if (jan) payDividend(co);
+  });
+  const act = activeCos();
+  if (act.length && rand() < CONFIG.coBuildChance) rivalConsiderBuild(pick(act));
+  if (act.length && rand() < CONFIG.coOfferChance * act.length) rivalOffer(pick(act));
+  auctionsTick(); offersTick();
+  updateCoBadge();
+}
+function payDividend(co) {
+  const st = styleOf(co), p12 = co.pm * 12;
+  if (p12 <= 0 || co.cash < p12 * st.dividend + 3000) return;
+  const div = Math.round(p12 * st.dividend / 50) * 50; co.cash -= div;
+  const mine = Math.round(div * co.blocks / CONFIG.shareBlocks);
+  if (mine > 0) { S.cash += mine; S.flags.dividends = (S.flags.dividends || 0) + mine; toast(`${coInfo(co).name} paid you a dividend of ${fmtMoney(mine)}.`, 'good', () => openPanel('company', co.id)); }
+}
+// A player road that competes with this rival road: both ends close together.
+function competingPlayerRoad(r) {
+  const a = nodeXY(r.a), b = nodeXY(r.b); let best = null, bd = Infinity;
+  for (const q of S.roads) {
+    if (!isMine(q) || q.kind !== 'road' || !isOpen(q)) continue;
+    const qa = nodeXY(q.a), qb = nodeXY(q.b);
+    const d = Math.min(Math.max(dist(a, qa), dist(b, qb)), Math.max(dist(a, qb), dist(b, qa)));
+    if (d < 25 && d < bd) { bd = d; best = q; }
+  }
+  return best;
+}
+function rivalTolls(co, r, quiet) {
+  const st = styleOf(co), info = coInfo(co), sug = suggestTolls(r), cap = r.contract && r.contract.cap ? r.contract.cap : 48;
+  let car = Math.max(1, Math.round(sug.car * st.toll));
+  if (!controls(co.id)) {
+    const comp = competingPlayerRoad(r);
+    if (comp && !(comp.contract && comp.contract.type === 'shadow')) {
+      if (info.style === 'aggressive') {
+        const war = Math.max(1, Math.round(comp.tollCar * 0.75));
+        if (war < car) {
+          car = war;
+          if (!quiet && !(co.wars[comp.id] > S.m - 24)) { co.wars[comp.id] = S.m; toast(`Price war! ${info.name} has cut the toll on its ${roadName(r)} to ${fmtD(car)} to take traffic from your ${roadName(comp)}.`, 'bad', () => selectRoad(r.id)); }
+        }
+      } else if (info.style === 'cautious') car = Math.min(car, Math.max(1, comp.tollCar));
+    }
+  }
+  r.tollCar = clamp(car, 1, cap); r.tollLorry = clamp(Math.round(r.tollCar * 1.8), 1, cap * 2);
+}
+// Once in a while a rival looks for a new road near home or near its other roads.
+function rivalConsiderBuild(co) {
+  const st = styleOf(co), info = coInfo(co), roads = roadsOf(co);
+  if (roads.length >= CONFIG.coMaxRoads || roads.some((r) => r.status === 'act' || r.status === 'build')) return;
+  const credit = creditRoom(co) * (info.style === 'aggressive' ? 1 : 0.5), equity = info.style === 'aggressive' ? 0.25 : 0.4;
+  const budget = co.cash - 3000 + credit; if (budget < 5000 || co.pm < 0) return;
+  const anchors = [co.home, ...roads.flatMap((r) => [r.a, r.b]).filter(isTownNode)];
+  const reach = 80 + Math.min(140, S.m / 2), T = S.towns, cands = [];
+  for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) {
+    const d = PAIR_D[i][j]; if (d < 10 || d > 75) continue;
+    const mx = (T[i].x + T[j].x) / 2, my = (T[i].y + T[j].y) / 2;
+    if (!anchors.some((a) => Math.hypot(T[a].x - mx, T[a].y - my) < reach) || linkedByToll(i, j)) continue;
+    cands.push([i, j, demand(i, j) * between(0.7, 1.3) / (d + 15)]);
+  }
+  cands.sort((p, q) => q[2] - p[2]);
+  const yr = yearOf(S.m);
+  for (const [i, j] of cands.slice(0, 6)) {
+    const std = yr < 1920 ? 0 : yr < 1935 ? (rand() < 0.5 ? 1 : 0) : rand() < 0.3 ? 2 : 1;
+    const pts = rivalRoute(i, j), an = analyseRoute(pts, std);
+    if (!an.valid || an.runs.length) continue;
+    const rk = riskAssess(an, 'target', false, { std });
+    if (rk.upfront > budget || co.cash < rk.upfront * equity) continue;
+    // one traffic forecast per month at most
+    const hyp = hypRoad(pts, std, {}, i, j, 'rivalhyp', an); hyp.owner = co.id;
+    const sug = suggestTolls(hyp); hyp.tollCar = Math.max(1, Math.round(sug.car * st.toll)); hyp.tollLorry = Math.round(hyp.tollCar * 1.8);
+    const v = assign(hyp).road.rivalhyp || { cars: 0, lorries: 0 };
+    hyp.cars = v.cars; hyp.lorries = v.lorries;
+    const m = roadMonthly(hyp), net = (m.inc + m.svc - m.run) * 12;
+    if (rk.upfront / Math.max(1, net) > st.payback) return;
+    // the company must still cover its interest twice over with the new loan
+    const newDebt = co.debt + Math.max(0, rk.upfront - co.cash + 3000);
+    if (co.pm * 12 + net < 2 * newDebt * CONFIG.coDebtRate) return;
+    const r = makeRoad({ owner: co.id, a: i, b: j, pts, std, status: 'act', sm: CONFIG.actMonths, smTotal: CONFIG.actMonths, buildMonths: an.months, cost: rk.upfront, bill: billSnapshot(an), tollCar: hyp.tollCar, tollLorry: hyp.tollLorry });
+    r.cb = Math.round(between(...st.condBias));
+    prepRoad(r); r.limit = designSpeed(r); r.maint = st.maint;
+    r.risk = makeRegister(an, 'target', false, { std });
+    S.roads.push(r);
+    co.cash -= rk.upfront; co.built++;
+    toast(`${info.name} has started on a new ${roadName(r)}.`, 'info', () => { selectRoad(r.id); const p = roadMid(r); panTo(p[0], p[1]); });
+    return;
+  }
+}
+function rivalRoadOpened(r) {
+  const co = coById(r.owner);
+  if (co) toast(`${coInfo(co).name} has opened its ${roadName(r)}.`, 'info', () => selectRoad(r.id));
+}
+function rivalAccident(r) {
+  const co = coById(r.owner), cost = Math.round(CONFIG.accidentCost * between(0.7, 1.3));
+  if (co) { co.cash -= cost; co.rep = clamp(co.rep - 1, 0, 100); }
+  closeRoad(r, 1, 'accident'); r.accidents++;
+}
+function rivalHandOver(r, dandb) {
+  const co = coById(r.owner);
+  toTrunk(r);
+  if (dandb && co) { co.cash += r.contract.fee; co.rep = clamp(co.rep + 2, 0, 100); toast(`${coInfo(co).name} has finished the ${roadName(r)} for the government. It is now a free trunk road.`, 'info'); }
+  else if (co) toast(`The concession on ${coInfo(co).name}'s ${roadName(r)} has ended. It is now a free trunk road.`, 'info');
+}
+// ---- tenders ----
+function rivalBids(t) {
+  const need = tenderNeed(t);
+  return activeCos().filter((co) => co.cash > need * 0.3 && co.cash + creditRoom(co) > need * 1.2 && roadsOf(co).length < CONFIG.coMaxRoads).sort(() => rand() - 0.5).slice(0, 3).map((co) => {
+    const k = t.type === 'concession' ? 0.4 + rand() * 1.2 : t.type === 'dandb' ? 0.92 + rand() * 0.4 : 0.85 + rand() * 0.45;
+    const agg = coInfo(co).style === 'aggressive' ? 0.93 : 1;
+    let v = t.fair * k * agg; v = t.step < 1 ? Math.round(v * 2) / 2 : Math.round(v / 250) * 250;
+    return { co: co.id, name: coInfo(co).name, bid: v, rep: co.rep, score: tenderScore(t, v, co.rep) };
+  }).sort((x, y) => x.score - y.score);
+}
+function awardTender(t, co, bid) {
+  if (!co) return;
+  if (t.type === 'concession') co.cash += bid;
+  co.cash -= t.cost;
+  const r = makeTenderRoad(t, co.id, bid);
+  r.cb = Math.round(between(...styleOf(co).condBias)); r.maint = styleOf(co).maint;
+  rivalTolls(co, r, true);
+}
+// ---- going bust and auctions ----
+function goBust(co) {
+  const info = coInfo(co);
+  co.bust = true; co.bustAt = S.m;
+  const lost = co.blocks; co.blocks = 0;
+  for (const r of roadsOf(co)) {
+    r.owner = 'rcv';
+    const v = roadValue(r, true).value, reserve = Math.max(500, Math.round(v * 0.7 / 250) * 250);
+    S.auctions.push({ id: 'a' + S.nextId++, road: r.id, from: co.id, value: v, reserve, bid: reserve, expires: S.m + CONFIG.auctionMonths });
+  }
+  S.offers = S.offers.filter((o) => o.co !== co.id);
+  toast(`${info.name} has gone bust. Its roads are up for auction.${lost ? ' Your shares in it are now worthless.' : ''}`, 'bad', () => openPanel('companies'));
+}
+function auctionRivalBids(a) {
+  return activeCos().map((co) => {
+    const room = co.cash + creditRoom(co);
+    const bid = Math.round(a.value * between(0.75, 1.3) * (coInfo(co).style === 'aggressive' ? 1.1 : 1) / 250) * 250;
+    return bid >= a.reserve && bid <= room && roadsOf(co).length < CONFIG.coMaxRoads ? { co: co.id, name: coInfo(co).name, bid } : null;
+  }).filter(Boolean).sort((x, y) => y.bid - x.bid);
+}
+function auctionSell(a, winner) {
+  const r = S.roads.find((x) => x.id === a.road);
+  S.auctions = S.auctions.filter((x) => x !== a);
+  if (!r) return;
+  if (winner === 'me') { r.owner = null; r.cb = 0; S.flags.boughtRoad = true; return; }
+  if (winner) { const co = coById(winner.co); co.cash -= winner.bid; r.owner = co.id; r.cb = Math.round(between(...styleOf(co).condBias)); return; }
+  toTrunk(r);
+}
+function auctionsTick() {
+  for (const a of [...S.auctions]) {
+    const r = S.roads.find((x) => x.id === a.road);
+    if (!r) { S.auctions = S.auctions.filter((x) => x !== a); continue; }
+    if (S.m < a.expires) continue;
+    const w = auctionRivalBids(a)[0];
+    auctionSell(a, w || null);
+    toast(w ? `${w.name} bought the ${roadName(r)} at auction for ${fmtMoney(w.bid)}.` : `Nobody bought the ${roadName(r)} at auction. It passes to the government as a free road.`, 'info');
+  }
+}
+function placeAuctionBid(id) {
+  const a = S.auctions.find((x) => x.id === id); if (!a) return;
+  const r = S.roads.find((x) => x.id === a.road); if (!r) return;
+  if (S.cash < a.bid) return toast(`You need ${fmtMoney(a.bid)} to bid.`, 'bad');
+  const rivals = auctionRivalBids(a), best = rivals[0];
+  const rows = [...rivals.map((b) => ({ name: b.name, bid: b.bid })), { name: 'Your company', bid: a.bid, me: true }].sort((x, y) => y.bid - x.bid);
+  const win = !best || a.bid > best.bid;
+  const tbl = `<table>${rows.map((b, i) => `<tr class="${b.me ? 'me' : ''}"><td>${i === 0 ? '★ ' : ''}${esc(b.name)}</td><td>${fmtMoney(b.bid)}</td></tr>`).join('')}</table>`;
+  const name = roadName(r);
+  if (win) { S.cash -= a.bid; S.capex += a.bid; auctionSell(a, 'me'); checkGoals(); }
+  else auctionSell(a, best);
+  showModal(`${name} auction`, (win ? `<p class="goodt"><b>You bought the road for ${fmtMoney(a.bid)}.</b></p>` : `<p><b>${esc(best.name)}</b> outbid you.</p>`) + tbl + '<p class="note">Sealed bids. The highest bid above the reserve wins.</p>', [{ label: 'OK', act: 'closeModal', pri: true }]);
+  refreshPanel(); updateCoBadge();
+}
+// ---- rivals offering for your roads ----
+function rivalOffer(co) {
+  if (controls(co.id) || S.offers.length >= 2) return;
+  const cands = S.roads.filter((r) => isMine(r) && r.kind === 'road' && r.status === 'open' && (r.pm || 0) > 20 && !(r.contract && r.contract.type === 'dandb') && !S.offers.some((o) => o.road === r.id));
+  if (!cands.length) return;
+  const r = cands.sort((p, q) => q.pm - p.pm)[Math.floor(rand() * Math.min(3, cands.length))];
+  const price = Math.round(roadValue(r, true).value * between(1.15, 1.45) / 250) * 250;
+  if (price < 1000 || co.cash + creditRoom(co) < price) return;
+  const o = { id: 'o' + S.nextId++, co: co.id, road: r.id, price, expires: S.m + CONFIG.offerMonths };
+  S.offers.push(o);
+  toast(`${coInfo(co).name} offers ${fmtMoney(price)} for your ${roadName(r)}. Tap to answer.`, 'info', () => showOffer(o.id));
+}
+function offersTick() { S.offers = S.offers.filter((o) => S.m < o.expires && S.roads.some((r) => r.id === o.road && isMine(r)) && !coById(o.co).bust); }
+function showOffer(id) {
+  const o = S.offers.find((x) => x.id === id); if (!o) return toast('That offer has lapsed.', 'info');
+  const r = S.roads.find((x) => x.id === o.road), co = coById(o.co), v = roadValue(r, true);
+  showModal(`Offer for your ${roadName(r)}`, `<p><b>${esc(coInfo(co).name)}</b> offers <b>${fmtMoney(o.price)}</b>.</p>${valuationRows(roadValueLines(v))}<p class="note">It earns about ${fmtMoney(r.pm * 12)} a year. The offer lapses in ${fmtDate(o.expires)}.</p>`,
+    [{ label: 'Decline', act: 'offerNo', v: o.id }, { label: `Sell for ${fmtMoney(o.price)}`, act: 'offerYes', v: o.id, pri: true }]);
+}
+function acceptOffer(id) {
+  const o = S.offers.find((x) => x.id === id); if (!o) return;
+  const r = S.roads.find((x) => x.id === o.road), co = coById(o.co); if (!r || !co) return;
+  S.cash += o.price; co.cash -= o.price;
+  r.owner = co.id; r.cb = Math.round(between(...styleOf(co).condBias));
+  S.offers = S.offers.filter((x) => x.road !== r.id);
+  toast(`You sold the ${roadName(r)} to ${coInfo(co).name} for ${fmtMoney(o.price)}.`, 'good');
+  if (UI.panel && UI.panel.id === r.id) renderPanel(true);
+}
+
+// ---- valuation ----
+// Road value = yearly profit x multiple (capped by concession years left), or an asset floor,
+// less catch-up maintenance. Roads still being built are valued at what has been spent.
+function roadValue(r, trueView, mult = 9) {
+  if (r.status === 'act' || r.status === 'build') return { value: Math.round(r.cost * 0.8), building: true, spent: r.cost, prof: 0, mult, conc: 0, catchUp: 0, book: 0 };
+  const cond = viewCond(r, trueView), prof = Math.max(0, (r.pm || 0) * 12);
+  let years = Infinity; if (r.contract && r.contract.type !== 'dandb') years = Math.max(0, (r.contract.end - S.m) / 12);
+  const conc = years < mult ? prof * (mult - years) : 0;
+  const catchUp = costResurface(r, cond) - 50;
+  const book = Math.round(r.cost * cond / 100 * 0.4);
+  const earn = prof * mult - conc;
+  const value = Math.max(0, Math.round((Math.max(earn, book) - catchUp) / 50) * 50);
+  return { value, prof, mult, conc, catchUp, book, floor: book > earn, cond, years };
+}
+function coMult(co) { return CONFIG.valMultMin + (CONFIG.valMultMax - CONFIG.valMultMin) * clamp((co.rep - 30) / 50, 0, 1); }
+function coValue(co, trueView = false) {
+  const mult = coMult(co); let prof = 0, conc = 0, catchUp = 0, book = 0, building = 0;
+  for (const r of roadsOf(co)) {
+    const v = roadValue(r, trueView, mult);
+    if (v.building) { building += v.value; continue; }
+    prof += v.prof; conc += v.conc; catchUp += v.catchUp; book += v.book;
+  }
+  const earn = prof * mult - conc, ops = Math.max(earn, book) - catchUp;
+  const hidden = trueView ? co.hidden : 0;
+  const value = Math.round((ops + building + co.cash - co.debt - hidden) / 50) * 50;
+  return { value, prof, mult, conc, catchUp, book, floor: book > earn, building, cash: co.cash, debt: co.debt, hidden, trueView };
+}
+function valuationRows(lines) { return `<div class="val">${lines.map(([k, v, cls]) => `<div class="${cls || ''}"><span>${k}</span><b>${v}</b></div>`).join('')}</div>`; }
+const neg = (v) => (v > 0.5 ? '−' + fmtMoney(v) : fmtMoney(0));
+function roadValueLines(v) {
+  if (v.building) return [['Spent so far', fmtMoney(v.spent)], ['Value while building (80%)', fmtMoney(v.value), 'tot']];
+  const L = [['Yearly profit', fmtMoney(v.prof)], [`× ${v.mult.toFixed(1)} years of profit`, fmtMoney(v.prof * v.mult)]];
+  if (v.conc > 0.5) L.push([`Concession ends in ${v.years.toFixed(1)} years`, neg(v.conc)]);
+  if (v.floor) L.push(['Asset value floor (40% of build cost × condition)', fmtMoney(v.book)]);
+  L.push([`Catch-up maintenance at ${Math.round(v.cond)}% condition`, neg(v.catchUp)]);
+  L.push(['Value', fmtMoney(v.value), 'tot']);
+  return L;
+}
+function coValueLines(v) {
+  const L = [['Yearly profit from roads', fmtMoney(v.prof)], [`× ${v.mult.toFixed(1)} (multiple from reputation)`, fmtMoney(v.prof * v.mult)]];
+  if (v.conc > 0.5) L.push(['Concessions ending soon', neg(v.conc)]);
+  if (v.floor) L.push(['Asset value floor applies', fmtMoney(v.book)]);
+  L.push(['Catch-up maintenance', neg(v.catchUp)]);
+  if (v.building) L.push(['Roads being built', '+' + fmtMoney(v.building)]);
+  L.push(['Cash', (v.cash >= 0 ? '+' : '') + fmtMoney(v.cash)], ['Debt', neg(v.debt)]);
+  L.push(v.trueView ? ['Hidden debts', neg(v.hidden), v.hidden ? 'badt' : ''] : ['Hidden debts', 'not known', 'muted']);
+  L.push(['Value', fmtMoney(v.value), 'tot']);
+  return L;
+}
+// Prices use the reported figures, as the market sees them.
+function blockPrice(co) { return Math.max(250, Math.round(coValue(co).value / CONFIG.shareBlocks * (1 + CONFIG.sharePriceRise * co.blocks) / 50) * 50); }
+function sellPrice(co) { return Math.max(200, Math.round(coValue(co).value / CONFIG.shareBlocks * (1 - CONFIG.shareSellDiscount) / 50) * 50); }
+function takeoverPrice(co) { return Math.max(1000, Math.round(Math.max(0, coValue(co).value) * (1 + styleOf(co).premium) * (CONFIG.shareBlocks - co.blocks) / CONFIG.shareBlocks / 250) * 250); }
+function mergePrice(co) { return Math.max(0, Math.round(Math.max(0, coValue(co).value) * (CONFIG.shareBlocks - co.blocks) / CONFIG.shareBlocks / 250) * 250); }
+function roadAsk(r) { const co = coById(r.owner); const prem = co ? 1.2 + 0.5 * styleOf(co).premium : 1.3; return Math.max(1000, Math.round(roadValue(r, false).value * prem / 250) * 250); }
+function ddCost(co) { return Math.max(CONFIG.ddMin, Math.round(CONFIG.ddFrac * Math.max(0, coValue(co).value) / 50) * 50); }
+
+// ---- buying ----
+function buyBlock(co) {
+  if (co.blocks >= CONFIG.shareBlocks) return;
+  const p = blockPrice(co); if (!spend(p)) return;
+  co.blocks++; co.cash += Math.round(p * 0.2);   // a little goes to the company as new capital
+  toast(`Your stake in ${coInfo(co).name} is now ${co.blocks * 10}%.${co.blocks === CONFIG.controlBlocks ? ' You have control.' : ''}`, 'good');
+  if (co.blocks >= CONFIG.shareBlocks) absorb(co, 'shares');
+  renderPanel(true);
+}
+function sellBlock(co) { if (!co.blocks) return; const p = sellPrice(co); co.blocks--; S.cash += p; toast(`Sold 10% of ${coInfo(co).name} for ${fmtMoney(p)}.`, 'good'); renderPanel(true); }
+function absorb(co, how) {
+  const info = coInfo(co), knew = ddKnown(co), roads = roadsOf(co);
+  let worse = 0;
+  for (const r of roads) { worse += Math.max(0, viewCond(r, false) - r.cond); r.owner = null; r.cb = 0; }
+  S.cash += Math.round(co.cash); S.loan += Math.round((co.debt + co.hidden) / 50) * 50;
+  const notes = [];
+  if (co.hidden && !knew) notes.push(`Hidden debts of ${fmtMoney(co.hidden)} came to light and were added to your loan`);
+  if (roads.length && worse / roads.length > 3 && !knew) notes.push(`its roads are in worse condition than reported`);
+  co.gone = true; co.goneAt = S.m; co.blocks = CONFIG.shareBlocks;
+  S.offers = S.offers.filter((o) => o.co !== co.id);
+  S.flags.tookOver = true; S.flags.boughtRoad = S.flags.boughtRoad || roads.length > 0;
+  refreshLinks();
+  showModal(`${info.name} is yours`, `<p>You now own all ${roads.length} of its road${roads.length === 1 ? '' : 's'}. Its cash (${fmtMoney(co.cash)}) and debt (${fmtMoney(co.debt + co.hidden)}) are now yours.</p>${notes.length ? `<p class="badt">${notes.join('. ')}.</p>` : ''}`, [{ label: 'OK', act: 'closeModal', pri: true }]);
+  checkGoals(); updateCoBadge();
+}
+function buyRoad(r) {
+  const co = coById(r.owner); if (!co || co.bust) return;
+  const p = roadAsk(r), knew = ddKnown(co); if (!spend(p)) return;
+  co.cash += p;
+  const rep = viewCond(r, false);
+  r.owner = null; r.cb = 0; S.flags.boughtRoad = true;
+  S.offers = S.offers.filter((o) => o.road !== r.id);
+  let msg = `You bought the ${roadName(r)} from ${coInfo(co).name} for ${fmtMoney(p)}.`;
+  if (!knew && rep - r.cond > 3) msg += ` The surface turns out to be ${Math.round(r.cond)}%, not the ${Math.round(rep)}% reported.`;
+  toast(msg, !knew && rep - r.cond > 3 ? 'bad' : 'good', () => selectRoad(r.id));
+  closeModal(); checkGoals(); refreshLinks(); renderPanel(true);
+}
+function updateCoBadge() {
+  const b = document.getElementById('coBadge'); if (!b || !S) return;
+  const n = (S.auctions || []).length + (S.offers || []).length;
+  b.textContent = n; b.classList.toggle('hidden', !n);
+}
+
+// ---- panels ----
+function coSwatch(co) { return `<i class="cosw" style="background:${coInfo(co).col}"></i>`; }
+function panelCompanies() {
+  const all = S.roads.filter((r) => r.kind === 'road' && (r.status === 'open' || r.status === 'works'));
+  const mine = all.filter(isMine).length;
+  let h = `<div class="ph">Companies</div><div class="sub">You own ${mine} of the ${all.length} open toll roads in Britain</div>`;
+  for (const o of S.offers) {
+    const r = S.roads.find((x) => x.id === o.road), co = coById(o.co); if (!r || !co) continue;
+    h += `<div class="card hl"><div class="row"><b>Offer for your ${roadName(r)}</b></div><div class="note">${coSwatch(co)}${esc(coInfo(co).name)} offers <b>${fmtMoney(o.price)}</b>. Lapses ${fmtDate(o.expires)}.</div><div class="btns">${btn('Details', 'offerShow', { v: o.id })}${btn('Decline', 'offerNo', { v: o.id })}${btn(`Sell ${fmtMoney(o.price)}`, 'offerYes', { v: o.id }, 'pri')}</div></div>`;
+  }
+  for (const a of S.auctions) {
+    const r = S.roads.find((x) => x.id === a.road), co = coById(a.from); if (!r) continue;
+    h += `<div class="card"><div class="row"><b>Auction: ${roadName(r)}</b><span class="tag">closes ${fmtDate(a.expires)}</span></div>`;
+    h += `<div class="note">From ${co ? esc(coInfo(co).name) : 'a bankrupt company'}, now with the receivers. Valued at ${fmtMoney(a.value)}, reserve ${fmtMoney(a.reserve)}. It earns about ${fmtMoney(Math.max(0, r.pm * 12))} a year at ${Math.round(r.cond)}% condition.</div>`;
+    h += row('Your sealed bid', stepper('aucStep', a.id, 'x', fmtMoney(a.bid)));
+    h += `<div class="btns">${btn('Show road', 'selRoad', { id: r.id })}${btn(`Bid ${fmtMoney(a.bid)}`, 'aucBid', { v: a.id }, 'pri', S.cash < a.bid)}</div></div>`;
+  }
+  for (const co of S.companies) {
+    const info = coInfo(co);
+    if (co.gone) { h += `<div class="card co gone">${coSwatch(co)}<b>${esc(info.name)}</b><div class="note">Taken over by you in ${yearOf(co.goneAt)}.</div></div>`; continue; }
+    if (co.bust) { h += `<div class="card co gone">${coSwatch(co)}<b>${esc(info.name)}</b><div class="note">Went bust in ${yearOf(co.bustAt)}.</div></div>`; continue; }
+    const v = coValue(co), roads = roadsOf(co);
+    h += `<button class="card co" data-act="coOpen" data-id="${co.id}"><div class="row"><span>${coSwatch(co)}<b>${esc(info.name)}</b></span><span class="tag">${STYLE[info.style].name}</span></div>`;
+    h += `<div class="cogrid"><span><small>Roads</small>${roads.length}</span><span><small>Value</small>${fmtMoney(v.value)}</span><span><small>Profit</small>${fmtMoney(co.pm * 12)}/yr</span><span><small>Debt</small>${fmtMoney(co.debt)}</span><span><small>Per 10%</small>${fmtMoney(blockPrice(co))}</span><span><small>Your stake</small>${co.blocks * 10}%${controls(co.id) ? ' ★' : ''}</span></div></button>`;
+  }
+  h += `<div class="note">Tap a company to see its valuation, buy shares, buy single roads or take it over. Owning ${CONFIG.controlBlocks * 10}% gives you control.</div>`;
+  return h;
+}
+function panelCompany(id) {
+  const co = coById(id); if (!co) return '';
+  const info = coInfo(co), st = STYLE[info.style];
+  let h = `<div class="ph">${coSwatch(co)}${esc(info.name)}</div><div class="sub">${st.name} · based in ${info.home} · reputation ${Math.round(co.rep)}</div><div class="note">${st.desc}</div>`;
+  if (co.gone || co.bust) return h + `<div class="card note">${co.gone ? 'You took this company over.' : 'This company has gone bust.'}</div>`;
+  const known = ddKnown(co), v = coValue(co, false);
+  if (known) {
+    const t = coValue(co, true);
+    h += `<div class="sec"><h4>Valuation after due diligence</h4>${valuationRows(coValueLines(t))}<div class="note">From the checks made in ${fmtDate(co.dd)}. The company itself reports ${fmtMoney(v.value)}, and share prices follow that figure.</div></div>`;
+  } else h += `<div class="sec"><h4>Valuation as reported</h4>${valuationRows(coValueLines(v))}<div class="note">These are the company's own figures. Due diligence shows hidden debts and the true state of the roads.</div></div>`;
+  const bp = blockPrice(co), ctl = controls(co.id);
+  h += `<div class="sec"><h4>Shares</h4>` + row('Your stake', `${co.blocks * 10}%${ctl ? ' · you have control' : ''}`) + row('Price per 10%', fmtMoney(bp)) + row('Sell 10% for', fmtMoney(sellPrice(co)));
+  h += `<div class="btns">${btn(`Buy 10% <small>${fmtMoney(bp)}</small>`, 'coBuy', { id: co.id }, 'pri', S.cash < bp || co.blocks >= CONFIG.shareBlocks)}${btn('Sell 10%', 'coSell', { id: co.id }, '', !co.blocks)}</div>`;
+  h += `<div class="note">Each block you buy raises the price of the next. You earn dividends every January. With ${CONFIG.controlBlocks * 10}% you control the company: it stops price wars against you, you can join its roads, and you can merge it into yours.</div>`;
+  if (ctl) { const mp = mergePrice(co); h += btn(`Merge into your company <small>${fmtMoney(mp)}</small>`, 'coMerge', { id: co.id }, 'full pri', S.cash < mp); h += `<div class="note">Buys out the other shareholders at value with no premium. Its roads, cash and debts become yours.</div>`; }
+  h += `</div>`;
+  const tp = takeoverPrice(co);
+  h += `<div class="sec"><h4>Takeover</h4><div class="note">The board will sell the ${100 - co.blocks * 10}% you do not own for its value plus a ${Math.round(st.premium * 100)}% premium.</div>`;
+  h += btn(`Take over <small>${fmtMoney(tp)}</small>`, 'coTakeover', { id: co.id }, 'full', S.cash < tp) + `</div>`;
+  h += `<div class="sec"><h4>Due diligence</h4>`;
+  if (co.ddAt != null) h += `<div class="note">Your accountants report in ${fmtDate(co.ddAt)}.</div>`;
+  else if (known) {
+    h += row('Hidden debts', co.hidden ? fmtMoney(co.hidden) : 'none', co.hidden ? 'badt' : 'goodt');
+    for (const r of roadsOf(co)) if (r.status === 'open' || r.status === 'works') h += row(esc(roadName(r)), `${Math.round(r.cond)}% <small>reported ${Math.round(viewCond(r, false))}%</small>`, viewCond(r, false) - r.cond > 3 ? 'badt' : '');
+  }
+  if (co.ddAt == null) h += `<div class="note">Accountants and engineers check the books and the roads. Takes a month and reveals hidden debts and the true condition of every road.</div>` + btn(`${known ? 'Check again' : 'Commission'} <small>${fmtMoney(ddCost(co))}</small>`, 'coDD', { id: co.id }, 'full', S.cash < ddCost(co));
+  h += `</div><div class="sec"><h4>Roads</h4>`;
+  const roads = roadsOf(co);
+  h += roads.length ? roads.map((r) => `<button class="li" data-act="selRoad" data-id="${r.id}"><span>${roadName(r)}</span><span class="v">${r.status === 'act' || r.status === 'build' ? 'building' : fmtNum(r.cars + r.lorries) + '/day'}</span></button>`).join('') : '<div class="note">No roads at the moment.</div>';
+  h += `</div>`;
+  return h;
+}
+function panelRivalRoad(r) {
+  const co = coById(r.owner), rcv = r.owner === 'rcv', known = co && ddKnown(co), building = r.status === 'act' || r.status === 'build';
+  const col = ownerCol(r);
+  let h = `<div class="ph">${roadName(r)}</div><div class="sub"><i class="cosw" style="background:${col}"></i>${esc(ownerName(r))}${r.contract ? ' · ' + CTYPE[r.contract.type] : ''}</div><div class="sub">${statusText(r)}</div>`;
+  if (building) {
+    const prog = r.status === 'build' ? clamp(1 - (r.sm - S.frac) / r.smTotal, 0, 1) : 0;
+    h += `<div class="bar"><i style="width:${prog * 100}%;background:${col}"></i></div>` + row('Length', fmtKm(r.len)) + row('Opens', fmtDate(S.m + r.sm + (r.status === 'act' ? r.buildMonths : 0)));
+  } else {
+    h += `<div class="sec"><h4>Traffic and money</h4>` + row('Vehicles a day', fmtNum(r.cars + r.lorries)) + row('Tolls', r.contract && r.contract.type === 'shadow' ? 'shadow toll' : `${fmtD(r.tollCar)} car · ${fmtD(r.tollLorry)} lorry`);
+    h += row('Profit', fmtMoney(r.pm || 0) + '/mo', (r.pm || 0) >= 0 ? 'goodt' : 'badt') + row('Speed limit', effLimit(r) + ' mph') + row('Accidents so far', r.accidents);
+    const c = viewCond(r, known);
+    h += row(known ? 'Condition' : 'Condition (reported)', Math.round(c) + '%', c < 35 ? 'badt' : c < 60 ? 'warnt' : '') + `</div>`;
+  }
+  if (rcv) return h + `<div class="card note">This road is up for auction. Bid for it in Companies.</div>` + btn('Open Companies', 'tool', { v: 'companies' }, 'full');
+  if (!co) return h;
+  if (controls(co.id)) h += `<div class="note goodt">You control ${esc(coInfo(co).name)}, so you can join new roads onto this one.</div>`;
+  if (!building) {
+    const v = roadValue(r, false), ask = roadAsk(r);
+    h += `<div class="sec"><h4>Buy this road</h4>${valuationRows(roadValueLines(v))}` + row('Asking price', fmtMoney(ask), 'warnt');
+    if (!known) h += `<div class="note">Figures are as reported by the company. Due diligence on ${esc(coInfo(co).name)} would show the true condition.</div>`;
+    h += btn(`Buy for ${fmtMoney(ask)}`, 'roadBuy', { id: r.id }, 'full pri', S.cash < ask) + `</div>`;
+  }
+  if (r.risk && building) h += registerHTML(r);
+  h += btn(`About ${esc(coInfo(co).name)}`, 'coOpen', { id: co.id }, 'full');
+  return h;
+}
 
 /* ============================== RENDERING =========================== */
 const cv = $('#map'), ctx = cv.getContext('2d');
@@ -1517,6 +2470,7 @@ function draw() {
   drawHistoricMarkers();
   for (const r of S.roads) drawRoad(r);
   for (const r of S.roads) drawVehicles(r);
+  drawJunctions();
   drawPreview();
   drawLabels();
   for (const m of UI.marks) {
@@ -1596,13 +2550,13 @@ function drawRoad(r) {
   const bb = r._bb || (r._bb = bboxOf(r.kind === 'bypass' ? r._an.arcs.flat() : r.pts));
   const v0 = s2w(0, 0), v1 = s2w(W, H);
   if (!inBox(bb, [v0[0] - 5, v0[1] - 5, v1[0] + 5, v1[1] + 5])) return;
-  const sel = UI.selected === r.id;
+  const sel = UI.selected === r.id, oc = ownerCol(r);
   const arcs = r.kind === 'bypass' ? r._an.arcs : [r.pts];
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   if (sel) for (const a of arcs) { linePath(a); ctx.strokeStyle = 'rgba(242,201,92,.55)'; ctx.lineWidth = w + 10; ctx.stroke(); }
   if (r.status === 'act' || r.status === 'build') {
     for (const a of arcs) {
-      linePath(a); ctx.strokeStyle = 'rgba(255,250,235,.9)'; ctx.lineWidth = w + 2; ctx.stroke();
+      linePath(a); ctx.strokeStyle = oc || 'rgba(255,250,235,.9)'; ctx.lineWidth = w + (oc ? 3 : 2); ctx.stroke();
       ctx.setLineDash([6, 5]); ctx.strokeStyle = col; ctx.globalAlpha = 0.6; ctx.lineWidth = w; ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
     }
     let label = 'Act pending';
@@ -1610,16 +2564,17 @@ function drawRoad(r) {
       const prog = clamp(1 - (r.sm - S.frac) / r.smTotal, 0, 1);
       partialPath(pts, cum, 0, L * prog); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke();
       label = Math.round(prog * 100) + '% built';
-      if (z > 1.5) { const p = pointAt(pts, cum, L * prog), s = w2s(p[0], p[1]); drawCrane(s[0], s[1]); }
+      if (r.stopped) label = 'Work stopped';
+      if (z > 1.5 && (!oc || z > 3)) { const p = pointAt(pts, cum, L * prog), s = w2s(p[0], p[1]); drawCrane(s[0], s[1]); }
     }
-    const m = pointAt(pts, cum, L / 2), s = w2s(m[0], m[1]);
-    chip(s[0], s[1] - w - 9, label, '#2a3b4b', '#f4ecd8');
+    if (!oc || sel || z > 3) { const m = pointAt(pts, cum, L / 2), s = w2s(m[0], m[1]); chip(s[0], s[1] - w - 9, (oc ? coShort(r) + ' · ' : '') + label, oc || '#2a3b4b', '#f4ecd8'); }
     return;
   }
-  for (const a of arcs) { linePath(a); ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = w + 3; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke(); }
+  for (const a of arcs) { linePath(a); ctx.strokeStyle = oc || '#fffaf0'; ctx.lineWidth = w + (oc ? 4 : 3); ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke(); }
   if (r.lanes > 1) for (const a of arcs) { linePath(a); ctx.strokeStyle = 'rgba(255,250,235,.85)'; ctx.lineWidth = 0.9; ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]); }
   if (r.kind === 'road') for (const run of r._an.runs) drawWaterCrossing(run, w, col);
   if (z >= 1.5) for (const c of r._an.crossings) drawCrossingIcon(c, w, z > 12 || (sel && z > 5));
+  if (z >= 1.5 && r.xo) for (const x of r.xo) drawCrossingIcon({ x: x[0], y: x[1], ang: x[2], cls: 'over' }, w, false);
   if (r.kind === 'road' && z >= 3) { drawTollBooth(r, 0); drawTollBooth(r, 1); }
   const bad = !isOpen(r), works = r.status === 'works';
   if (bad || works) for (const a of arcs) { linePath(a); ctx.setLineDash([5, 5]); ctx.strokeStyle = bad ? '#d63c2f' : '#e98a2b'; ctx.lineWidth = Math.max(2, w * 0.6); ctx.stroke(); ctx.setLineDash([]); }
@@ -1635,9 +2590,36 @@ function drawRoad(r) {
   }
   if (sel || z > 9) {
     const m = pointAt(pts, cum, L * 0.5), s = w2s(m[0], m[1]);
-    const txt = r.contract && r.contract.type === 'shadow' ? 'shadow toll' : fmtD(r.tollCar) + ' · ' + effLimit(r) + ' mph';
-    chip(s[0], s[1] + w + 10, txt, '#fffaf0', '#2a3440');
+    const txt = (oc ? coShort(r) + ' · ' : '') + (r.contract && r.contract.type === 'shadow' ? 'shadow toll' : fmtD(r.tollCar) + ' · ' + effLimit(r) + ' mph');
+    chip(s[0], s[1] + w + 10, txt, oc || '#fffaf0', oc ? '#fff' : '#2a3440');
   }
+}
+function coShort(r) { if (r.owner === 'rcv') return 'For sale'; const co = coById(r.owner); return co ? coInfo(co).short : ''; }
+function drawJunctions() {
+  if (cam.z < 1.1 || !S.junctions.length) return;
+  const rad = clamp(2.6 + cam.z * 0.22, 3, 7);
+  S.junctions.forEach((j, i) => {
+    if (j.temp || !onScreen(j.x, j.y, 10)) return;
+    const n = S.towns.length + i, live = S.roads.some((r) => r.kind === 'road' && (r.a === n || r.b === n || (j.on && j.on.includes(r.id))));
+    if (!live) return;
+    const s = w2s(j.x, j.y);
+    ctx.beginPath(); ctx.arc(s[0], s[1], rad, 0, Math.PI * 2); ctx.fillStyle = '#fffaf0'; ctx.fill(); ctx.strokeStyle = '#2a3440'; ctx.lineWidth = 1.8; ctx.stroke();
+    ctx.beginPath(); ctx.arc(s[0], s[1], rad * 0.38, 0, Math.PI * 2); ctx.fillStyle = '#2a3440'; ctx.fill();
+    if (cam.z > 7) { ctx.font = '600 10px system-ui,sans-serif'; ctx.fillStyle = '#2a3440'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(j.name, s[0] + rad + 4, s[1]); }
+  });
+}
+function drawJunctionMark(x, y, ring) {
+  const s = w2s(x, y), rad = 6;
+  ctx.beginPath(); ctx.arc(s[0], s[1], rad, 0, Math.PI * 2); ctx.fillStyle = '#fffaf0'; ctx.fill(); ctx.strokeStyle = ring || '#d9a92e'; ctx.lineWidth = 2.4; ctx.stroke();
+  ctx.beginPath(); ctx.arc(s[0], s[1], 2.2, 0, Math.PI * 2); ctx.fillStyle = '#2a3440'; ctx.fill();
+}
+// diagonal hatching over a risky stretch of a planned route
+function hatch(a, b, col) {
+  const p = w2s(a[0], a[1]), q = w2s(b[0], b[1]), dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy); if (L < 2) return;
+  const ux = dx / L, uy = dy / L, nx = -uy, ny = ux, step = 6, hw = 5;
+  ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.beginPath();
+  for (let s = step / 2; s < L; s += step) { const x = p[0] + ux * s, y = p[1] + uy * s; ctx.moveTo(x - nx * hw - ux * 2.5, y - ny * hw - uy * 2.5); ctx.lineTo(x + nx * hw + ux * 2.5, y + ny * hw + uy * 2.5); }
+  ctx.stroke();
 }
 function drawWaterCrossing(run, w, col) {
   const a = w2s(run.p0[0], run.p0[1]), b = w2s(run.p1[0], run.p1[1]), dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
@@ -1697,7 +2679,7 @@ function drawCrossingIcon(c, w, showCost) {
   if (showCost) chip(s[0] + nx * (o + 14), s[1] + ny * (o + 14), fmtMoney(c.cost), '#fffaf0', '#2a3440');
 }
 function drawTollBooth(r, end) {
-  const L = r._cum[r._cum.length - 1], t = S.towns[end ? r.b : r.a], d = clamp(townR(t) + 0.4, 0.3, L * 0.3);
+  const L = r._cum[r._cum.length - 1], n = end ? r.b : r.a, d = isTownNode(n) ? clamp(townR(S.towns[n]) + 0.4, 0.3, L * 0.3) : clamp(0.35, 0.1, L * 0.3);
   const p = pointAt(r._pts, r._cum, end ? L - d : d), s = w2s(p[0], p[1]), nx = -Math.sin(p[2]), ny = Math.cos(p[2]), w = roadWidth(r);
   ctx.strokeStyle = '#c0392b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(s[0] - nx * (w / 2 + 3), s[1] - ny * (w / 2 + 3)); ctx.lineTo(s[0] + nx * (w / 2 + 3), s[1] + ny * (w / 2 + 3)); ctx.stroke();
   const hx = s[0] + nx * (w / 2 + 9), hy = s[1] + ny * (w / 2 + 9);
@@ -1718,11 +2700,15 @@ function drawGale(x, y) {
   for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(x - 9, y + i * 4 - 4); ctx.lineTo(x + 3 - i * 2, y + i * 4 - 4); ctx.arc(x + 3 - i * 2, y + i * 4 - 6, 2, Math.PI / 2, -Math.PI / 2, true); ctx.stroke(); }
 }
 const CAR_COLS = ['#1f3b57', '#7a1f1f', '#2f4f2f', '#3b3b3b', '#5a3d1f', '#e8e0c8', '#2a5d8f'];
+function dotLinks(r) {
+  const L = r._cum[r._cum.length - 1];
+  return r.kind === 'road' && r._links && r._links.length ? r._links : [{ k: 0, s0: 0, s1: L, frac: 1, a: r.a, b: r.b }];
+}
 function drawVehicles(r) {
   if (!r._dots.length || !r._pts || r._pts.length < 2) return;
-  const w = roadWidth(r), off = Math.max(1.2, w * 0.27), L = r._cum[r._cum.length - 1], sprites = cam.z >= 2.5, k = clamp(cam.z / 10, 0.75, 1.5);
+  const w = roadWidth(r), off = Math.max(1.2, w * 0.27), sprites = cam.z >= 2.5, k = clamp(cam.z / 10, 0.75, 1.5), links = dotLinks(r);
   for (const d of r._dots) {
-    const p = pointAt(r._pts, r._cum, d.t * L), s = w2s(p[0], p[1]);
+    const Lk = links[d.k] || links[0], p = pointAt(r._pts, r._cum, Lk.s0 + d.t * (Lk.s1 - Lk.s0)), s = w2s(p[0], p[1]);
     if (s[0] < -10 || s[0] > W + 10 || s[1] < -10 || s[1] > H + 10) continue;
     const head = p[2] + (d.dir < 0 ? Math.PI : 0), lx = Math.sin(head) * off, ly = -Math.cos(head) * off;   // keep left
     const x = s[0] + lx, y = s[1] + ly;
@@ -1818,9 +2804,15 @@ function drawPreview() {
         ctx.stroke(); ctx.setLineDash([]);
       }
     });
+    an.lineSegs[0].forEach((parts, i) => {
+      const a = pts[i], b = pts[i + 1]; if (!a || !b) return;
+      for (const p of parts) if ((GROUND_RISK[p.k] || 0) >= 2) hatch([a[0] + (b[0] - a[0]) * p.t0, a[1] + (b[1] - a[1]) * p.t0], [a[0] + (b[0] - a[0]) * p.t1, a[1] + (b[1] - a[1]) * p.t1], GROUND_RISK[p.k] >= 3 ? 'rgba(120,20,15,.85)' : 'rgba(60,30,20,.65)');
+    });
     for (const c of an.crossings) drawCrossingIcon(c, 5.5, cam.z > 3.5);
+    if (an.roadX) for (const x of an.roadX) { if (x.cls === 'junction') drawJunctionMark(x.x, x.y); else drawCrossingIcon({ x: x.x, y: x.y, ang: x.ang, cls: 'over' }, 5.5, cam.z > 3.5); }
     if (cam.z > 1.2) for (const run of an.runs) { const m = [(run.p0[0] + run.p1[0]) / 2, (run.p0[1] + run.p1[1]) / 2], s = w2s(m[0], m[1]); chip(s[0], s[1] - 14, `${CROSS[run.kind].short} ${fmtMoney(run.cost)}`, '#2f84c4', '#fff'); }
   }
+  if (B && !B.bypass) for (const e of [B.a, B.b]) if (e != null && (typeof e !== 'number' || e >= S.towns.length)) { const q = endXY(e); drawJunctionMark(q[0], q[1]); }
   for (const h of handles()) {
     const s = w2s(h.x, h.y);
     ctx.beginPath(); ctx.arc(s[0], s[1], h.type === 'mid' ? 6 : 8, 0, Math.PI * 2);
@@ -1847,22 +2839,27 @@ function updateAnim(dt) {
   const gs = UI.running ? UI.speed : 0;
   for (const r of S.roads) {
     if (!r._pts || r._pts.length < 2) continue;
-    const veh = isOpen(r) ? r.cars + r.lorries : 0;
-    const target = veh > 5 ? clamp(Math.round(veh / 110), 1, 45) : 0;
-    while (r._dots.length < target) {
-      const lorry = rand() < r.lorries / Math.max(1, veh);
-      r._dots.push({ t: rand(), dir: rand() < 0.5 ? 1 : -1, kind: lorry ? 'lorry' : rand() < 0.08 ? 'bus' : 'car', col: pick(CAR_COLS) });
+    const veh = isOpen(r) ? r.cars + r.lorries : 0, links = dotLinks(r), L = r._cum[r._cum.length - 1];
+    if (r._dk !== links.length) { r._dots = []; r._dk = links.length; }
+    // vehicles are spread by section, so traffic visibly splits at junctions
+    const lvOK = r.lv && r.lv.length === links.length;
+    for (const Lk of links) {
+      const lv = !isOpen(r) ? 0 : links.length === 1 ? veh : lvOK ? r.lv[Lk.k] * veh / Math.max(1, r.cars + 2 * r.lorries) : veh;
+      const target = lv > 5 ? clamp(Math.round(lv / 110 * Math.max(0.3, Math.sqrt(Lk.frac))), 1, 45) : 0;
+      let have = 0; for (const d of r._dots) if (d.k === Lk.k) have++;
+      for (; have < target; have++) { const lorry = rand() < r.lorries / Math.max(1, veh); r._dots.push({ k: Lk.k, t: rand(), dir: rand() < 0.5 ? 1 : -1, kind: lorry ? 'lorry' : rand() < 0.08 ? 'bus' : 'car', col: pick(CAR_COLS) }); }
+      if (have > target) { let drop = have - target; r._dots = r._dots.filter((d) => !(d.k === Lk.k && drop-- > 0)); }
     }
-    while (r._dots.length > target) r._dots.pop();
     if (!gs) continue;
-    const L = r._cum[r._cum.length - 1], lim = effLimit(r);
+    const lim = effLimit(r);
     for (const d of r._dots) {
-      const secs = clamp(L / lim * 7, 3, 30) / (d.kind === 'car' ? 1 : 0.8);
+      const Lk = links[d.k] || links[0], len = (Lk.s1 - Lk.s0) || 0.1;
+      const secs = clamp(len / lim * 7, 2, 30) / (d.kind === 'car' ? 1 : 0.8);
       d.t += d.dir * dt * gs / secs;
       if (d.t > 1 || d.t < 0) {
         d.t = d.t > 1 ? d.t - 1 : d.t + 1;
-        if (UI.coins.length < 30 && rand() < 0.35) {
-          const endP = d.dir > 0 ? r._pts[r._pts.length - 1] : r._pts[0];
+        if (UI.coins.length < 30 && rand() < 0.35 / Math.max(1, links.length)) {
+          const endP = pointAt(r._pts, r._cum, d.dir > 0 ? Lk.s1 : Lk.s0);
           const e = r.kind === 'bypass' ? pointAt(r._pts, r._cum, d.t * L) : endP;
           const s = w2s(e[0], e[1]);
           if (s[0] > 0 && s[0] < W && s[1] > VT && s[1] < H - VB) UI.coins.push({ x: e[0], y: e[1], t: 0, j: (rand() - 0.5) * 14 });
@@ -1904,9 +2901,15 @@ function townAt(sx, sy, generous = false) {
   });
   return best;
 }
-function roadAt(sx, sy) {
+function junctionAt(sx, sy) {
+  let best = -1, bd = CONFIG.junctionSnapPx;
+  S.junctions.forEach((j, i) => { if (j.temp) return; const s = w2s(j.x, j.y), d = Math.hypot(sx - s[0], sy - s[1]); if (d < bd) { bd = d; best = i; } });
+  return best;
+}
+function roadAt(sx, sy, filter) {
   let best = null, bd = 14;
   for (const r of S.roads) {
+    if (filter && !filter(r)) continue;
     const arcs = r.kind === 'bypass' ? r._an.arcs : [r.pts];
     for (const a of arcs) for (let i = 1; i < a.length; i++) {
       const p = w2s(a[i - 1][0], a[i - 1][1]), q = w2s(a[i][0], a[i][1]);
@@ -1960,6 +2963,8 @@ function surveyHTML(x, y) {
     const G = GKEY[g.k], rate = groundRate(g.k, std), extra = rate - CONFIG.baseCostPerKm * sm;
     h = `<b>${G.name}${g.town != null ? ', ' + esc(S.towns[g.town].name) : ''}</b><br>${fmtMoney(rate)}/km${extra > 0 ? ` <span class="warnt">(+${fmtMoney(extra)} over flat)</span>` : ''}<br><small>${G.why}.${G.side ? ' ' + G.side : ''}</small>`;
   }
+  const gk = g.k === 'water' ? 'water' : g.k;
+  if (GROUND_RISK[gk] != null) { const lv = GROUND_RISK[gk]; h += `<br><small>Construction risk: <b class="${RISK_CLS[lv]}">${RISK_NAMES[lv]}</b>${GROUND_RISK_WHY[gk] ? '. ' + GROUND_RISK_WHY[gk] : ''}</small>`; }
   const n = nearestLine(x, y, 14 / cam.z);
   if (n) {
     const l = n.l, nm = lineDisplayName(l);
@@ -2066,7 +3071,7 @@ function onTap(sx, sy) {
   const mode = UI.mode;
   if (mode === 'build') return buildTap(sx, sy);
   if (mode === 'bypass') { const ti = townAt(sx, sy, true); if (ti >= 0) bypassPreview(ti); else toast('Tap a town to plan its bypass.', 'info'); return; }
-  if (mode === 'services') { const r = roadAt(sx, sy); if (r && r.kind === 'road') { selectRoad(r.id, 'services'); } else toast('Tap one of your roads to add services.', 'info'); return; }
+  if (mode === 'services') { const r = roadAt(sx, sy, isMine); if (r && r.kind === 'road') { selectRoad(r.id, 'services'); } else toast('Tap one of your roads to add services.', 'info'); return; }
   if (mode === 'realign') return;
   const h = historicAt(sx, sy);
   if (h) return showHistoric(h);
@@ -2086,14 +3091,44 @@ function showHistoric(h) {
 }
 
 /* =========================== BUILD AND EDIT ========================= */
-function buildPts() { const B = UI.build, A = S.towns[B.a]; const p = [[A.x, A.y], ...B.wps]; if (B.b != null) p.push([S.towns[B.b].x, S.towns[B.b].y]); return p; }
-function startBuild() { UI.build = { a: null, b: null, wps: [], std: 0, choices: {}, an: null }; UI.edit = null; setBanner('Tap a town to start your road. Hold a finger on the map to survey the ground.', [{ label: 'Cancel', act: 'cancelMode' }]); }
+// Build ends are a node (town or junction) or a new junction on one of your roads: { road, x, y, rn }.
+const endXY = (e) => (typeof e === 'number' ? nodeXY(e) : [e.x, e.y]);
+const endLabel = (e) => (typeof e === 'number' ? nodeName(e) : 'the ' + e.rn);
+const endRoad = (e) => (typeof e === 'number' ? null : e.road);
+function buildPts() { const B = UI.build, p = [endXY(B.a), ...B.wps]; if (B.b != null) p.push(endXY(B.b)); return p; }
+function startBuild() { UI.build = { a: null, b: null, wps: [], std: 0, choices: {}, an: null, contract: 'target', gi: false }; UI.edit = null; setBanner('Tap a town, or one of your roads to branch off it. Hold a finger to survey.', [{ label: 'Cancel', act: 'cancelMode' }]); }
+// What a tap means as a road end: a town, an existing junction, or a new junction on one of your roads.
+function endAt(sx, sy) {
+  const ti = townAt(sx, sy, true); if (ti >= 0) return { node: ti };
+  const jn = junctionAt(sx, sy); if (jn >= 0) return { node: S.towns.length + jn };
+  const r = roadAt(sx, sy); if (!r) return null;
+  if (!canJoin(r)) return { bad: joinWhyNot(r) };
+  const w = s2w(sx, sy), q = nearestOnLine(r.pts, w[0], w[1]), L = r._cum[r._cum.length - 1];
+  if (q.s < 0.8) return { node: r.a };
+  if (q.s > L - 0.8) return { node: r.b };
+  if (S.junctions.filter((j) => !j.temp).length >= CONFIG.maxJunctions) return { bad: `You can have up to ${CONFIG.maxJunctions} junctions.` };
+  if (!isLandCell(cellAt(q.x, q.y))) return { bad: 'You cannot put a junction on a bridge over water.' };
+  return { spec: { road: r.id, x: +q.x.toFixed(3), y: +q.y.toFixed(3), rn: roadName(r) } };
+}
 function buildTap(sx, sy) {
-  const B = UI.build, ti = townAt(sx, sy, true);
-  if (B.a == null) { if (ti >= 0) { B.a = ti; setBanner(`From ${S.towns[ti].name}: tap the map to add waypoints, then tap another town`, [{ label: 'Undo', act: 'undoWp' }, { label: 'Cancel', act: 'cancelMode' }]); updatePreview(); } else toast('Start at a town.', 'info'); return; }
+  const B = UI.build;
+  if (B.a == null) {
+    const e = endAt(sx, sy);
+    if (!e) return toast('Start at a town, or on one of your roads to build a branch.', 'info');
+    if (e.bad) return toast(e.bad, 'info');
+    B.a = e.node != null ? e.node : e.spec;
+    setBanner(`From ${endLabel(B.a)}: tap the map to add waypoints, then tap a town or one of your roads`, [{ label: 'Undo', act: 'undoWp' }, { label: 'Cancel', act: 'cancelMode' }]); updatePreview(); return;
+  }
   if (B.b == null) {
-    if (ti >= 0 && ti !== B.a) { B.b = ti; UI.edit = { pts: buildPts(), an: null, kind: 'build' }; setBanner('Drag the white points to adjust. Tap a point to remove it.', [{ label: 'Cancel', act: 'cancelMode' }]); updatePreview(); openPanel('buildPreview'); return; }
-    if (ti === B.a) return;
+    const e = endAt(sx, sy), end = e && !e.bad ? (e.node != null ? e.node : e.spec) : null;
+    const same = end != null && (end === B.a || (endRoad(end) && endRoad(end) === endRoad(B.a)));
+    if (end != null && !same) {
+      B.b = end; UI.edit = { pts: buildPts(), an: null, kind: 'build' };
+      setBanner('Drag the white points to adjust. Tap a point to remove it.', [{ label: 'Undo end', act: 'undoEnd' }, { label: 'Cancel', act: 'cancelMode' }]);
+      updatePreview(); openPanel('buildPreview'); return;
+    }
+    if (end === B.a) return;
+    if (e && e.bad) toast(e.bad, 'info');
     B.wps.push(s2w(sx, sy)); updatePreview(); return;
   }
   const E = UI.edit, w = s2w(sx, sy);
@@ -2101,40 +3136,76 @@ function buildTap(sx, sy) {
   for (let i = 0; i < E.pts.length - 1; i++) { const d = distToSeg(w[0], w[1], E.pts[i][0], E.pts[i][1], E.pts[i + 1][0], E.pts[i + 1][1]); if (d < bd) { bd = d; bi = i; } }
   E.pts.splice(bi + 1, 0, w); updatePreview();
 }
+function analyseBuild(pts) {
+  const B = UI.build, endJ = [B.a, B.b].filter((e) => e != null && typeof e !== 'number');
+  return analyseRoute(pts, B.std, B.choices, { roadX: true, endJ });
+}
+// Junctions that exist only while a plan is being costed.
+function tempJunctions(specs) {
+  const n0 = S.junctions.length, hosts = new Set(specs.flatMap((s) => s.on));
+  for (const s of specs) S.junctions.push({ x: s.x, y: s.y, on: s.on.slice(), name: 'New junction', temp: true });
+  for (const r of S.roads) if (hosts.has(r.id)) prepLinks(r);
+  return () => { S.junctions.length = n0; for (const r of S.roads) if (hosts.has(r.id)) prepLinks(r); };
+}
 function updatePreview(light) {
   const B = UI.build, E = UI.edit;
-  if (E && E.kind === 'build') { E.an = analyseRoute(E.pts, B.std, B.choices); B.an = E.an; if (!light) { computeBuildEstimate(); refreshPanel(); } else refreshPanelLight(); }
+  if (E && E.kind === 'build') { E.an = analyseBuild(E.pts); B.an = E.an; B.rk = E.an.valid ? riskAssess(E.an, B.contract, B.gi, { std: B.std }) : null; if (!light) { computeBuildEstimate(); refreshPanel(); } else refreshPanelLight(); }
   else if (E && E.kind === 'realign') { E.an = analyseRoute(E.pts, E.road.std, E.road.choices); E.cost = realignCost(E); setBanner(`Realign: ${fmtMoney(E.cost)}`, [{ label: 'Confirm', act: 'confirmRealign', pri: true }, { label: 'Cancel', act: 'cancelMode' }]); }
   else if (B && B.a != null) { const p = buildPts(); B.an = p.length >= 2 ? analyseRoute(p, B.std, B.choices) : null; }
 }
-function hypRoad(pts, std, choices, a, b, id = 'preview') {
+function hypRoad(pts, std, choices, a, b, id = 'preview', an = null) {
   const r = makeRoad({ id, a, b, pts, std, choices, status: 'open' }); S.nextId--;
-  r._an = analyseRoute(pts, std, choices); r.len = r._an.len; r.limit = designSpeed(r); return r;
+  r._an = an || analyseRoute(pts, std, choices); r.len = r._an.len; r._pts = pts; r._cum = cumLen(pts); r._dots = [];
+  r.limit = designSpeed(r); prepLinks(r); return r;
 }
 function computeBuildEstimate() {
   const B = UI.build, E = UI.edit; if (!E || !E.an || !E.an.valid) { B.est = null; return; }
-  const hyp = hypRoad(E.pts, B.std, B.choices, B.a, B.b);
-  const sug = suggestTolls(hyp); hyp.tollCar = sug.car; hyp.tollLorry = sug.lorry;
-  const v = assign(hyp).road.preview || { cars: 0, lorries: 0 };
-  B.est = { sug, cars: v.cars, lorries: v.lorries, yearInc: (v.cars * sug.car + v.lorries * sug.lorry) / 240 * 365 };
+  const J0 = S.towns.length + S.junctions.length, specs = [];
+  const ends = [B.a, B.b].map((e) => { if (typeof e === 'number') return e; specs.push({ x: e.x, y: e.y, on: [e.road] }); return J0 + specs.length - 1; });
+  for (const x of E.an.roadX) if (x.cls === 'junction') specs.push({ x: x.x, y: x.y, on: [x.road, 'preview'] });
+  const undo = tempJunctions(specs);
+  try {
+    const hyp = hypRoad(E.pts, B.std, B.choices, ends[0], ends[1], 'preview', E.an);
+    const sug = suggestTolls(hyp); hyp.tollCar = sug.car; hyp.tollLorry = sug.lorry;
+    const v = assign(hyp).road.preview || { cars: 0, lorries: 0 };
+    B.est = { sug, cars: v.cars, lorries: v.lorries, yearInc: (v.cars * sug.car + v.lorries * sug.lorry) / 240 * 365 };
+  } finally { undo(); }
 }
-function billSnapshot(an) { return { bill: an.bill, cost: an.cost, actFee: an.actFee, total: an.total, flatEquiv: an.flatEquiv, extraOver: an.extraOver, len: an.len }; }
+function billSnapshot(an, rk) {
+  const s = { bill: JSON.parse(JSON.stringify(an.bill)), cost: an.cost, actFee: an.actFee, total: an.total, flatEquiv: an.flatEquiv, extraOver: an.extraOver, len: an.len };
+  if (rk) {
+    const C = CONFIG.contracts[rk.contract];
+    if (rk.markup) s.bill.fees.push({ name: `Contractor's margin`, what: `${C.name}, +${Math.round(C.markup * 100)}%`, amount: rk.markup });
+    if (rk.giCost) s.bill.fees.push({ name: 'Ground investigation', what: `${CONFIG.giMonths} months of trial pits and borings`, amount: rk.giCost });
+    s.total = rk.upfront; s.high = rk.high;
+  }
+  return s;
+}
 function confirmBuild() {
   const B = UI.build, E = UI.edit, an = E.an;
   if (!an.valid) return toast(an.invalidWhy, 'bad');
-  if (!spend(an.total)) return;
-  const r = makeRoad({ a: B.a, b: B.b, pts: E.pts.map((p) => [+p[0].toFixed(3), +p[1].toFixed(3)]), std: B.std, choices: { ...an.choices },
-    status: 'act', sm: CONFIG.actMonths, smTotal: CONFIG.actMonths, buildMonths: an.months, cost: an.total, bill: billSnapshot(an) });
+  const rk = riskAssess(an, B.contract, B.gi, { std: B.std });
+  const newJ = [B.a, B.b].filter((e) => typeof e !== 'number').length + an.roadX.filter((x) => x.cls === 'junction').length;
+  if (S.junctions.length + newJ > CONFIG.maxJunctions) return toast(`That would take you over ${CONFIG.maxJunctions} junctions. Use overbridges instead.`, 'bad');
+  if (!spend(rk.upfront)) return;
+  const r = makeRoad({ a: 0, b: 0, pts: E.pts.map((p) => [+p[0].toFixed(3), +p[1].toFixed(3)]), std: B.std, choices: { ...an.choices },
+    status: 'act', sm: rk.actM, smTotal: rk.actM, buildMonths: an.months, cost: rk.upfront, bill: billSnapshot(an, rk) });
+  const avoid = [B.a, B.b].filter((e) => typeof e === 'number' && e < S.towns.length);   // don't name a junction after the town at the other end
+  const mkJ = (e) => { if (typeof e === 'number') return e; S.junctions.push({ x: e.x, y: e.y, on: [e.road], name: junctionName(e.x, e.y, avoid) }); return S.towns.length + S.junctions.length - 1; };
+  r.a = mkJ(B.a); r.b = mkJ(B.b);
+  for (const x of an.roadX) if (x.cls === 'junction') S.junctions.push({ x: x.x, y: x.y, on: [x.road, r.id], name: junctionName(x.x, x.y, avoid) });
+  r.xo = an.roadX.filter((x) => x.cls === 'over').map((x) => [+x.x.toFixed(3), +x.y.toFixed(3), +x.ang.toFixed(3)]);
+  r.risk = makeRegister(an, B.contract, B.gi, { std: B.std });
   const sug = B.est ? B.est.sug : { car: 4, lorry: 8 };
   r.tollCar = sug.car; r.tollLorry = sug.lorry;
-  prepRoad(r); r.limit = designSpeed(r); S.roads.push(r);
-  toast(`Bill submitted to Parliament for the ${roadName(r)}. Construction starts in ${CONFIG.actMonths} months.`, 'good');
+  prepRoad(r); r.limit = designSpeed(r); S.roads.push(r); refreshLinks();
+  toast(`Bill submitted to Parliament for the ${roadName(r)}. Construction starts in ${rk.actM} months.`, 'good');
   setMode(null); selectRoad(r.id);
 }
 function bypassPreview(ti) {
   const ex = S.roads.find((r) => r.kind === 'bypass' && r.a === ti);
   if (ex) { setMode(null); return selectRoad(ex.id); }
-  UI.build = { bypass: ti, std: 0 };
+  UI.build = { bypass: ti, std: 0, contract: 'target', gi: false };
   UI.build.an = analyseBypass(ti, 0);
   computeBypassEstimate();
   openPanel('bypassPreview');
@@ -2149,20 +3220,23 @@ function computeBypassEstimate() {
   hyp.tollCar = car; hyp.tollLorry = Math.round(car * 1.8);
   const v = assign(hyp).road.preview || { cars: 0, lorries: 0 };
   B.est = { car, lorry: hyp.tollLorry, cars: v.cars, lorries: v.lorries, cd, bt, yearInc: (v.cars * car + v.lorries * hyp.tollLorry) / 240 * 365 };
+  B.rk = an.valid ? riskAssess(an, B.contract, B.gi, { std: B.std }) : null;
 }
 function confirmBypass() {
   const B = UI.build, an = B.an;
   if (!an.valid) return toast('There is no room for a bypass here.', 'bad');
-  const total = an.cost + an.actFee;
-  if (!spend(total)) return;
-  const r = makeRoad({ kind: 'bypass', a: B.bypass, b: B.bypass, R: an.R, len: an.len, std: B.std, status: 'act', sm: CONFIG.actMonths, smTotal: CONFIG.actMonths,
-    buildMonths: an.months, cost: total, tollCar: B.est.car, tollLorry: B.est.lorry, bill: billSnapshot(an) });
+  const rk = riskAssess(an, B.contract, B.gi, { std: B.std });
+  if (!spend(rk.upfront)) return;
+  const r = makeRoad({ kind: 'bypass', a: B.bypass, b: B.bypass, R: an.R, len: an.len, std: B.std, status: 'act', sm: rk.actM, smTotal: rk.actM,
+    buildMonths: an.months, cost: rk.upfront, tollCar: B.est.car, tollLorry: B.est.lorry, bill: billSnapshot(an, rk) });
+  r.risk = makeRegister(an, B.contract, B.gi, { std: B.std });
   prepRoad(r); r.limit = designSpeed(r); S.roads.push(r);
-  toast(`Bill submitted for the ${roadName(r)}. Construction starts in ${CONFIG.actMonths} months.`, 'good');
+  toast(`Bill submitted for the ${roadName(r)}. Construction starts in ${rk.actM} months.`, 'good');
   setMode(null); selectRoad(r.id);
 }
 function startRealign(id) {
   const r = S.roads.find((x) => x.id === id); if (!r) return;
+  if (S.junctions.some((j) => j.on && j.on.includes(r.id))) return toast('Roads with junctions on them cannot be realigned.', 'info');
   closePanel();
   UI.mode = 'realign'; UI.selected = r.id;
   UI.edit = { kind: 'realign', road: r, pts: r.pts.map((p) => p.slice()), an: null, cost: 0 };
@@ -2207,6 +3281,7 @@ function updateToolbar() {
   [['build', 'build'], ['bypass', 'bypass'], ['services', 'services']].forEach(([m, id]) => $('#tb' + id[0].toUpperCase() + id.slice(1)).classList.toggle('on', UI.mode === m));
   $('#tbContracts').classList.toggle('on', cur === 'contracts');
   $('#tbFinances').classList.toggle('on', cur === 'finances');
+  $('#tbCompanies').classList.toggle('on', cur === 'companies' || cur === 'company');
 }
 function updateBadge() { const n = S ? S.tenders.length : 0, b = $('#tenderBadge'); b.textContent = n; b.classList.toggle('hidden', !n); }
 function updateOverlayUI() {
@@ -2259,7 +3334,9 @@ function renderPanel(keepScroll) {
   const open = [...body.querySelectorAll('details[open]')].map((d) => d.dataset.k);
   let h = '';
   try {
-    if (P.type === 'road') { const r = S.roads.find((x) => x.id === P.id); if (!r) return closePanel(); h = panelRoad(r); }
+    if (P.type === 'road') { const r = S.roads.find((x) => x.id === P.id); if (!r) return closePanel(); h = isMine(r) ? panelRoad(r) : panelRivalRoad(r); }
+    else if (P.type === 'companies') h = panelCompanies();
+    else if (P.type === 'company') h = panelCompany(P.id);
     else if (P.type === 'town') h = panelTown(P.id);
     else if (P.type === 'buildPreview') h = panelBuildPreview();
     else if (P.type === 'bypassPreview') h = panelBypassPreview();
@@ -2300,8 +3377,10 @@ function billHTML(snap, opts = {}) {
   let h = `<div class="bqh"><span>Item</span><span>Amount<small>extra over flat</small></span></div>`;
   if (b.ground.length) h += `<div class="bqg">Ground</div>` + b.ground.map(line).join('');
   if (b.crossings.length) h += `<div class="bqg">Crossings</div>` + b.crossings.map(line).join('');
+  if (b.junctions && b.junctions.length) h += `<div class="bqg">Junctions</div>` + b.junctions.map(line).join('');
   if (b.fees.length) h += `<div class="bqg">Fees</div>` + b.fees.map(line).join('');
-  h += `<div class="bq tot"><div class="bqn">Total</div><div class="bqa">${fmtMoney(snap.total)}</div></div>`;
+  h += `<div class="bq tot"><div class="bqn">${snap.high ? 'Estimate' : 'Total'}</div><div class="bqa">${fmtMoney(snap.total)}</div></div>`;
+  if (snap.high && snap.high > snap.total + 250) h += `<div class="bq"><div class="bqn">Could reach, if the risks go against you</div><div class="bqa warnt">${fmtMoney(snap.high)}</div></div>`;
   if (!opts.noNote) h += `<div class="note">The same length on flat farmland would cost <b style="color:var(--cream)">${fmtMoney(snap.flatEquiv)}</b>. Difficult ground and crossings add <b class="warnt">${fmtMoney(snap.extraOver)}</b>.</div>`;
   return h;
 }
@@ -2323,6 +3402,13 @@ function choiceBlock(an, B) {
   if (nNav) h += `<div class="chq">${nNav} navigable river or canal crossing${nNav > 1 ? 's' : ''}</div><div class="seg">` +
     opt('nav', 'opening', an.choices.nav === 'opening', 'Opening bridge', money(C.opening) + ' each', `+${CONFIG.delays.opening} min when ships pass`) +
     opt('nav', 'high', an.choices.nav === 'high', 'High-level bridge', money(C.highLevel) + ' each', 'No delay') + `</div>`;
+  const nJ = an.roadX ? an.roadX.filter((x) => x.joinable).length : 0;
+  if (nJ) {
+    const jc = an.roadX.filter((x) => x.joinable).map((x) => junctionCost(x.x, x.y, B.std)), avg = jc.reduce((a, b) => a + b, 0) / jc.length;
+    h += `<div class="chq">Crosses ${nJ === 1 ? 'one of your roads' : nJ + ' of your roads'}</div><div class="seg">` +
+      opt('xj', 'junction', an.choices.xj === 'junction', 'Junction', fmtMoney(avg) + (nJ > 1 ? ' each' : ''), `Traffic can turn. +${CONFIG.junctionTurnMin} min when turning`) +
+      opt('xj', 'over', an.choices.xj === 'over', 'Overbridge', money(C.overbridge) + (nJ > 1 ? ' each' : ''), 'No connection') + `</div>`;
+  }
   if (an.runs.length) {
     const t = an.waterTotals, km = an.waterKm.toFixed(1);
     h += `<div class="chq">${km} km across ${esc([...new Set(an.runs.map((r) => r.name))].join(', '))}</div><div class="seg">` +
@@ -2340,6 +3426,9 @@ function effectsNote(an) {
   if (an.snowProne) e.push('Much of it is high ground: snow can close it in harsh winters.');
   if (an.galeProne) e.push('Long bridges close in gales.');
   if (an.delay > 0) e.push(`Crossings add ${an.delay} minutes to every journey.`);
+  if (an.junctions) e.push(`${an.junctions} junction${an.junctions > 1 ? 's' : ''}: traffic can join and leave, paying part of the toll.`);
+  const rx = an.roadX ? an.roadX.filter((x) => x.cls === 'over').length : 0;
+  if (rx) e.push(`Crosses ${rx} other toll road${rx > 1 ? 's' : ''} on overbridges.`);
   return e.length ? `<div class="note">${e.join(' ')}</div>` : '';
 }
 
@@ -2352,9 +3441,10 @@ function panelRoad(r) {
     h += row('Length', fmtKm(r.len)) + row('Standard', sd.name) + row('Capital spent', fmtMoney(r.cost));
     h += row('Opens', fmtDate(S.m + r.sm + (r.status === 'act' ? r.buildMonths : 0)));
     h += `<div class="note">You can set tolls and the speed limit now, ready for opening.</div>`;
+    h += registerHTML(r);
   }
   if (r.status !== 'act' && r.status !== 'build') {
-    const ft = byp ? centreDelay(r.a) : (UI.base ? UI.base.freeTime[r.a][r.b] : NaN);
+    const ft = byp ? centreDelay(r.a) : freeTimeNodes(r.a, r.b);
     const yt = byp ? bypassTime(r, 0) : roadTime(r, 0);
     h += `<div class="sec"><h4>Traffic and money</h4>`;
     h += row('Vehicles a day', `${fmtNum(r.cars + r.lorries)} <small>incl. ${fmtNum(r.lorries)} lorries</small>`);
@@ -2368,6 +3458,7 @@ function panelRoad(r) {
     h += row('Accidents so far', r.accidents);
     h += `</div>`;
   }
+  const multi = !byp && r._links && r._links.length > 1;
   h += `<div class="sec"><h4>Tolls</h4>`;
   if (r.contract && r.contract.type === 'shadow') h += `<div class="note">Drivers travel free. The government pays you ${fmtD(r.contract.rate)} per vehicle until ${fmtDate(r.contract.end)}.</div>`;
   else {
@@ -2375,6 +3466,10 @@ function panelRoad(r) {
     if (r.contract && r.contract.cap) h += `<div class="note">Concession cap: ${fmtD(r.contract.cap)} for cars, ${fmtD(r.contract.cap * 2)} for lorries.</div>`;
   }
   if (UI.forecast && UI.forecast.id === r.id) h += `<div class="note">At these settings traffic should settle at about <b style="color:var(--cream)">${fmtNum(UI.forecast.veh)}</b> vehicles a day, about ${fmtMoney(UI.forecast.inc)} a month.</div>`;
+  if (multi && !(r.contract && r.contract.type === 'shadow')) {
+    h += `<div class="note">One toll for the full length. Drivers joining or leaving at a junction pay pro rata, minimum 1d.</div>`;
+    h += `<div class="sect"><div class="srow hd"><span>Section</span><span>Car</span><span>Traffic</span></div>` + r._links.map((L) => `<div class="srow"><span>${esc(nodeName(L.a))} to ${esc(nodeName(L.b))}<small>${fmtKm(r.len * L.frac)}</small></span><span>${fmtD(partToll(r.tollCar, L.frac))}</span><span>${r.lv && r.lv[L.k] != null && isOpen(r) ? fmtNum(r.lv[L.k]) : '–'}</span></div>`).join('') + `</div>`;
+  }
   h += `</div>`;
   const risk = riskOf(r), [rl, rc] = riskLabel(risk), pos = clamp(Math.log2(Math.max(risk, 0.05)) / 3 + 0.33, 0, 1);
   h += `<div class="sec"><h4>Speed and safety</h4>` + row('Speed limit', stepper('limit', r.id, 'x', r.limit + ' mph'));
@@ -2423,13 +3518,13 @@ function panelRoad(r) {
 }
 function costStd(r) { if (r.std >= 3) return null; return Math.round(r.len * CONFIG.baseCostPerKm * r._an.avgT * (STANDARDS[r.std + 1].costMult - STANDARDS[r.std].costMult) * (0.5 + 0.5 * r.lanes) * CONFIG.stdUpgradeFactor * (r.kind === 'bypass' ? CONFIG.bypassCostFactor : 1) / 50) * 50; }
 function costLanes(r) { if (r.lanes >= 3) return null; return Math.round(r.len * CONFIG.baseCostPerKm * r._an.avgT * STANDARDS[r.std].costMult * CONFIG.laneUpgradeFactor * (r.kind === 'bypass' ? CONFIG.bypassCostFactor : 1) / 50) * 50; }
-function costResurface(r) { return Math.round(r.len * CONFIG.baseCostPerKm * CONFIG.resurfaceFactor * STANDARDS[r.std].costMult * (0.5 + 0.5 * r.lanes) * (1 - r.cond / 100) * 1.5 / 10) * 10 + 50; }
+function costResurface(r, cond = r.cond) { return Math.round(r.len * CONFIG.baseCostPerKm * CONFIG.resurfaceFactor * STANDARDS[r.std].costMult * (0.5 + 0.5 * r.lanes) * (1 - cond / 100) * 1.5 / 10) * 10 + 50; }
 function costCauseway(r) { return Math.round(r._an.floodKm * CONFIG.causewayPerKm * STANDARDS[r.std].costMult * (0.5 + 0.5 * r.lanes) / 50) * 50; }
 
 const COUNTRY = { E: 'England', S: 'Scotland', W: 'Wales', N: 'Northern Ireland', M: 'Isle of Man' };
 function panelTown(i) {
   const t = S.towns[i], cd = centreDelay(i), base = centreBase(i), ratio = cd / base;
-  const mine = S.roads.filter((r) => r.kind === 'road' && (r.a === i || r.b === i));
+  const here = S.roads.filter((r) => r.kind === 'road' && (r.a === i || r.b === i)), mine = here.filter(isMine), theirs = here.filter((r) => !isMine(r));
   const byp = S.roads.find((r) => r.kind === 'bypass' && r.a === i);
   const ferries = FE.filter((e) => e.kind === 'ferry' && (e.a === i || e.b === i));
   let h = `<div class="ph">${t.name}</div><div class="sub">${COUNTRY[t.country] || ''}${t.county === 'Lancs' ? ' · Lancashire' : t.county === 'Yorks' ? ' · Yorkshire' : ''}</div>`;
@@ -2440,8 +3535,9 @@ function panelTown(i) {
   if (ferries.length) h += `<div class="note">${ferries.map((e) => esc(e.name)).join(', ')} sail${ferries.length === 1 ? 's' : ''} from here.</div>`;
   h += `<div class="sec"><h4>Your roads here</h4>`;
   h += mine.length ? mine.map((r) => `<button class="li" data-act="selRoad" data-id="${r.id}"><span>${roadName(r)}</span><span class="v">${fmtNum(r.cars + r.lorries)}/day</span></button>`).join('') : `<div class="note">None yet. Tap Build to connect ${t.name}.</div>`;
+  if (theirs.length) h += `</div><div class="sec"><h4>Rival roads here</h4>` + theirs.map((r) => `<button class="li" data-act="selRoad" data-id="${r.id}"><span><i class="cosw" style="background:${ownerCol(r)}"></i>${roadName(r)}</span><span class="v">${r.status === 'act' || r.status === 'build' ? 'building' : fmtNum(r.cars + r.lorries) + '/day'}</span></button>`).join('');
   h += `</div><div class="sec"><h4>Bypass</h4>`;
-  if (byp) h += `<button class="li" data-act="selRoad" data-id="${byp.id}"><span>${roadName(byp)}</span><span class="v">${byp.status === 'open' ? fmtNum(byp.cars + byp.lorries) + '/day' : 'in progress'}</span></button>`;
+  if (byp) h += `<button class="li" data-act="selRoad" data-id="${byp.id}"><span>${!isMine(byp) ? `<i class="cosw" style="background:${ownerCol(byp)}"></i>` : ''}${roadName(byp)}</span><span class="v">${byp.status === 'open' ? fmtNum(byp.cars + byp.lorries) + '/day' : 'in progress'}</span></button>`;
   else h += `<div class="note">A bypass takes through traffic around the town centre. It pays when the centre is congested.</div>` + btn('Plan a bypass', 'planBypass', { v: i }, 'full pri');
   h += `</div>`;
   return h;
@@ -2451,24 +3547,32 @@ function stdSeg(cur, act) {
 }
 function panelBuildPreview() {
   const B = UI.build, E = UI.edit; if (!B || !E || !E.an) return '<div class="note">Planning…</div>';
-  const an = E.an, A = S.towns[B.a], Bt = S.towns[B.b];
-  let h = `<div class="ph">${A.name}–${Bt.name} Road</div><div class="sub">New road plan · ${fmtKm(an.len)} · ${fmtMoney(an.total / Math.max(1, an.len))} per km on average</div>`;
+  const avoid = [B.a, B.b].filter((e) => typeof e === 'number' && e < S.towns.length);
+  const an = E.an, rk = B.rk, nm = (e) => (typeof e === 'number' ? nodeName(e) : junctionName(e.x, e.y, avoid));
+  const branch = typeof B.a !== 'number' || typeof B.b !== 'number' || B.a >= S.towns.length || B.b >= S.towns.length;
+  let h = `<div class="ph">${esc(nm(B.a))}–${esc(nm(B.b))} Road</div><div class="sub">New ${branch ? 'branch' : 'road'} plan · ${fmtKm(an.len)} · ${fmtMoney(an.total / Math.max(1, an.len))} per km on average</div>`;
   if (!an.valid) return h + `<div class="card hl badt">${an.invalidWhy}</div><div class="btns">${btn('Cancel', 'cancelMode')}</div>`;
-  h += `<div class="sec"><h4>Route cost by ground</h4>${groundBar(an)}${costLegend()}${effectsNote(an)}</div>`;
+  if (rk) h += `<div class="sec">${riskSummaryHTML(rk)}</div>`;
+  h += `<div class="sec"><h4>Route cost by ground</h4>${groundBar(an)}${costLegend()}${effectsNote(an)}<div class="note">Hatched sections carry most of the construction risk.</div></div>`;
   const ch = choiceBlock(an, B);
   if (ch) h += `<div class="sec"><h4>Crossing choices</h4>${ch}</div>`;
   h += `<div class="sec"><h4>Standard</h4>${stdSeg(B.std, 'buildStd')}</div>`;
-  h += `<div class="sec"><h4>Bill of quantities</h4>${billHTML(billSnapshot(an))}`;
-  h += row('Time', `${CONFIG.actMonths} mo approval + ${an.months} mo build`) + `</div>`;
+  h += `<div class="sec"><h4>Risk and contract</h4>${contractSeg(B.contract, B.gi, an, B.std, 'buildRisk')}`;
+  if (rk) h += `<details data-k="register"><summary>Risk register: ${rk.items.length} risk${rk.items.length === 1 ? '' : 's'}</summary>${riskItemsHTML(rk.items, false)}</details>`;
+  h += `</div>`;
+  h += `<div class="sec"><h4>Bill of quantities</h4>${billHTML(billSnapshot(an, rk))}`;
+  h += row('Time', `${rk ? rk.actM : CONFIG.actMonths} mo approval + ${an.months} mo build`) + `</div>`;
   if (B.est) {
     const e = B.est;
     h += `<div class="sec"><h4>Forecast</h4>` + row('Free road vs yours', `${fmtTime(e.sug.ft)} → <b>${fmtTime(e.sug.rt)}</b>`) + row('Suggested tolls', `${fmtD(e.sug.car)} car · ${fmtD(e.sug.lorry)} lorry`);
     h += row('Traffic', `${fmtNum(e.cars + e.lorries)} a day`) + row('Toll income', fmtMoney(e.yearInc) + ' a year', 'goodt');
-    const pay = an.total / Math.max(1, e.yearInc);
+    const up = rk ? rk.upfront : an.total, pay = up / Math.max(1, e.yearInc);
     h += `<div class="note">Pays back in about ${pay > 40 ? 'more than 40' : pay.toFixed(1)} years at today's traffic. Traffic grows every year.</div></div>`;
   }
-  h += `<div class="btns">${btn('Cancel', 'cancelMode')}${btn(`Build ${fmtMoney(an.total)}`, 'confirmBuild', {}, 'pri', S.cash < an.total)}</div>`;
-  if (S.cash < an.total) h += `<div class="note badt">You are short by ${fmtMoney(an.total - S.cash)}.</div>${btn(`Borrow ${fmtMoney(CONFIG.loanStep)} from the bank`, 'borrow', {}, 'full', S.loan + CONFIG.loanStep > loanLimit())}`;
+  const up = rk ? rk.upfront : an.total;
+  h += `<div class="btns">${btn('Cancel', 'cancelMode')}${btn(`Build ${fmtMoney(up)}`, 'confirmBuild', {}, 'pri', S.cash < up)}</div>`;
+  if (S.cash < up) h += `<div class="note badt">You are short by ${fmtMoney(up - S.cash)}.</div>${btn(`Borrow ${fmtMoney(CONFIG.loanStep)} from the bank`, 'borrow', {}, 'full', S.loan + CONFIG.loanStep > loanLimit())}`;
+  else if (rk && S.cash < rk.high) h += `<div class="note warnt">Keep some cash back. If overruns push you into debt, work stops.</div>`;
   return h;
 }
 function panelBypassPreview() {
@@ -2478,12 +3582,14 @@ function panelBypassPreview() {
   if (!an.valid) return h + `<div class="card badt">There is not enough land for a bypass here.</div>`;
   h += `<div class="sec"><h4>Route cost by ground</h4>${groundBar(an)}${costLegend()}<div class="note">Bypasses run on cheaper land at the edge of town, so ground costs ${Math.round(CONFIG.bypassCostFactor * 100)}% of the normal rate. Crossings are high-level so traffic is never held up.</div></div>`;
   h += `<div class="sec"><h4>Standard</h4>${stdSeg(B.std, 'bypassStd')}</div>`;
-  h += `<div class="sec"><h4>Bill of quantities</h4>${billHTML(billSnapshot(an), { noNote: true })}`;
-  h += row('Time', `${CONFIG.actMonths} mo approval + ${an.months} mo build`) + `</div>`;
+  if (B.rk) h += `<div class="sec">${riskSummaryHTML(B.rk)}</div><div class="sec"><h4>Risk and contract</h4>${contractSeg(B.contract, B.gi, an, B.std, 'bypassRisk')}<details data-k="register"><summary>Risk register</summary>${riskItemsHTML(B.rk.items, false)}</details></div>`;
+  h += `<div class="sec"><h4>Bill of quantities</h4>${billHTML(billSnapshot(an, B.rk), { noNote: true })}`;
+  h += row('Time', `${B.rk ? B.rk.actM : CONFIG.actMonths} mo approval + ${an.months} mo build`) + `</div>`;
   h += `<div class="sec"><h4>Forecast</h4>` + row('Through traffic now', fmtNum(t.thru) + ' a day') + row('Through the centre', fmtTime(e.cd)) + row('Round the bypass', fmtTime(e.bt));
   h += row('Suggested toll', `${fmtD(e.car)} car · ${fmtD(e.lorry)} lorry`) + row('Traffic', fmtNum(e.cars + e.lorries) + ' a day') + row('Toll income', fmtMoney(e.yearInc) + ' a year', 'goodt');
   h += `<div class="note">Bypasses earn more as the town grows and its centre clogs up.</div></div>`;
-  h += `<div class="btns">${btn('Cancel', 'cancelMode')}${btn(`Build ${fmtMoney(an.total)}`, 'confirmBypass', {}, 'pri', S.cash < an.total)}</div>`;
+  const up = B.rk ? B.rk.upfront : an.total;
+  h += `<div class="btns">${btn('Cancel', 'cancelMode')}${btn(`Build ${fmtMoney(up)}`, 'confirmBypass', {}, 'pri', S.cash < up)}</div>`;
   return h;
 }
 function panelContracts() {
@@ -2496,14 +3602,16 @@ function panelContracts() {
       : t.type === 'dandb' ? `You build the road to the set route and the government pays your <b>fee</b> on completion. It then becomes a free trunk road. Lower bids win.`
       : `You fund the build. Drivers travel free and the government pays you a <b>rate per vehicle</b> for ${t.term} years. Lower bids win.`;
     h += `<div class="card ${UI.highlight === t.id ? 'hl' : ''}"><div class="row"><b>${A}–${B}</b><span class="tag">${CTYPE[t.type]}</span></div>`;
-    h += row('Length', `${fmtKm(t.len)} · ${STANDARDS[t.std].short}`) + row('Your build cost', fmtMoney(t.cost)) + row('Build time', t.months + ' months') + row('Expected traffic', fmtNum(t.vol) + ' a day') + row('Bids close', fmtDate(t.expires));
+    h += row('Length', `${fmtKm(t.len)} · ${STANDARDS[t.std].short}`) + row('Construction risk', t.rating ? riskChip(RISK_NAMES.indexOf(t.rating)) : '–');
+    h += row('Your build cost', fmtMoney(t.cost) + (t.high > t.cost + 250 ? ` <small>could reach ${fmtMoney(t.high)}</small>` : '')) + row('Build time', t.months + ' months' + (t.monthsHigh > t.months ? ` <small>could take ${t.monthsHigh}</small>` : ''));
+    h += row('Expected traffic', fmtNum(t.vol) + ' a day') + row('Bids close', fmtDate(t.expires));
     if (t.bill) h += `<details data-k="bill${t.id}"><summary>Bill of quantities</summary>${billHTML({ bill: t.bill, total: t.cost, flatEquiv: t.flatEquiv, extraOver: t.extraOver })}</details>`;
-    h += `<div class="note">${terms}</div>`;
+    h += `<div class="note">${terms} Built on a target-cost contract: overruns are shared 50/50 with the builder, and late completion costs a penalty each month.</div>`;
     h += row(t.type === 'concession' ? 'Grant asked' : t.type === 'dandb' ? 'Your fee' : 'Rate asked', stepper('bidStep', t.id, 'x', unit));
     h += `<div class="note">A fair bid is around ${t.step < 1 ? fmtD(t.fair) : fmtMoney(t.fair)}. Upfront from you: ${fmtMoney(need)}.</div>`;
     h += `<div class="btns">${btn('Show on map', 'showTender', { id: t.id })}${btn('Submit bid', 'submitBid', { id: t.id }, 'pri', S.cash < need)}</div></div>`;
   }
-  const active = S.roads.filter((r) => r.contract);
+  const active = S.roads.filter((r) => r.contract && isMine(r));
   if (active.length) {
     h += `<div class="sec"><h4>Your contracts</h4>`;
     h += active.map((r) => `<button class="li" data-act="selRoad" data-id="${r.id}"><span>${roadName(r)}<br><small style="color:var(--muted)">${CTYPE[r.contract.type]}${r.contract.type !== 'dandb' ? ' until ' + fmtDate(r.contract.end) : ''}</small></span><span class="v">${r.status === 'build' ? 'building' : fmtNum(r.cars + r.lorries) + '/day'}</span></button>`).join('');
@@ -2511,7 +3619,7 @@ function panelContracts() {
   }
   return h;
 }
-function loanLimit() { return CONFIG.loanBaseLimit + Math.round(S.roads.reduce((a, r) => a + r.cost, 0) * 0.8 * (0.5 + S.rep / 100) / 10000) * 10000; }
+function loanLimit() { return CONFIG.loanBaseLimit + Math.round(S.roads.filter(isMine).reduce((a, r) => a + r.cost, 0) * 0.8 * (0.5 + S.rep / 100) / 10000) * 10000; }
 function panelFinances() {
   const last = S.history[S.history.length - 1] || { inc: 0, exp: 0, int: 0 };
   const lim = loanLimit();
@@ -2521,10 +3629,16 @@ function panelFinances() {
   h += `<canvas id="chart"></canvas><div class="legend"><span style="--c:#7cc47f">Monthly income</span><span style="--c:#ec6a55">Running costs</span></div>`;
   h += `<div class="sec"><h4>Bank loan</h4>` + row('Borrowed', fmtMoney(S.loan)) + row('Interest', `${(CONFIG.loanRate * 100).toFixed(0)}% a year · ${fmtMoney(S.loan * CONFIG.loanRate / 12)}/mo`) + row('Credit limit', fmtMoney(lim));
   h += `<div class="btns">${btn(`Borrow ${fmtMoney(CONFIG.loanStep)}`, 'borrow', {}, 'pri', S.loan + CONFIG.loanStep > lim)}${btn(`Repay ${fmtMoney(CONFIG.loanStep)}`, 'repay', {}, '', S.loan < CONFIG.loanStep || S.cash < CONFIG.loanStep)}</div></div>`;
-  const roads = S.roads.filter((r) => r.status !== 'act' && r.status !== 'build').sort((a, b) => (b.inc + b.svc - b.run) - (a.inc + a.svc - a.run));
+  const roads = S.roads.filter((r) => isMine(r) && r.status !== 'act' && r.status !== 'build').sort((a, b) => (b.inc + b.svc - b.run) - (a.inc + a.svc - a.run));
   h += `<div class="sec"><h4>Your roads</h4>`;
   h += roads.length ? roads.map((r) => { const p = r.inc + r.svc - r.run; return `<button class="li" data-act="selRoad" data-id="${r.id}"><span>${roadName(r)}</span><span class="v ${p >= 0 ? 'goodt' : 'badt'}">${fmtMoney(p)}/mo</span></button>`; }).join('') : `<div class="note">No roads open yet.</div>`;
   h += `</div>`;
+  const stakes = (S.companies || []).filter((c) => !c.gone && !c.bust && c.blocks > 0);
+  if (stakes.length || S.flags.dividends) {
+    h += `<div class="sec"><h4>Shares in other companies</h4>` + stakes.map((c) => `<button class="li" data-act="coOpen" data-id="${c.id}"><span><i class="cosw" style="background:${coInfo(c).col}"></i>${esc(coInfo(c).name)} · ${c.blocks * 10}%</span><span class="v">${fmtMoney(c.blocks * sellPrice(c))}</span></button>`).join('');
+    if (S.flags.dividends) h += row('Dividends received', fmtMoney(S.flags.dividends), 'goodt');
+    h += `</div>`;
+  }
   if (S.bankrupt) h += `<div class="card badt">In debt for ${S.bankrupt} month${S.bankrupt > 1 ? 's' : ''}. After ${CONFIG.bankruptMonths} the company goes bust.</div>`;
   return h;
 }
@@ -2551,9 +3665,9 @@ function panelGoals() {
   return h;
 }
 function panelMenu() {
-  return `<div class="ph">Menu</div><div class="sub">Bridge Tycoon · version 2 · United Kingdom</div>
+  return `<div class="ph">Menu</div><div class="sub">Bridge Tycoon · version 3 · United Kingdom</div>
   <div class="btns" style="flex-direction:column">${btn('Building costs', 'help', {}, 'full')}${btn('Jump to region', 'regions', {}, 'full')}${btn('Save game', 'saveNow', {}, 'full')}${btn('How to play', 'tutorial', {}, 'full')}${btn('New game', 'askNewGame', {}, 'full bad')}</div>
-  <div class="sec"><h4>Tips</h4><div class="note">Hold a finger on the map to survey the ground. The £ map button shades the whole country by build cost. Long routes between big towns earn the most, but town land, bog, hills and estuaries are expensive. Price tolls below the time drivers save, keep speed limits near the design speed, and keep maintenance on. The game saves every January and when you leave.</div></div>`;
+  <div class="sec"><h4>Tips</h4><div class="note">Hold a finger on the map to survey the ground. The £ map button shades the whole country by build cost. Long routes between big towns earn the most, but town land, bog, hills and estuaries are expensive and risky. Start a road on one of your own roads to make a branch. Keep cash back for overruns. Watch the rivals in Companies: an aggressive rival will undercut a road that competes with theirs. The game saves every January and when you leave.</div></div>`;
 }
 function panelHelp() {
   const sm = (v) => fmtMoney(v);
@@ -2580,6 +3694,15 @@ function panelHelp() {
   h += `<div class="sec"><h4>Fees and extras</h4>` + crow('Private Act of Parliament', `${sm(CONFIG.actFeeBase)} + ${sm(CONFIG.actFeePerKm)}/km`, `${CONFIG.actMonths} months approval`) +
     crow('Raised causeway over floodplain', `${sm(CONFIG.causewayPerKm)}/km`, 'Stops floods closing the road') +
     crow('Bypass ground', `${Math.round(CONFIG.bypassCostFactor * 100)}% of the rate`, 'Cheaper land at the edge of town') + `</div>`;
+  h += `<div class="sec"><h4>Junctions and branches</h4>` +
+    crow('Junction', `${sm(CONFIG.junctionBase)} + ground rate`, `Where a branch starts or ends on your road, or where a new road crosses one. Adds ${CONFIG.junctionTurnMin} min to turning traffic and a little accident risk`) +
+    crow('Overbridge over a toll road', sm(C.overbridge), 'No connection. Always used for rival roads') +
+    `<div class="note">Tap Build, then tap one of your open roads to start a branch there, or finish on one. One toll covers each road's full length. Drivers who join or leave at a junction pay pro rata, with a minimum of 1d. You can join a rival's road only if you own it or control the company. Up to ${CONFIG.maxJunctions} junctions.</div></div>`;
+  h += `<div class="sec"><h4>Construction risk</h4><div class="note">Every plan has a risk rating from Low to Very high, an estimate and what it could reach. Bog, mountains, floodplain, town land, big bridges and tunnels carry the most risk, and longer jobs give more time for strikes and price rises. Overruns are paid as they happen. If you run out of cash, work stops. Government contracts finished late pay a penalty each month.</div>` +
+    Object.values(RISKS).map((x) => crow(x.name, x.ground ? 'ground' : '', x.why)).join('') +
+    Object.values(CONFIG.contracts).map((c) => crow(`${c.name} contract`, `+${Math.round(c.markup * 100)}%`, c.note)).join('') +
+    crow('Ground investigation', `${Math.round(CONFIG.giFrac * 1000) / 10}% of ground cost`, `${CONFIG.giMonths} months. Cuts the chance and cost of ground risks`) + `</div>`;
+  h += `<div class="sec"><h4>Rival companies</h4><div class="note">Rivals build roads near home, bid for tenders, set tolls, and maintain or neglect their roads. Toll income goes to whoever owns each road. Company value is yearly profit × ${CONFIG.valMultMin} to ${CONFIG.valMultMax} (higher with a good reputation), adjusted for concessions ending and catch-up maintenance, plus cash, less debt. Shares come in 10% blocks and each block costs more than the last. With ${CONFIG.controlBlocks * 10}% you control the company and can merge it. A full takeover costs value plus a premium. Due diligence takes a month and reveals hidden debts and the true condition of the roads. When a rival goes bust its roads are auctioned.</div></div>`;
   return h;
 }
 function panelRegions() {
@@ -2625,14 +3748,19 @@ const ACTIONS = {
   speed: (d) => { UI.speed = +d.v; updateSpeedUI(); },
   tool: (d) => {
     const v = d.v;
-    if (v === 'contracts' || v === 'finances') { setMode(null); return UI.panel && UI.panel.type === v ? closePanel() : openPanel(v); }
+    if (v === 'contracts' || v === 'finances' || v === 'companies') { setMode(null); return UI.panel && UI.panel.type === v ? closePanel() : openPanel(v); }
     if (UI.mode === v) return setMode(null);
-    if (v === 'services' && !S.roads.some((r) => r.kind === 'road')) return toast('Build a road first.', 'info');
+    if (v === 'services' && !S.roads.some((r) => r.kind === 'road' && isMine(r))) return toast('Build a road first.', 'info');
     if (UI.panel) closePanel(true);
     setMode(v);
   },
   cancelMode: () => setMode(null),
   undoWp: () => { if (UI.build && UI.build.wps.length) { UI.build.wps.pop(); updatePreview(); } else if (UI.build) { UI.build.a = null; startBuild(); } },
+  undoEnd: () => {
+    const B = UI.build, E = UI.edit; if (!B || !E) return;
+    B.wps = E.pts.slice(1, -1); B.b = null; UI.edit = null; closePanel(true);
+    setBanner(`From ${endLabel(B.a)}: tap the map to add waypoints, then tap a town or one of your roads`, [{ label: 'Undo', act: 'undoWp' }, { label: 'Cancel', act: 'cancelMode' }]); updatePreview();
+  },
   closePanel: () => closePanel(),
   closeModal: () => closeModal(),
   confirmBuild: () => confirmBuild(),
@@ -2641,10 +3769,12 @@ const ACTIONS = {
   buildStd: (d) => { UI.build.std = +d.v; updatePreview(); },
   choice: (d) => { UI.build.choices[d.k] = d.v; updatePreview(); },
   bypassStd: (d) => { UI.build.std = +d.v; UI.build.an = analyseBypass(UI.build.bypass, UI.build.std); computeBypassEstimate(); renderPanel(true); },
+  buildRisk: (d) => { const B = UI.build; if (d.k === 'contract') B.contract = d.v; else B.gi = d.v === '1'; updatePreview(); },
+  bypassRisk: (d) => { const B = UI.build; if (d.k === 'contract') B.contract = d.v; else B.gi = d.v === '1'; B.rk = riskAssess(B.an, B.contract, B.gi, { std: B.std }); renderPanel(true); },
   planBypass: (d) => { setMode('bypass'); bypassPreview(+d.v); },
   selRoad: (d) => { const r = findRoad(d.id); if (r) { selectRoad(r.id); const p = pointAt(r._pts, r._cum, r._cum[r._cum.length - 1] / 2); panTo(p[0], p[1]); } },
   toll: (d) => {
-    const r = findRoad(d.id); if (!r) return;
+    const r = findRoad(d.id); if (!r || !isMine(r)) return;
     const cap = r.contract && r.contract.cap ? (d.k === 'car' ? r.contract.cap : r.contract.cap * 2) : 96;
     if (d.k === 'car') r.tollCar = clamp(r.tollCar + +d.d, 0, cap); else r.tollLorry = clamp(r.tollLorry + +d.d, 0, cap);
     if (isOpen(r)) forecast(r); renderPanel(true);
@@ -2663,6 +3793,24 @@ const ACTIONS = {
   bidStep: (d) => { const t = S.tenders.find((x) => x.id === d.id); if (!t) return; const mx = t.type === 'concession' ? t.cost : t.type === 'dandb' ? t.cost * 3 : 48; t.bid = clamp(+(t.bid + t.step * d.d * (t.step < 1 ? 1 : 2)).toFixed(2), 0, mx); renderPanel(true); },
   showTender: (d) => { const t = S.tenders.find((x) => x.id === d.id); if (!t) return; UI.highlight = t.id; const A = S.towns[t.a], B = S.towns[t.b]; panTo((A.x + B.x) / 2, (A.y + B.y) / 2, Math.max(cam.z, (H - VT - VB) / (Math.hypot(A.x - B.x, A.y - B.y) * 1.6))); renderPanel(true); },
   submitBid: (d) => submitBid(d.id),
+  coOpen: (d) => openPanel('company', d.id),
+  coBuy: (d) => { const co = coById(d.id); if (co) buyBlock(co); },
+  coSell: (d) => { const co = coById(d.id); if (co) sellBlock(co); },
+  coDD: (d) => { const co = coById(d.id); if (!co || co.ddAt != null) return; const c = ddCost(co); if (!spend(c)) return; co.ddAt = S.m + 1; toast(`Accountants are going through ${coInfo(co).name}'s books. They report next month.`, 'info'); renderPanel(true); },
+  coTakeover: (d) => { const co = coById(d.id); if (!co) return; const p = takeoverPrice(co);
+    showModal(`Take over ${coInfo(co).name}?`, `<p>You pay <b>${fmtMoney(p)}</b> for the ${100 - co.blocks * 10}% you do not own. Its ${roadsOf(co).length} roads, ${fmtMoney(co.cash)} cash and ${fmtMoney(co.debt)} of debt become yours.</p>${ddKnown(co) ? '' : '<p class="warnt">You have not done due diligence. There may be hidden debts, and the roads may be worse than reported.</p>'}`, [{ label: 'Cancel', act: 'closeModal' }, { label: `Pay ${fmtMoney(p)}`, act: 'coTakeoverYes', v: co.id, pri: true }]); },
+  coTakeoverYes: (d) => { const co = coById(d.v); closeModal(); if (!co || co.gone) return; const p = takeoverPrice(co); if (!spend(p)) return; absorb(co, 'takeover'); closePanel(); },
+  coMerge: (d) => { const co = coById(d.id); if (!co || !controls(co.id)) return; const p = mergePrice(co);
+    showModal(`Merge ${coInfo(co).name}?`, `<p>You buy out the other shareholders for <b>${fmtMoney(p)}</b>. Its roads, cash and debts become part of your company.</p>`, [{ label: 'Cancel', act: 'closeModal' }, { label: `Merge for ${fmtMoney(p)}`, act: 'coMergeYes', v: co.id, pri: true }]); },
+  coMergeYes: (d) => { const co = coById(d.v); closeModal(); if (!co || co.gone) return; const p = mergePrice(co); if (!spend(p)) return; absorb(co, 'merge'); closePanel(); },
+  roadBuy: (d) => { const r = findRoad(d.id); if (!r || isMine(r)) return; const p = roadAsk(r), co = coById(r.owner);
+    showModal(`Buy the ${roadName(r)}?`, `<p>${esc(coInfo(co).name)} will sell for <b>${fmtMoney(p)}</b>.</p>${ddKnown(co) ? '' : '<p class="note">Without due diligence you are relying on the condition the company reports.</p>'}`, [{ label: 'Cancel', act: 'closeModal' }, { label: `Buy for ${fmtMoney(p)}`, act: 'roadBuyYes', v: r.id, pri: true }]); },
+  roadBuyYes: (d) => { const r = findRoad(d.v); if (r && !isMine(r)) buyRoad(r); else closeModal(); },
+  aucStep: (d) => { const a = S.auctions.find((x) => x.id === d.id); if (!a) return; const step = Math.max(250, Math.round(a.value * 0.05 / 250) * 250); a.bid = clamp(a.bid + step * d.d, a.reserve, a.value * 3); renderPanel(true); },
+  aucBid: (d) => placeAuctionBid(d.v),
+  offerShow: (d) => showOffer(d.v),
+  offerYes: (d) => { closeModal(); acceptOffer(d.v); refreshPanel(); updateCoBadge(); },
+  offerNo: (d) => { closeModal(); S.offers = S.offers.filter((o) => o.id !== d.v); refreshPanel(); updateCoBadge(); },
   borrow: () => { if (S.loan + CONFIG.loanStep > loanLimit()) return; S.loan += CONFIG.loanStep; S.cash += CONFIG.loanStep; toast(`Borrowed ${fmtMoney(CONFIG.loanStep)} from the bank.`, 'good'); renderPanel(true); },
   repay: () => { if (S.loan < CONFIG.loanStep || S.cash < CONFIG.loanStep) return; S.loan -= CONFIG.loanStep; S.cash -= CONFIG.loanStep; renderPanel(true); },
   saveNow: () => saveGame(false),
@@ -2690,16 +3838,22 @@ function showTutorial(i) {
 }
 function gameOver() {
   S.over = true; UI.running = false; clearSave();
-  showModal('Bankrupt', `<p>After a year in debt, the receivers have taken over your company in ${fmtDate(S.m)}.</p><p>You built ${S.roads.length} road${S.roads.length === 1 ? '' : 's'} and carried ${fmtNum(S.lifetimeVeh)} vehicles.</p>`, [{ label: 'New game', act: 'newGame', pri: true }]);
+  const n = S.roads.filter(isMine).length;
+  showModal('Bankrupt', `<p>After a year in debt, the receivers have taken over your company in ${fmtDate(S.m)}.</p><p>You owned ${n} road${n === 1 ? '' : 's'} and carried ${fmtNum(S.lifetimeVeh)} vehicles.</p>`, [{ label: 'New game', act: 'newGame', pri: true }]);
 }
 
 /* ================================ BOOT ============================== */
 function initState(s) {
   S = s;
+  if (!S.junctions) S.junctions = [];
+  if (!S.auctions) S.auctions = [];
+  if (!S.offers) S.offers = [];
   rebuildFreeEdges();
-  for (const r of S.roads) { if (r.openFrac == null) r.openFrac = 1; if (!r.choices) r.choices = {}; prepRoad(r); }
+  for (const r of S.roads) { if (r.openFrac == null) r.openFrac = 1; if (!r.choices) r.choices = {}; if (r.owner === undefined) r.owner = null; prepRoad(r); }
+  refreshLinks();
+  if (!S.companies) setupCompanies();     // new games, and version 2 saves carried over
   UI.cashShown = S.cash; UI.lastHud = {}; UI.coins = []; UI.marks = []; UI.floats = [];
-  updateGoalsUI(); updateBadge();
+  updateGoalsUI(); updateBadge(); updateCoBadge();
 }
 function startNewGame(region = 0) {
   initState(newGameState(region));
@@ -2711,15 +3865,18 @@ function startNewGame(region = 0) {
 }
 function continueGame() {
   const s = loadGame(); if (!s) return regionPicker();
-  initState(s); UI.base = assign();
+  const migrated = !!s.migrated && !s.companies;
+  initState(s); delete S.migrated;
+  if (migrated) settleTraffic(); else UI.base = assign();
   $('#start').classList.add('hidden'); UI.running = true;
-  const mine = S.roads[0];
+  const mine = S.roads.find(isMine);
   if (mine) { const p = roadMid(mine); panTo(p[0], p[1], Math.max(cam.minZ, (H - VT - VB) / 140)); } else regionView(S.region || 0);
-  toast(`Welcome back. It is ${fmtDate(S.m)}.`, 'info');
+  if (migrated) { saveGame(); showModal('Welcome to version 3', '<p>Your company has carried over. Five rival companies now run roads of their own, plans show construction risk, and you can branch new roads off your own.</p><p class="note">Tap <b>Companies</b> to see the rivals.</p>', [{ label: 'Carry on', act: 'closeModal', pri: true }]); }
+  else toast(`Welcome back. It is ${fmtDate(S.m)}.`, 'info');
 }
 function renderStart() {
   $('#startBtns').innerHTML = (hasSave() ? btn('Continue', 'continueGame', {}, 'pri') : '') + btn('New game', 'startNew', {}, hasSave() ? '' : 'pri');
-  $('#startNote').textContent = !hasSave() && hasOldSave() ? 'Version 2 covers the whole UK and starts a fresh game. Your version 1 company is not carried over.' : '';
+  $('#startNote').textContent = hasPrevSave() ? 'Your version 2 company carries over. Rival companies now build roads too.' : !hasSave() && hasOldSave() ? 'Your version 1 company is not carried over.' : '';
   $('#start').classList.remove('hidden');
 }
 
@@ -2738,7 +3895,7 @@ function frame(now) {
 function boot() {
   $('#btnMenu').innerHTML = svg(ICON.menu);
   $('#btnOverlay').innerHTML = svg(ICON.costmap) + '<span>£</span>';
-  for (const k of ['build', 'bypass', 'services', 'contracts', 'finances']) $('#tb' + k[0].toUpperCase() + k.slice(1) + ' i').outerHTML = svg(ICON[k]);
+  for (const k of ['build', 'bypass', 'services', 'contracts', 'finances', 'companies']) $('#tb' + k[0].toUpperCase() + k.slice(1) + ' i').outerHTML = svg(ICON[k]);
   GRID = M.buildGrid();
   prepLines();
   buildFreeBase();
@@ -2756,7 +3913,7 @@ function boot() {
   }
 }
 // small hook for testing in the browser console
-window.BT = { get S() { return S; }, CONFIG, settleTraffic, hypRoad, suggestTolls, initState, newGameState, rebuildFreeEdges, FE: () => FE, FREE_BASE: () => FREE_BASE, roadTime, feTime, prepRoad, makeRoad, monthTick, assign, analyseRoute, analyseBypass, ACTIONS, UI, cam, w2s, s2w, roadName, riskOf, centreDelay, centreBase, spawnTender, saveGame, loadGame, groundAt, designSpeed, checkHistoric, M, tiles: () => tiles };
+window.BT = { get S() { return S; }, CONFIG, riskAssess, coValue, roadValue, companiesTick, rivalConsiderBuild, goBust, absorb, buyBlock, buyRoad, placeAuctionBid, acceptOffer, rivalOffer, coById, tempJunctions, refreshLinks, endAt, buildTap, confirmBuild, analyseBuild, panelCompanies, panelCompany, panelRivalRoad, migrateV2, partToll, roadCrossingsOn, settleTraffic, hypRoad, suggestTolls, initState, newGameState, rebuildFreeEdges, FE: () => FE, FREE_BASE: () => FREE_BASE, roadTime, feTime, prepRoad, makeRoad, monthTick, assign, analyseRoute, analyseBypass, ACTIONS, UI, cam, w2s, s2w, roadName, riskOf, centreDelay, centreBase, spawnTender, saveGame, loadGame, groundAt, designSpeed, checkHistoric, M, tiles: () => tiles };
 boot();
 </script>
 </body>
