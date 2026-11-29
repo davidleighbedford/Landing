@@ -26,4 +26,6 @@ User-agent: YouBot
 Disallow: /
 
 User-agent: *
+Disallow: /bridge-tycoon/dev/
+Disallow: /bridge-tycoon/ROADMAP
 Allow: /

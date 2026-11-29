@@ -1,0 +1,122 @@
+"""Bridge Tycoon market-health check.
+
+Runs the test bots in headless Chrome and prints the market-health table for ROADMAP.md.
+
+  python3 dev/bots.py --url http://localhost:8770/index.html --strategies none,cautious,aggressive,fair,gouger --seeds 1,2,3 --years 30
+
+Needs Playwright for Python and a Chrome or Chromium binary (set CHROME=/path/to/chrome).
+Serve the game folder first, for example: python3 -m http.server 8770
+"""
+import argparse, asyncio, json, os, statistics, sys, time
+from playwright.async_api import async_playwright
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+BOTS = open(os.path.join(HERE, 'bots.js')).read()
+
+
+async def run_one(browser, url, strat, seed, diff, months, region):
+    page = await browser.new_page(viewport={'width': 844, 'height': 390})
+    errs = []
+    page.on('pageerror', lambda e: errs.append(str(e)))
+    await page.goto(url)
+    await page.wait_for_function('() => window.BT && BT.S')
+    await page.evaluate(BOTS)
+    t0 = time.time()
+    res = await page.evaluate('([s, seed, d, m, r]) => runBot(s, seed, d, m, { region: r })', [strat, seed, diff, months, region])
+    res['secs'] = round(time.time() - t0)
+    res['errors'] = errs[:3]
+    await page.close()
+    return res
+
+
+async def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--url', default='http://localhost:8770/index.html')
+    ap.add_argument('--strategies', default='none,cautious,aggressive,fair,gouger')
+    ap.add_argument('--seeds', default='1,2,3')
+    ap.add_argument('--years', type=int, default=30)
+    ap.add_argument('--diff', type=int, default=1)
+    ap.add_argument('--region', type=int, default=0)
+    ap.add_argument('--parallel', type=int, default=2)
+    ap.add_argument('--out', default=os.path.join(HERE, 'health-latest.json'))
+    a = ap.parse_args()
+    jobs = [(s, int(x)) for s in a.strategies.split(',') for x in a.seeds.split(',')]
+    chrome = os.environ.get('CHROME', '/usr/bin/google-chrome')
+    results = []
+    async with async_playwright() as p:
+        browsers = [await p.chromium.launch(executable_path=chrome, args=['--no-sandbox']) for _ in range(a.parallel)]
+        queue = list(jobs)
+
+        async def worker(b):
+            while queue:
+                s, seed = queue.pop(0)
+                r = await run_one(b, a.url, s, seed, a.diff, a.years * 12, a.region)
+                results.append(r)
+                print(f"done {s} seed {seed} in {r['secs']}s", file=sys.stderr, flush=True)
+        await asyncio.gather(*[worker(b) for b in browsers])
+        for b in browsers:
+            await b.close()
+    results.sort(key=lambda r: (jobs.index((r['strategy'], r['seed']))))
+    json.dump(results, open(a.out, 'w'), indent=1)
+    print(table(results, a))
+
+
+def table(R, a):
+    out = [f"Market health, {a.years} years from 1905, {['Easy', 'Normal', 'Hard'][a.diff]}, seeds {a.seeds}", '']
+    out.append('| Bot | Seed | Your roads / all | Your traffic | Worth vs top rival | Rivals alive | Busts (rescues) | Years >70% | Price level | Opinion | Govt | Notes |')
+    out.append('|---|---|---|---|---|---|---|---|---|---|---|---|')
+    for r in R:
+        y70 = ', '.join(f"{k} {v}" for k, v in r['yearsOver70'].items()) or 'none'
+        notes = []
+        if r['over']: notes.append('bust')
+        if r['champion']: notes.append('champion')
+        if r['committees']: notes.append('committees: ' + ', '.join(f"{c['k']} {c['y']}" for c in r['committees']))
+        if r['capped']: notes.append('tolls capped')
+        if r['nationalised']: notes.append('nationalised: ' + ', '.join(f"{n['k']} (opinion {n['rep']})" for n in r['nationalised']))
+        if r.get('rating'): notes.append('rating ' + r['rating'] + (f" (low {r['ratingLow']})" if r.get('ratingLow') else ''))
+        if r['errors']: notes.append('ERRORS ' + '; '.join(r['errors']))
+        ratio = f"{r['ratio']:.1f}×" if r['ratio'] is not None else '–'
+        price = f"{r['priceAvg']:.2f} ({r['priceMin']:.2f}–{r['priceMax']:.2f})" if r['priceAvg'] else '–'
+        mood = ['Calm', 'Watchful', 'Wary', 'Hostile'][r['level']]
+        out.append(f"| {r['strategy']} | {r['seed']} | {r['myRoads']}/{r['allRoads']} | {round(r['myShare'] * 100)}% | {ratio} | {r['rivalsAlive']} | {r['busts']} ({r['rescues']}) | {y70} | {price} | {round(r['opinion'])} | {round(r['stance'])} {mood} | {'; '.join(notes)} |")
+    out.append('')
+    # targets
+    chk = []
+    alive = min(r['rivalsAlive'] for r in R)
+    chk.append(('At least three rivals survive in every run', alive >= 3, f"lowest {alive}"))
+    over = max([v for r in R for v in r['yearsOver70'].values()] or [0])
+    chk.append(('No company above 70% of toll traffic for more than ten years', over <= 10, f"worst {over} years"))
+    best = {}
+    for r in R:
+        if r['ratio'] is not None and r['strategy'] != 'none':
+            best.setdefault(r['strategy'], []).append(r['ratio'])
+    if best:
+        top = max(best, key=lambda k: statistics.mean(best[k]))
+        m = statistics.mean(best[top])
+        chk.append(('Best bot ends worth 1.5 to 4 times the biggest rival', 1.5 <= m <= 4, f"{top} averages {m:.1f}×"))
+    prices = [r['priceAvg'] for r in R if r['priceAvg']]
+    if prices:
+        lo, hi = min(prices), max(prices)
+        chk.append(('Average tolls 0.6 to 1.3 times the suggested toll', lo >= 0.6 and hi <= 1.3, f"{lo:.2f} to {hi:.2f}"))
+    busts = statistics.mean(r['busts'] for r in R)
+    chk.append(('No more than one or two rival busts every 30 years', busts * 30 / a.years <= 2, f"average {busts:.1f}"))
+    nat = sum(1 for r in R if r['nationalised'])
+    natbad = [n for r in R for n in r['nationalised'] if n['champion'] or n['rep'] >= 60]
+    chk.append(('Nationalisation in no more than one run in six, never a fair, well-regarded company', nat * 6 <= len(R) and not natbad, f"{nat} of {len(R)} runs"))
+    fair = [r for r in R if r['strategy'] == 'fair']
+    if fair:
+        ok = all(r['opinion'] > 60 and r['level'] <= 1 for r in fair)
+        chk.append(('Fair giant: opinion above 60, stance neutral or better', ok, ', '.join(f"{round(r['opinion'])}/{round(r['stance'])}" for r in fair)))
+    goug = [r for r in R if r['strategy'] == 'gouger']
+    if goug:
+        ok = all(r['opinion'] < 35 and (r['capped'] or r['committees']) for r in goug)
+        chk.append(('Gouger: opinion below 35, faces caps or a committee', ok, ', '.join(f"{round(r['opinion'])}{' capped' if r['capped'] or r['committees'] else ''}" for r in goug)))
+    out.append('| Target | Met | Result |')
+    out.append('|---|---|---|')
+    for t, ok, s in chk:
+        out.append(f"| {t} | {'yes' if ok else 'NO'} | {s} |")
+    return '\n'.join(out)
+
+
+if __name__ == '__main__':
+    asyncio.run(main())

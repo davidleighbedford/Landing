@@ -1,6 +1,6 @@
 // Bridge Tycoon service worker: lets the game install and run offline.
 // Bump VERSION whenever you upload new files so phones pick up the update.
-const VERSION = 'bridge-tycoon-v4.1';
+const VERSION = 'bridge-tycoon-v5.1';
 const ASSETS = [
   './',
   './index.html',
