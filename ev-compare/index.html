@@ -404,6 +404,14 @@ details ul{font-size:14px;padding-left:18px}
 .cax .ctrack>span:first-child{transform:none}
 .cax .ctrack>span:last-child{transform:translateX(-100%)}
 @media(max-width:640px){.crow{grid-template-columns:5.6em 1fr 6.4em;gap:8px}.crow .cn{font-size:13px}.cax .u{display:none}}
+.chk .em,.ctrack .em{position:relative;display:inline-block;width:10px;height:10px;box-sizing:border-box;border:2px solid var(--ink);background:var(--bg)}
+.ctrack .em{position:absolute;top:50%;margin:-5px 0 0 -5px}
+.em.ci{border-radius:50%}.em.di{transform:rotate(45deg) scale(.9)}.em.f{background:var(--ink)}
+.chk .em.wk{width:4px;height:14px;border:0;background:var(--ink);border-radius:2px}
+.ctrack .erng{position:absolute;top:5px;height:6px;border-radius:3px;background:var(--cc);opacity:.45}
+.ctrack .ewk{position:absolute;top:-2px;width:4px;height:20px;margin-left:-2px;border-radius:2px;background:var(--cc)}
+#efficiency .crow .cv b{font-size:13.5px}
+@media(max-width:640px){#effTab .lv th,#effTab .lv td{padding:5px 3px;font-size:12px}}
 </style>
 </head>
 <body>
@@ -419,7 +427,7 @@ details ul{font-size:14px;padding-left:18px}
 <h1 id="h1">Every alternative has a bigger boot. Five charge much faster.</h1>
 <p class="lede">The Kona is still the cheapest. Facts only. Checked 28 November 2026.</p>
 <div class="figs" id="figs"></div>
-<nav class="nav" aria-label="Sections"><a href="#lineup">Line-up</a><a href="#overview">Christmas run</a><a href="#spider">Strengths</a><a href="#table">All cars</a><a href="#listings">For sale</a><a href="#charging">Charging</a><a href="#boot">Boot</a><a href="#know">Good to know</a><a href="#details">Details</a><a href="#notes">Sources</a></nav>
+<nav class="nav" aria-label="Sections"><a href="#lineup">Line-up</a><a href="#overview">Christmas run</a><a href="#spider">Strengths</a><a href="#table">All cars</a><a href="#listings">For sale</a><a href="#charging">Charging</a><a href="#efficiency">Efficiency</a><a href="#boot">Boot</a><a href="#know">Good to know</a><a href="#details">Details</a><a href="#notes">Sources</a></nav>
 </div>
 </header>
 
@@ -489,6 +497,17 @@ details ul{font-size:14px;padding-left:18px}
 <p class="note">10 to 80% on a rapid charger: maker's claim against real-world tests.</p>
 <div class="chg" id="chg"></div>
 <p class="note" style="margin-top:10px">Winter adds about 10%, more with a cold battery. Most rapid chargers on the route are 150kW or less, which is why the Ioniq 5 and EV6 take nearer 25 minutes.</p>
+</div>
+</section>
+
+<section class="band" id="efficiency">
+<div class="wrap">
+<h2>Efficiency</h2>
+<p class="note">Real-world miles per kWh in four conditions. Further right is better.</p>
+<div class="chg" id="eff"></div>
+<p class="note" id="effSum" style="margin-top:10px"></p>
+<details class="lvd"><summary>All figures</summary><div id="effTab"></div></details>
+<p class="note small" style="margin-top:8px">EV Database real-world estimates. Cold means about -10°C with the heater on; mild means about 23°C with no air con; motorway is about 70 mph. A UK winter sits between the two, so the winter motorway mark is the average the Christmas run uses. A heat pump helps most in town in the cold.</p>
 </div>
 </section>
 
@@ -1037,6 +1056,25 @@ document.getElementById('mx').addEventListener('click',e=>{
  const b=e.target.closest('.nm');if(!b)return;const id=b.dataset.id;
  if(!sel.includes(id)){sel.unshift(id);if(sel.length>3)sel.pop()}drawCmp();document.getElementById('details').scrollIntoView({behavior:'smooth'})});
 
+
+/* ---------- efficiency: real-world miles per kWh ---------- */
+const EFF=[['cm','City, mild','ci f'],['cc','City, cold','ci'],['hm','Motorway, mild','di f'],['hc','Motorway, cold','di']];
+const mpk=w=>1000/w,f1=v=>v.toFixed(1);
+function drawEff(){
+ const wm=c=>2000/(c.hc+c.hm),S=[...shown()].sort((a,b)=>wm(b)-wm(a)),LO=2,HI=5,X=v=>((v-LO)/(HI-LO)*100).toFixed(2)+'%';
+ document.getElementById('eff').innerHTML=`<div class="chk">${EFF.map(e=>`<span><i class="em ${e[2]}"></i>${e[1]}</span>`).join('')}<span><i class="em wk"></i>UK winter motorway</span></div>
+<div class="crow cax" aria-hidden="true"><span></span><div class="ctrack">${[2,3,4,5].map(v=>`<span style="left:${X(v)}">${v}${v===5?'<span class="u"> mi/kWh</span>':''}</span>`).join('')}</div><span></span></div>`+
+ S.map(c=>{const v=EFF.map(e=>mpk(c[e[0]])),lo=Math.min(...v),hi=Math.max(...v),w=wm(c);
+  return `<div class="crow" title="${c.n}: ${EFF.map((e,i)=>`${e[1].toLowerCase()} ${f1(v[i])}`).join(', ')} mi/kWh"><span class="cn">${dot(c.id)}${c.sh}</span>
+<div class="ctrack" role="img" aria-label="${c.n}: ${EFF.map((e,i)=>`${e[1]} ${f1(v[i])}`).join(', ')} miles per kWh. UK winter motorway about ${f1(w)}">${[3,4].map(t=>`<i class="cg" style="left:${X(t)}"></i>`).join('')}<i class="erng" style="--cc:${CAR[c.id]};left:${X(lo)};width:calc(${X(hi)} - ${X(lo)})"></i><i class="ewk" style="--cc:${CAR[c.id]};left:${X(w)}"></i>${EFF.map((e,i)=>`<i class="em ${e[2]}" style="left:${X(v[i])}"></i>`).join('')}</div>
+<span class="cv"><b>${f1(w)} mi/kWh</b><small>winter motorway</small></span></div>`}).join('');
+ const pc=(a,b)=>Math.round((1-a/b)*100),rg=a=>{const l=Math.min(...a),h=Math.max(...a);return l===h?`${l}%`:`${l} to ${h}%`};
+ const cT=S.map(c=>pc(mpk(c.cc),mpk(c.cm))),cM=S.map(c=>pc(mpk(c.hc),mpk(c.hm))),sp=S.map(c=>pc(mpk(c.hm),mpk(c.cm)));
+ const best=S[0],K0=by('kona');
+ document.getElementById('effSum').textContent=`Cold cuts efficiency by ${rg(cT)} in town and ${rg(cM)} on the motorway. Motorway speed costs ${rg(sp)} against town in mild weather. On a winter motorway the ${best.sh} goes furthest per kWh${best.id==='kona'?'':`, ${f1(wm(best))} miles against the Kona's ${f1(wm(K0))}`}.`;
+ document.getElementById('effTab').innerHTML=`<table class="lv"><thead><tr><th>Car</th>${EFF.map(e=>`<th class="n">${e[1]}</th>`).join('')}<th class="n">Winter motorway</th></tr></thead><tbody>${S.map(c=>`<tr><td>${dot(c.id)}${c.sh}</td>${EFF.map(e=>`<td class="n">${f1(mpk(c[e[0]]))}</td>`).join('')}<td class="n"><b>${f1(wm(c))}</b></td></tr>`).join('')}</tbody></table>`;
+}
+
 /* ---------- trip cost line ---------- */
 function drawCost(){const tw=shown().map(c=>trip(c,'winter').cost),a=r0(Math.min(...tw)),b=r0(Math.max(...tw));
  document.getElementById('tripCost').textContent=`One way in winter costs about ${a===b?`£${a}`:`£${a} to £${b}`} in electricity, including the lamp-post top-up before you leave.`}
@@ -1097,7 +1135,7 @@ S.push(['Honest John: Kona Electric insurance groups','https://www.honestjohn.co
 document.getElementById('src').innerHTML=S.map(s=>`<li><a href="${s[1]}">${s[0]}</a></li>`).join('');
 
 /* ---------- render ---------- */
-function render(){drawLineup();drawHead();drawGroups();drawTripMap();drawRadar();drawMx();drawListings();drawCharging();drawCost();drawBoots();drawCmp()}
+function render(){drawLineup();drawHead();drawGroups();drawTripMap();drawRadar();drawMx();drawListings();drawCharging();drawEff();drawCost();drawBoots();drawCmp()}
 if(!HOSTED_HERE){const m=`Photos can't load inside Claude. <a href="${HOSTED}" target="_blank" rel="noopener noreferrer">Open the full version on leighbedford.com</a>.`;for(const id of ['hostnote','listHost']){const e=document.getElementById(id);e.innerHTML=m;e.hidden=false}}
 const RO=(id,fn)=>{let w0=0;new ResizeObserver(e=>{const w=Math.round(e[0].contentRect.width);if(w&&w!==w0){w0=w;fn()}}).observe(document.getElementById(id))};
 render();
