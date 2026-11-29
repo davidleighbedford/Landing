@@ -4,218 +4,292 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#16212c">
+<meta name="theme-color" content="#f6efdc">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Bridge Tycoon">
 <meta name="description" content="Build toll roads and bridges across the United Kingdom from 1905, against rival road companies.">
 <link rel="manifest" href="manifest.json">
+<link rel="preload" href="fonts/libre-caslon-text-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/oswald-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Bridge Tycoon</title>
 <style>
+/* ===== Bridge Tycoon v4: printed Edwardian stationery. Map untouched. ===== */
+@font-face{font-family:Caslon;src:url(fonts/libre-caslon-text-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Caslon;src:url(fonts/libre-caslon-text-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:Caslon;src:url(fonts/libre-caslon-text-latin-400-italic.woff2) format("woff2");font-style:italic;font-weight:400;font-display:swap}
+@font-face{font-family:Gothic;src:url(fonts/oswald-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:Telegraph;src:url(fonts/courier-prime-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
 :root{
-  --ink:#16212c;--ink2:#1e2c39;--ink3:#2a3b4b;--line:#3a4f62;
-  --cream:#f4ecd8;--muted:#a3b3c0;--brass:#d9a92e;--brass2:#f2c95c;
-  --good:#7cc47f;--bad:#ec6a55;--warn:#f0b84a;
+  --paper:#f6efdc;--paper2:#eee3c6;--paper3:#e2d3ad;--buff:#f1e2b3;
+  --ink:#221c15;--ink2:#4a4034;--muted:#76685a;--rule:#b8a888;--rule2:rgba(34,28,21,.22);
+  --red:#a3291f;--blue:#1f3a5f;--good:#2e5e3e;--warn:#8f5a10;--bad:#a3291f;
+  --accent:var(--red);--accent2:var(--blue);
+  --lines:rgba(70,104,150,.16);--margin:rgba(163,41,31,.5);
+  /* names kept from v3 so older inline styles still work */
+  --cream:var(--ink);--brass:var(--accent);--brass2:var(--accent);--line:var(--rule);
+  --serif:Caslon,"Libre Caslon Text",Georgia,"Times New Roman",serif;--num:Gothic,Oswald,"Arial Narrow",sans-serif;--tele:Telegraph,"Courier Prime","Courier New",monospace;
+  --head:var(--serif);--headcase:none;--headspace:0;
+  --grain:none;--stampmask:none;
   --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);
   --sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);
-  --top:42px;--bot:54px;--pw:min(340px,50vw);
+  --top:44px;--bot:56px;--pw:min(340px,50vw);
 }
+/* era styles: the interface shifts a little with the times */
+body.era1{--accent:var(--blue);--accent2:var(--red);--head:var(--num);--headcase:uppercase;--headspace:.06em}
+body.era2{--accent:#2e5e3e;--accent2:var(--blue);--head:var(--num);--headcase:uppercase;--headspace:.04em}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;position:fixed;inset:0;overflow:hidden;background:#cfdcd8;color:var(--cream);
-  font:14px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+html,body{margin:0;position:fixed;inset:0;overflow:hidden;background:#cfdcd8;color:var(--ink);
+  font:14px/1.38 var(--serif);font-variant-numeric:lining-nums;
   overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #map{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
 .hidden{display:none!important}
 svg{display:block}
+.paper{background:var(--grain),var(--paper)}
+.ib:active,.tb:active,.btn:active,.stepper button:active,.seg button:active,.speeds button:active{transform:translate(1px,1px);box-shadow:none}
 
-/* top bar */
+/* ---- masthead ---- */
 #topbar{position:fixed;z-index:20;left:0;right:0;top:0;height:calc(var(--top) + var(--sat));
-  padding:var(--sat) calc(8px + var(--sar)) 0 calc(6px + var(--sal));display:flex;align-items:center;gap:14px;
-  background:rgba(22,33,44,.95);border-bottom:1px solid rgba(217,169,46,.35);box-shadow:0 2px 10px rgba(0,0,0,.25)}
-.ib{width:36px;height:36px;display:grid;place-items:center;border-radius:10px}
-.ib svg{width:22px;height:22px}
-.ib:active,.tb:active,.btn:active,.stepper button:active,.seg button:active{transform:scale(.95)}
-.stat{display:flex;flex-direction:column;line-height:1.05;white-space:nowrap}
-.stat small{font-size:9px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
-.stat b{font-size:15px;font-variant-numeric:tabular-nums}
-#cashDelta{font-size:10.5px;font-variant-numeric:tabular-nums;margin-left:5px;font-weight:600}
-.pos{color:var(--good)}.neg{color:var(--bad)}
+  padding:var(--sat) calc(8px + var(--sar)) 0 calc(6px + var(--sal));display:flex;align-items:center;gap:13px;
+  background:var(--grain),var(--paper);border-bottom:4px double var(--ink);box-shadow:0 2px 6px rgba(34,28,21,.22)}
+.ib{width:38px;height:38px;display:grid;place-items:center;color:var(--ink)}
+.ib svg{width:24px;height:24px}
+.mast{font-weight:700;font-size:12px;letter-spacing:.12em;text-transform:uppercase;max-width:170px;line-height:1.1;color:var(--accent);
+  border-right:1px solid var(--rule);padding-right:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat{display:flex;flex-direction:column;line-height:1.02;white-space:nowrap}
+.stat small{font-size:8.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.stat b{font:500 17px/1.05 var(--num);letter-spacing:.01em}
+#date{font:italic 400 15px/1.15 var(--serif)}
+#cashDelta{font:500 11px var(--num);margin-left:5px}
+.pos{color:var(--good)}.neg{color:var(--red)}
 .grow{flex:1}
-#btnGoals{display:flex;align-items:center;gap:5px;height:30px;padding:0 10px;border-radius:15px;background:var(--ink3);font-size:12.5px;font-weight:600}
-#btnGoals svg{width:16px;height:16px;color:var(--brass2)}
-.speeds{display:flex;background:var(--ink3);border-radius:10px;padding:2px}
-.speeds button{min-width:38px;height:30px;border-radius:8px;font-weight:700;font-size:13px;color:var(--muted)}
-.speeds button.on{background:var(--brass);color:var(--ink)}
+.dial{display:flex;align-items:center;gap:4px}
+.dial svg{width:30px;height:18px;overflow:visible}
+#btnGoals{display:flex;align-items:center;gap:5px;height:32px;padding:0 9px;border:1.5px solid var(--ink);background:var(--paper2);font:500 14px var(--num);box-shadow:2px 2px 0 var(--ink)}
+#btnGoals svg{width:20px;height:20px;color:var(--accent)}
+.speeds{display:flex;border:1.5px solid var(--ink);background:var(--paper2);box-shadow:2px 2px 0 var(--ink)}
+.speeds button{min-width:38px;height:30px;font:500 14px var(--num);color:var(--ink2)}
+.speeds button+button{border-left:1px solid var(--rule)}
+.speeds button.on{background:var(--ink);color:var(--paper)}
 
-/* toolbar */
+/* ---- toolbar: ledger index tabs on a binding ---- */
 #toolbar{position:fixed;z-index:20;left:0;right:0;bottom:0;height:calc(var(--bot) + var(--sab));
-  padding:0 calc(8px + var(--sar)) var(--sab) calc(8px + var(--sal));display:flex;justify-content:center;gap:6px;
-  background:rgba(22,33,44,.95);border-top:1px solid rgba(217,169,46,.35)}
-.tb{flex:0 1 100px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-  font-size:11px;color:var(--muted);border-radius:10px;margin:4px 0;position:relative}
-.tb svg{width:22px;height:22px}
-.tb.on{background:var(--ink3);color:var(--brass2)}
-.badge{position:absolute;top:1px;right:calc(50% - 22px);min-width:16px;height:16px;border-radius:8px;background:var(--bad);
-  color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center;padding:0 4px}
+  padding:0 calc(8px + var(--sar)) var(--sab) calc(8px + var(--sal));display:flex;justify-content:center;gap:4px;align-items:flex-end;
+  background:var(--ink);border-top:2px solid #5a4a3a}
+.tb{flex:0 1 104px;height:calc(var(--bot) - 6px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  font-size:11.5px;font-weight:700;letter-spacing:.03em;color:var(--ink2);background:var(--grain),var(--paper3);border-radius:7px 7px 0 0;position:relative;
+  border:1px solid #6b5a46;border-bottom:0}
+.tb svg{width:25px;height:25px;color:var(--ink)}
+.tb.on{background:var(--grain),var(--paper);color:var(--ink);height:calc(var(--bot) - 2px);box-shadow:inset 0 3px 0 var(--accent)}
+.badge{position:absolute;top:3px;right:calc(50% - 26px);min-width:18px;height:18px;border-radius:50%;background:var(--red);
+  color:var(--paper);font:500 11px var(--num);display:grid;place-items:center;padding:0 4px;box-shadow:0 0 0 2px #7d1d15,1px 1px 0 2px rgba(0,0,0,.25)}
 
-/* goal chip, banner, toasts */
-#goalChip{position:fixed;z-index:15;top:calc(var(--top) + var(--sat) + 8px);left:calc(8px + var(--sal));max-width:34vw;
-  padding:6px 10px;border-radius:10px;background:rgba(22,33,44,.85);font-size:12px;border:1px solid rgba(217,169,46,.3);text-align:left}
-#goalChip b{color:var(--brass2);font-weight:700;margin-right:4px}
+/* ---- pinned goal note, banner slip, telegrams ---- */
+#goalChip{position:fixed;z-index:15;top:calc(var(--top) + var(--sat) + 12px);left:calc(12px + var(--sal));max-width:34vw;
+  padding:8px 11px 7px;background:var(--grain),var(--buff);font-size:12.5px;text-align:left;border:1px solid rgba(34,28,21,.35);
+  transform:rotate(-1.3deg);box-shadow:2px 3px 5px rgba(34,28,21,.25)}
+#goalChip::before{content:"";position:absolute;top:-5px;left:50%;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--red);box-shadow:inset -2px -2px 0 rgba(0,0,0,.25),1px 1px 2px rgba(0,0,0,.3)}
+#goalChip b{color:var(--accent);font-weight:700;margin-right:5px;font-size:10px;letter-spacing:.14em;text-transform:uppercase}
 #banner{position:fixed;z-index:16;top:calc(var(--top) + var(--sat) + 8px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;
-  padding:5px 5px 5px 14px;border-radius:12px;background:rgba(22,33,44,.96);border:1px solid var(--brass);font-size:13px;
-  max-width:calc(100vw - 24px);box-shadow:0 4px 14px rgba(0,0,0,.3)}
-#banner .btn{min-height:32px}
+  padding:5px 5px 5px 14px;background:var(--grain),var(--paper);border:1.5px solid var(--ink);font-size:13.5px;
+  max-width:calc(100vw - 24px);box-shadow:3px 3px 0 rgba(34,28,21,.85)}
+#banner .btn{min-height:34px}
 body.panel-open #banner{left:calc((100vw - var(--pw)) / 2);max-width:calc(100vw - var(--pw) - 24px)}
 body.panel-open #goalChip{display:none}
 #toasts{position:fixed;z-index:30;bottom:calc(var(--bot) + var(--sab) + 8px);left:calc(8px + var(--sal));display:flex;flex-direction:column;
-  align-items:flex-start;gap:5px;pointer-events:none;width:min(380px,46vw)}
-.toast{pointer-events:none;background:rgba(22,33,44,.95);border-left:4px solid var(--brass);border-radius:9px;padding:6px 10px;font-size:12.5px;line-height:1.3;
-  box-shadow:0 4px 14px rgba(0,0,0,.3);animation:tin .25s ease;max-width:100%}
-.toast.good{border-color:var(--good)}.toast.bad{border-color:var(--bad)}.toast.info{border-color:#6aa9d8}
-.toast.tap{cursor:pointer;pointer-events:auto}.toast.tap::after{content:" \203A";color:var(--brass2);font-weight:700}
+  align-items:flex-start;gap:5px;pointer-events:none;width:min(360px,44vw)}
+.toast{pointer-events:none;background:var(--grain),var(--buff);padding:13px 10px 5px;font:11.5px/1.28 var(--tele);color:var(--ink);position:relative;
+  border:1px solid rgba(34,28,21,.35);box-shadow:2px 3px 6px rgba(34,28,21,.3);animation:tin .25s ease;max-width:100%}
+.toast::before{content:"POST OFFICE TELEGRAM";position:absolute;top:2px;left:10px;font:700 7.5px var(--serif);letter-spacing:.22em;color:var(--accent)}
+.toast.good::before{content:"TELEGRAM \00B7  GOOD NEWS"}
+.toast.news::before{content:"PRESS TELEGRAM"}
+.toast.bad::after{content:"URGENT";position:absolute;top:3px;right:9px;font:700 8.5px var(--serif);letter-spacing:.16em;color:var(--red);
+  border:1.5px solid var(--red);padding:0 4px;transform:rotate(-4deg);-webkit-mask-image:var(--stampmask);mask-image:var(--stampmask);-webkit-mask-size:100% 100%;mask-size:100% 100%}
+.toast.tap{cursor:pointer;pointer-events:auto}.toast.tap>span::after{content:" \2192";color:var(--accent);font-weight:700}
 .toast.out{opacity:0;transform:translateY(-6px);transition:all .3s}
-@keyframes tin{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@keyframes tin{from{opacity:0;transform:translateY(-8px) rotate(-1deg)}to{opacity:1;transform:none}}
 
-/* side panel */
+/* ---- side panel: a ledger page ---- */
 #panel{position:fixed;z-index:18;top:calc(var(--top) + var(--sat));bottom:calc(var(--bot) + var(--sab));right:0;width:calc(var(--pw) + var(--sar));
-  padding-right:var(--sar);background:rgba(22,33,44,.97);border-left:1px solid rgba(217,169,46,.35);display:flex;flex-direction:column;
-  transform:translateX(105%);transition:transform .22s ease;box-shadow:-6px 0 18px rgba(0,0,0,.25)}
+  padding-right:var(--sar);background:var(--grain),var(--paper);border-left:4px double var(--ink);display:flex;flex-direction:column;
+  transform:translateX(105%);transition:transform .22s ease;box-shadow:-4px 0 10px rgba(34,28,21,.25)}
 body.panel-open #panel{transform:none}
-#panelBody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px 18px;overscroll-behavior:contain}
-#panelClose{position:absolute;top:4px;right:calc(4px + var(--sar));width:36px;height:36px;border-radius:8px;font-size:22px;color:var(--muted);z-index:2}
-.ph{font-family:Georgia,"Times New Roman",serif;font-size:17px;font-weight:700;margin:2px 36px 2px 0}
-.sub{font-size:12px;color:var(--muted);margin-bottom:6px}
-.sec{margin-top:10px;padding-top:9px;border-top:1px solid var(--line)}
-.sec h4{margin:0 0 4px;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass2);font-weight:700}
-.row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px;font-size:13px}
-.row .k{color:var(--muted)}
-.row .v{font-variant-numeric:tabular-nums;text-align:right}
-.row small{color:var(--muted);font-size:11px}
-.stepper{display:flex;align-items:center;gap:4px}
-.stepper button{width:36px;height:32px;border-radius:8px;background:var(--ink3);font-size:19px;font-weight:700;line-height:1}
-.stepper b{min-width:52px;text-align:center;font-variant-numeric:tabular-nums}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:0 12px;border-radius:9px;background:var(--ink3);
-  font-size:13px;font-weight:600;border:1px solid var(--line);text-align:center;line-height:1.15}
-.btn.pri{background:var(--brass);color:var(--ink);border-color:var(--brass)}
-.btn.bad{border-color:var(--bad);color:var(--bad)}
-.btn[disabled]{opacity:.42;pointer-events:none}
-.btn.full{width:100%;margin-top:8px}
-.btn small{font-weight:500;opacity:.85}
-.btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+#panelBody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px 20px 22px;overscroll-behavior:contain;
+  background-image:linear-gradient(to right,transparent 9px,var(--margin) 9px,var(--margin) 10px,transparent 10px,transparent 12px,var(--margin) 12px,var(--margin) 13px,transparent 13px),
+    repeating-linear-gradient(to bottom,transparent 0,transparent 27px,var(--lines) 27px,var(--lines) 28px);background-attachment:local}
+#panelClose{position:absolute;top:10px;left:-42px;width:38px;height:42px;font:700 22px/1 var(--serif);color:var(--ink);z-index:2;
+  border:1.5px solid var(--ink);border-right:0;background:var(--grain),var(--paper);border-radius:6px 0 0 6px;box-shadow:-2px 2px 0 rgba(34,28,21,.6)}
+body:not(.panel-open) #panelClose{display:none}
+.ph{font:700 20px/1.15 var(--head);text-transform:var(--headcase);letter-spacing:var(--headspace);margin:2px 0 3px 0}
+.sub{font-size:12.5px;font-style:italic;color:var(--muted);margin-bottom:6px}
+.sec{margin-top:12px;padding-top:8px;border-top:1px solid var(--ink)}
+.sec h4{margin:0 0 4px;font:700 11px var(--serif);letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+body.era1 .sec h4,body.era2 .sec h4{font:500 12px var(--num);letter-spacing:.12em}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px;font-size:13.5px;border-bottom:1px dotted var(--rule)}
+.row .k{color:var(--ink2)}
+.row .v{text-align:right;font-variant-numeric:tabular-nums}
+.row small{color:var(--muted);font-size:11.5px}
+.stepper{display:flex;align-items:center;gap:5px}
+.stepper button{width:36px;height:32px;border:1.5px solid var(--ink);background:var(--paper2);font:700 18px/1 var(--serif);box-shadow:2px 2px 0 var(--ink)}
+.stepper b{min-width:54px;text-align:center;font:500 16px var(--num)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 12px;background:var(--paper2);color:var(--ink);
+  font:700 13.5px/1.15 var(--serif);border:1.5px solid var(--ink);text-align:center;box-shadow:2px 2px 0 var(--ink);border-radius:1px}
+.btn.pri{background:var(--ink);color:var(--paper)}
+.btn.bad{color:var(--red);border-color:var(--red);box-shadow:2px 2px 0 var(--red)}
+.btn[disabled]{opacity:.4;pointer-events:none;box-shadow:none}
+.btn.full{width:100%;margin-top:9px}
+.btn small{font:500 12.5px var(--num);opacity:.9}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .btns .btn{flex:1 1 45%}
-.seg{display:flex;gap:4px}
-.seg button{flex:1 1 0;min-height:36px;padding:2px 3px;border-radius:8px;background:var(--ink3);font-size:11px;line-height:1.15;border:1px solid var(--line);color:var(--muted)}
-.seg button.on{border-color:var(--brass);color:var(--cream);background:#3b3521}
+.seg{display:flex;gap:0;border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);background:var(--paper2)}
+.seg button{flex:1 1 0;min-height:40px;padding:3px 3px;font-size:11.5px;line-height:1.18;color:var(--ink2)}
+.seg button+button{border-left:1px solid var(--rule)}
+.seg button.on{background:var(--ink);color:var(--paper)}
+.seg button.on small{color:var(--paper3)}
 .seg button[disabled]{opacity:.35}
-.meter{height:8px;border-radius:4px;background:linear-gradient(90deg,#5fb36a,#e9c446 45%,#e8833a 70%,#d9473a);position:relative;margin:7px 2px 3px}
-.meter i{position:absolute;top:-4px;width:5px;height:16px;margin-left:-2px;border-radius:2px;background:#fff;box-shadow:0 0 0 2px var(--ink)}
-.bar{height:8px;border-radius:4px;background:var(--ink3);overflow:hidden;margin:4px 0}
-.bar i{display:block;height:100%;border-radius:4px}
-.terrbar{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:5px 0 4px;background:var(--ink3)}
-.legend{display:flex;flex-wrap:wrap;gap:3px 10px;font-size:11px;color:var(--muted)}
-.legend span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;background:var(--c)}
-.note{font-size:12px;color:var(--muted);margin-top:4px}
-.warnt{color:var(--warn)}.badt{color:var(--bad)}.goodt{color:var(--good)}
-.card{background:var(--ink2);border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px}
-.card.hl{border-color:var(--brass)}
-.tag{display:inline-block;font-size:9.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 6px;border-radius:5px;
-  background:var(--ink3);color:var(--brass2);margin-left:4px;vertical-align:middle;font-family:system-ui,sans-serif}
-.rk{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:5px;margin-left:4px;vertical-align:1px}
-.rk0{background:rgba(124,196,127,.2);color:var(--good)}.rk1{background:rgba(240,184,74,.18);color:var(--warn)}
-.rk2{background:rgba(236,140,70,.22);color:#f39a5a}.rk3{background:rgba(236,106,85,.25);color:var(--bad)}
-.est{display:grid;grid-template-columns:1.4fr 1fr;gap:8px;margin-top:6px}
-.est>div{background:var(--ink2);border:1px solid var(--line);border-radius:10px;padding:7px 8px;display:flex;flex-direction:column;gap:1px}
-.est small{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.est b{font-size:14px;font-variant-numeric:tabular-nums}.est span{font-size:11.5px;color:var(--muted)}.est span b{font-size:12.5px}
-.rr{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:12.5px}
-.rr small{display:block;color:var(--muted);font-size:11px;margin-top:1px}.rr .v{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
-.val{margin-top:4px;font-size:12.5px}.val>div{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px dashed rgba(58,79,98,.7)}
-.val b{font-variant-numeric:tabular-nums;white-space:nowrap}.val .tot{border-bottom:0;border-top:1px solid var(--cream);margin-top:2px;padding-top:5px;font-weight:700}
-.val .muted b{color:var(--muted);font-weight:500}.val .badt b{color:var(--bad)}
-.cosw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px;box-shadow:0 0 0 1px rgba(255,255,255,.35)}
-.card.co{display:block;width:100%;text-align:left}.card.co.gone{opacity:.6}
-.cogrid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 8px;margin-top:7px;font-size:12.5px;font-variant-numeric:tabular-nums}
-.cogrid small{display:block;font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.sect{margin-top:6px;font-size:12px}.srow{display:grid;grid-template-columns:1fr 46px 60px;gap:6px;padding:4px 0;border-bottom:1px solid var(--line);align-items:center}
-.srow small{display:block;color:var(--muted);font-size:10.5px}.srow span:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
-.srow.hd{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.li{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:13px;text-align:left}
-.li .v{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
-.goal{display:flex;gap:9px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
-.goal .ck{flex:0 0 20px;height:20px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:12px;font-weight:700}
-.goal.done .ck{background:var(--good);border-color:var(--good);color:var(--ink)}
-.goal.done .gt{color:var(--muted);text-decoration:line-through}
-.goal .rw{margin-left:auto;color:var(--brass2);font-variant-numeric:tabular-nums;white-space:nowrap}
-#chart{width:100%;height:92px;display:block;margin-top:4px}
+.seg button small{color:var(--muted);font-size:10.5px}
+.seg button b{font-weight:700}
+.meter{height:9px;border:1px solid var(--ink);position:relative;margin:8px 2px 4px;
+  background:linear-gradient(90deg,#6f8f5a 0 33%,#c9a13d 33% 55%,#c06c2c 55% 75%,var(--red) 75%)}
+.meter i{position:absolute;top:-5px;width:3px;height:17px;margin-left:-1px;background:var(--ink)}
+.meter i::before{content:"";position:absolute;top:-4px;left:-3px;border:4.5px solid transparent;border-top-color:var(--ink)}
+.bar{height:9px;border:1px solid var(--ink);background:var(--paper2);margin:5px 0}
+.bar i{display:block;height:100%;background-image:repeating-linear-gradient(135deg,rgba(0,0,0,.18) 0 2px,transparent 2px 4px)!important}
+.terrbar{display:flex;height:11px;border:1px solid var(--ink);margin:6px 0 4px;background:var(--paper2)}
+.legend{display:flex;flex-wrap:wrap;gap:3px 10px;font-size:11.5px;color:var(--ink2)}
+.legend span::before{content:"";display:inline-block;width:9px;height:9px;margin-right:4px;background:var(--c);border:1px solid rgba(34,28,21,.5);vertical-align:-1px}
+.note{font-size:12.5px;color:var(--ink2);margin-top:5px;font-style:italic}
+.warnt{color:var(--warn)}.badt{color:var(--red)}.goodt{color:var(--good)}
+.card{background:var(--grain),var(--paper2);border:1px solid var(--ink);box-shadow:inset 0 0 0 3px var(--paper2),inset 0 0 0 4px var(--rule);padding:11px 12px;margin-top:12px}
+.card.hl{border-color:var(--accent);box-shadow:inset 0 0 0 3px var(--paper2),inset 0 0 0 4px var(--accent),3px 3px 0 rgba(34,28,21,.2)}
+.tag{display:inline-block;font:700 9px var(--serif);letter-spacing:.12em;text-transform:uppercase;padding:1px 5px;color:var(--accent2);
+  border:1.5px solid currentColor;margin-left:5px;vertical-align:middle;transform:rotate(-2deg)}
+.rk{display:inline-block;font:700 10px var(--serif);letter-spacing:.1em;text-transform:uppercase;padding:2px 7px;margin-left:5px;vertical-align:1px;
+  border:2.5px double currentColor;transform:rotate(-4deg);-webkit-mask-image:var(--stampmask);mask-image:var(--stampmask);-webkit-mask-size:100% 100%;mask-size:100% 100%}
+.rk0{color:var(--good)}.rk1{color:var(--warn)}.rk2{color:#b4541c}.rk3{color:var(--red)}
+.est{display:grid;grid-template-columns:1.4fr 1fr;gap:8px;margin-top:7px}
+.est>div{background:var(--paper2);border:1px solid var(--ink);padding:6px 8px;display:flex;flex-direction:column;gap:1px}
+.est small{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.est b{font:500 17px var(--num)}.est span{font-size:12px;color:var(--ink2);font-style:italic}.est span b{font:500 14px var(--num);font-style:normal}
+.rr{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dotted var(--rule);font-size:13px}
+.rr small{display:block;color:var(--ink2);font-size:11.5px;margin-top:1px;font-style:italic}.rr .v{white-space:nowrap;font:500 13.5px var(--num)}
+.val{margin-top:4px;font-size:13px}.val>div{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px dotted var(--rule)}
+.val b{font:500 14px var(--num);white-space:nowrap}.val .tot{border-bottom:3px double var(--ink);border-top:1px solid var(--ink);margin-top:3px;padding:5px 0 3px;font-weight:700}
+.val .muted b{color:var(--muted);font-family:var(--serif);font-style:italic;font-weight:400;font-size:13px}.val .badt b{color:var(--red)}
+.cosw{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:-1px;border:1px solid var(--ink)}
+.card.co{display:block;width:100%;text-align:left;border:4px double var(--ink);box-shadow:inset 0 0 0 3px var(--paper2),inset 0 0 0 4px var(--rule),3px 3px 0 rgba(34,28,21,.15);position:relative}
+.card.co.gone{opacity:.55}
+.crest{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;margin-right:8px;vertical-align:middle;font:italic 700 12px var(--serif);
+  color:var(--paper);box-shadow:0 0 0 1.5px var(--paper2),0 0 0 3px currentColor;background:var(--c)}
+.crest i{font-style:italic;color:#fffaf0}
+.cert{font:700 9px var(--serif);letter-spacing:.2em;text-transform:uppercase;color:var(--muted);text-align:center;margin-bottom:5px}
+.cogrid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 8px;margin-top:8px;font:500 14px var(--num);border-top:1px solid var(--rule);padding-top:6px}
+.cogrid small{display:block;font:700 8.5px var(--serif);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.sect{margin-top:6px;font-size:12.5px}.srow{display:grid;grid-template-columns:1fr 46px 62px;gap:6px;padding:4px 0;border-bottom:1px dotted var(--rule);align-items:center}
+.srow small{display:block;color:var(--muted);font-size:11px;font-style:italic}.srow span:not(:first-child){text-align:right;font:500 13px var(--num)}
+.srow.hd span,.srow.hd span:not(:first-child){font:700 8.5px var(--serif);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.namein{width:100%;font:400 18px var(--serif);color:var(--ink);background:var(--paper);border:0;border-bottom:2px solid var(--ink);padding:8px 4px;margin:2px 0 0;
+  -webkit-user-select:text;user-select:text;outline:none;border-radius:0}
+.namein:focus{border-bottom-color:var(--accent)}
+.league{margin-top:8px;font-size:12.5px}
+.lr{display:grid;grid-template-columns:16px 1fr 34px 66px 62px;gap:6px;align-items:center;width:100%;text-align:left;padding:6px 2px;border-bottom:1px dotted var(--rule)}
+.lr span:nth-child(n+3){text-align:right;font:500 13px var(--num)}.lr span:nth-child(2){line-height:1.15;font-size:12px}.lr span:first-child{font:500 13px var(--num)}
+.lr.hd span,.lr.hd span:nth-child(n+3),.lr.hd span:first-child{font:700 8.5px var(--serif);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.lr.me{color:var(--accent);font-weight:700;background:rgba(163,41,31,.06)}
+.li{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px dotted var(--rule);font-size:13.5px;text-align:left}
+.li .v{color:var(--ink2);font:500 13px var(--num);white-space:nowrap}
+.goal{display:flex;gap:9px;align-items:flex-start;padding:8px 0;border-bottom:1px dotted var(--rule);font-size:13.5px}
+.goal .ck{flex:0 0 20px;height:20px;border:1.5px solid var(--ink);display:grid;place-items:center;font:700 15px/1 var(--serif);color:var(--red)}
+.goal.done .gt{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--red)}
+.goal .rw{margin-left:auto;color:var(--accent);font:500 13.5px var(--num);white-space:nowrap}
+#chart{width:100%;height:92px;display:block;margin-top:4px;border:1px solid var(--ink);background:var(--paper)}
+.mood{display:flex;border:1.5px solid var(--ink);margin-top:4px}
+.mood span{flex:1;text-align:center;font-size:11px;padding:4px 2px;color:var(--muted)}
+.mood span+span{border-left:1px solid var(--rule)}
+.mood .on.m0{background:var(--good);color:var(--paper)}.mood .on.m1{background:#c9a13d;color:var(--ink)}.mood .on.m2{background:#b4541c;color:var(--paper)}.mood .on.m3{background:var(--red);color:var(--paper)}
 
-/* modal, start, rotate */
-#modal{position:fixed;inset:0;z-index:60;background:rgba(10,16,22,.55);display:grid;place-items:center;padding:12px}
-#modalCard{width:min(460px,92vw);max-height:calc(100vh - 24px);overflow-y:auto;background:var(--ink);border:1px solid var(--brass);
-  border-radius:16px;padding:14px 18px 16px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
-#modalCard h3{font-family:Georgia,"Times New Roman",serif;margin:0 0 8px;font-size:19px;color:var(--brass2)}
-#modalCard p{margin:0 0 8px;font-size:14px}
-#modalCard table{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0 8px}
-#modalCard td{padding:5px 2px;border-bottom:1px solid var(--line)}
-#modalCard td:last-child{text-align:right;font-variant-numeric:tabular-nums}
-#modalCard tr.me td{color:var(--brass2);font-weight:700}
-.steps{font-size:11px;color:var(--muted);margin-bottom:2px;letter-spacing:.08em;text-transform:uppercase}
-#start{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;
-  background:radial-gradient(ellipse at center,rgba(22,33,44,.5),rgba(22,33,44,.93))}
-.title{text-align:center;padding:16px}
-.title h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(36px,8vw,62px);margin:0;letter-spacing:.01em;line-height:1;text-shadow:0 3px 0 rgba(0,0,0,.3)}
-.title h1 span{color:var(--brass2)}
-.title .strap{font-family:Georgia,serif;font-style:italic;color:var(--muted);margin:8px 0 18px;font-size:15px}
-.title .btn{min-width:170px;min-height:44px;font-size:15px;margin:4px}
-.title .ver{margin-top:14px;font-size:11px;color:var(--muted)}
-#rotate{position:fixed;inset:0;z-index:100;background:var(--ink);display:none;flex-direction:column;align-items:center;justify-content:center;
+/* ---- letters and notices ---- */
+#modal{position:fixed;inset:0;z-index:60;background:rgba(34,28,21,.45);display:grid;place-items:center;padding:12px}
+#modalCard{width:min(470px,92vw);max-height:calc(100vh - 24px);overflow-y:auto;background:var(--grain),var(--paper);border:1px solid var(--ink);
+  padding:12px 20px 16px;box-shadow:4px 5px 0 rgba(34,28,21,.5),0 10px 30px rgba(0,0,0,.35);color:var(--ink)}
+.lh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:3px double var(--ink);padding-bottom:4px;margin-bottom:9px}
+.lh b{font:700 11px var(--serif);letter-spacing:.16em;text-transform:uppercase;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lh span{font:italic 12px var(--serif);color:var(--muted);white-space:nowrap}
+#modalCard h3{font:700 21px/1.15 var(--head);text-transform:var(--headcase);letter-spacing:var(--headspace);margin:0 0 8px;color:var(--ink)}
+#modalCard p{margin:0 0 8px;font-size:14.5px}
+#modalCard table{width:100%;border-collapse:collapse;font-size:13.5px;margin:4px 0 8px;border-top:1px solid var(--ink)}
+#modalCard td{padding:5px 2px;border-bottom:1px dotted var(--rule)}
+#modalCard td:last-child{text-align:right;font:500 14px var(--num)}
+#modalCard tr.me td{color:var(--accent);font-weight:700}
+.steps{font-size:10px;color:var(--muted);margin-bottom:2px;letter-spacing:.16em;text-transform:uppercase;font-weight:700}
+
+/* ---- prospectus title page ---- */
+#start{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(34,28,21,.55);padding:10px}
+.title{text-align:center;padding:14px 22px 14px;background:var(--grain),var(--paper);border:1px solid var(--ink);box-shadow:inset 0 0 0 5px var(--paper),inset 0 0 0 6px var(--ink),inset 0 0 0 9px var(--paper),inset 0 0 0 10px var(--rule),6px 6px 0 rgba(34,28,21,.45);
+  max-width:min(600px,94vw);max-height:calc(100vh - 20px);overflow:auto;position:relative}
+.cartouche{width:min(440px,78vw);height:auto;color:var(--ink);margin:0 auto}
+.title .strap{font-style:italic;color:var(--ink2);margin:2px 0 4px;font-size:15px}
+.title .est1905{font:700 10px var(--serif);letter-spacing:.3em;text-transform:uppercase;color:var(--accent);margin-bottom:10px}
+.title .btn{min-width:170px;min-height:44px;font-size:15.5px;margin:4px}
+.title .ver{margin-top:10px;font-size:11px;color:var(--muted);font-style:italic}
+.title .rose{position:absolute;right:16px;bottom:12px;width:54px;height:54px;color:var(--ink);opacity:.8}
+#rotate{position:fixed;inset:0;z-index:100;background:var(--grain),var(--paper);color:var(--ink);display:none;flex-direction:column;align-items:center;justify-content:center;
   gap:16px;text-align:center;padding:24px;font-size:16px}
-#rotate svg{width:72px;height:72px;color:var(--brass2);animation:rot 2.4s ease-in-out infinite}
-#rotate b{font-family:Georgia,serif;font-size:22px}
+#rotate svg{width:72px;height:72px;color:var(--ink);animation:rot 2.4s ease-in-out infinite}
+#rotate b{font:700 22px var(--serif)}
 @keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 @media (orientation:portrait) and (max-width:900px){#rotate{display:flex}}
-@media (max-height:340px){:root{--top:38px;--bot:48px}.tb{font-size:10px}.tb svg{width:20px;height:20px}}
-@media (max-width:760px){.stat.hide-s{display:none}}
+@media (max-height:340px){:root{--top:40px;--bot:50px}.tb{font-size:10px}.tb svg{width:22px;height:22px}}
+@media (max-width:760px){.stat.hide-s,.mast{display:none}#topbar{gap:11px}}
 
-/* version 2 additions */
-#btnOverlay{position:fixed;z-index:15;top:calc(var(--top) + var(--sat) + 8px);right:calc(10px + var(--sar));height:38px;padding:0 10px;border-radius:12px;
-  display:flex;align-items:center;gap:5px;background:rgba(22,33,44,.88);border:1px solid rgba(217,169,46,.35);font-weight:800;color:var(--brass2)}
-#btnOverlay svg{width:18px;height:18px}
-#btnOverlay.on{background:var(--brass);color:var(--ink)}
-body.panel-open #btnOverlay{right:calc(var(--pw) + var(--sar) + 10px)}
-#overlayLegend{position:fixed;z-index:15;top:calc(var(--top) + var(--sat) + 52px);right:calc(10px + var(--sar));max-width:150px;padding:7px 9px;border-radius:10px;
-  background:rgba(22,33,44,.88);font-size:11px;display:flex;flex-direction:column;gap:2px}
-#overlayLegend b{color:var(--brass2);font-size:10.5px;margin-bottom:2px}
-#overlayLegend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:var(--c)}
-body.panel-open #overlayLegend{right:calc(var(--pw) + var(--sar) + 10px)}
-#survey{position:fixed;z-index:35;max-width:260px;padding:8px 11px;border-radius:10px;background:rgba(22,33,44,.97);border:1px solid var(--brass);
-  font-size:12.5px;line-height:1.4;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.35)}
-#survey b{color:var(--brass2)}
-#survey small{color:var(--muted);font-size:11.5px}
-.bqh{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:2px 0 4px;border-bottom:1px solid var(--line)}
-.bqh small{display:block;text-transform:none;letter-spacing:0;font-size:10px;text-align:right}
-.bqg{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--brass2);margin-top:7px}
-.bq{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid rgba(58,79,98,.55);font-size:12.5px}
-.bq .bqn{min-width:0}
-.bq .bqn small,.bq .bqa small{display:block;color:var(--muted);font-size:11px;line-height:1.25}
-.bq .bqa{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.bq .bqa small.warnt{color:var(--warn)}
-.bq.tot{font-weight:800;font-size:13.5px;border-bottom:0;padding-top:6px}
-.sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:0}
-.chq{font-size:12px;color:var(--cream);margin:8px 0 4px}
-.seg button small{color:var(--muted);font-size:10px}
-.seg button b{font-weight:700}
-details summary{cursor:pointer;color:var(--brass2);font-size:12.5px;font-weight:600;padding:4px 0;list-style:none}
+/* ---- map buttons, survey slip ---- */
+#btnOverlay{position:fixed;z-index:15;top:calc(var(--top) + var(--sat) + 10px);right:calc(12px + var(--sar));height:38px;padding:0 10px;
+  display:flex;align-items:center;gap:5px;background:var(--grain),var(--paper);border:1.5px solid var(--ink);font:500 17px var(--num);color:var(--ink);box-shadow:2px 2px 0 var(--ink)}
+#btnOverlay svg{width:22px;height:22px}
+#btnOverlay.on{background:var(--ink);color:var(--paper)}
+body.panel-open #btnOverlay{right:calc(var(--pw) + var(--sar) + 54px)}
+#overlayLegend{position:fixed;z-index:15;top:calc(var(--top) + var(--sat) + 56px);right:calc(12px + var(--sar));max-width:150px;padding:7px 9px;
+  background:var(--grain),var(--paper);border:1px solid var(--ink);font-size:11.5px;display:flex;flex-direction:column;gap:2px;box-shadow:2px 2px 0 rgba(34,28,21,.6)}
+#overlayLegend b{color:var(--accent);font-size:10px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:2px}
+#overlayLegend span::before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:-1px;background:var(--c);border:1px solid rgba(34,28,21,.5)}
+body.panel-open #overlayLegend{right:calc(var(--pw) + var(--sar) + 54px)}
+#survey{position:fixed;z-index:35;max-width:270px;padding:8px 11px;background:var(--grain),var(--paper);border:1.5px solid var(--ink);
+  font-size:13px;line-height:1.4;pointer-events:none;box-shadow:3px 3px 0 rgba(34,28,21,.6)}
+#survey b{color:var(--ink)}
+#survey small{color:var(--ink2);font-size:12px}
+
+/* ---- engineer's bill of quantities ---- */
+.boq{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:4px;table-layout:fixed}
+.boq th{font:700 8px var(--serif);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);text-align:right;padding:3px 2px;border-bottom:1.5px solid var(--ink);border-top:1.5px solid var(--ink)}
+.boq th:nth-child(2){text-align:left}.boq th:first-child{text-align:left}
+.boq td{padding:4px 2px;border-bottom:1px dotted var(--rule);vertical-align:top;text-align:right;font:500 11.5px var(--num)}
+.boq td:first-child{text-align:left;color:var(--muted)}
+.boq td:nth-child(2){text-align:left;font:400 11.5px/1.22 var(--serif)}
+.boq td small{display:block;font:italic 10.5px/1.2 var(--serif);color:var(--muted)}
+.boq tr.bsec td{font:700 10px var(--serif);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);padding-top:8px;border-bottom:1px solid var(--ink);text-align:left}
+.boq tr.bcar td{font-style:italic;border-bottom:0;color:var(--ink2)}
+.boq tr.bcar td:last-child{border-top:1px solid var(--ink)}
+.boq .sym{display:inline-block;width:16px;height:12px;vertical-align:-2px;margin-right:3px;color:var(--ink)}
+.boqsum{margin-top:10px;border:1px solid var(--ink);padding:6px 9px 7px;background:var(--paper)}
+.boqsum h5{margin:0 0 4px;font:700 10px var(--serif);letter-spacing:.2em;text-transform:uppercase;text-align:center;color:var(--accent)}
+.boqsum div{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:2px 0}
+.boqsum div b{font:500 13.5px var(--num)}
+.boqsum .tot{border-top:1px solid var(--ink);border-bottom:3px double var(--ink);font-weight:700;margin-top:3px;padding:4px 0}
+.boqsum .tot b{font-size:15px}
+.boqsum .hi b{color:var(--red)}
+.sw{display:inline-block;width:9px;height:9px;margin-right:5px;vertical-align:0;border:1px solid rgba(34,28,21,.5)}
+.chq{font-size:13px;font-weight:700;color:var(--ink);margin:10px 0 5px}
+details summary{cursor:pointer;color:var(--accent);font-size:13px;font-weight:700;padding:5px 0;list-style:none}
 details summary::-webkit-details-marker{display:none}
 details summary::before{content:"\25B8  ";}
 details[open] summary::before{content:"\25BE  ";}
-.regions{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
-.regions .btn{min-height:40px;font-size:12px;padding:0 6px}
-.startnote{max-width:420px;margin:10px auto 0;font-size:12.5px;color:var(--warn)}
+.regions{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:6px}
+.regions .btn{min-height:40px;font-size:12.5px;padding:0 6px}
+.startnote{max-width:420px;margin:8px auto 0;font-size:13px;color:var(--warn);font-style:italic}
 </style>
 </head>
 <body>
@@ -223,9 +297,10 @@ details[open] summary::before{content:"\25BE  ";}
 
 <header id="topbar">
   <button class="ib" id="btnMenu" data-act="menu" aria-label="Menu"></button>
+  <div class="mast" id="mast"></div>
   <div class="stat"><small>Cash</small><b><span id="cash">£0</span><span id="cashDelta"></span></b></div>
   <div class="stat"><small>Date</small><b id="date">Jan 1905</b></div>
-  <div class="stat"><small>Reputation</small><b id="rep">50</b></div>
+  <div class="stat"><small>Reputation</small><b class="dial"><svg viewBox="0 0 30 18" aria-hidden="true"><path d="M3 16A12 12 0 0 1 27 16" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M3 16A12 12 0 0 1 7 7" fill="none" stroke="#a3291f" stroke-width="3"/><path d="M23 7A12 12 0 0 1 27 16" fill="none" stroke="#2e5e3e" stroke-width="3"/><line id="repNeedle" x1="15" y1="16" x2="15" y2="6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="15" cy="16" r="1.8" fill="currentColor"/></svg><span id="rep">50</span></b></div>
   <div class="stat hide-s"><small>Loan</small><b id="loan">£0</b></div>
   <div class="grow"></div>
   <button id="btnGoals" data-act="goals" aria-label="Goals"></button>
@@ -259,11 +334,13 @@ details[open] summary::before{content:"\25BE  ";}
 
 <div id="start">
   <div class="title">
-    <h1>Bridge <span>Tycoon</span></h1>
-    <div class="strap">Toll roads and bridges of the United Kingdom, from 1905</div>
+    <div id="cartouche"></div>
+    <div class="strap">A prospectus for toll roads and bridges across the United Kingdom</div>
+    <div class="est1905">Established 1905</div>
     <div id="startBtns"></div>
     <div id="startNote" class="startnote"></div>
-    <div class="ver">Version 2 · United Kingdom</div>
+    <div class="ver">Version 4</div>
+    <div class="rose" id="rose"></div>
   </div>
 </div>
 
@@ -301,6 +378,8 @@ const CONFIG = {
   // ---- BUILDING COSTS (1905 pounds, macadam road, one lane each way) ----
   // Ground rates are per km and are multiplied by the road standard (Tarmac x1.45, Arterial x2.1, Motor road x3.0).
   baseCostPerKm: 1000,
+  // Building-cost index by year, loosely historical: steady to 1914, roughly doubling by 1920, then easing back.
+  costIndex: [[1905, 1], [1914, 1.05], [1916, 1.35], [1918, 1.8], [1920, 2.2], [1922, 1.8], [1925, 1.6], [1930, 1.45], [1935, 1.4], [1939, 1.55], [1945, 2.1], [1950, 2.6], [1960, 3.4]],
   ground: { flat: 1.0, forest: 1.3, flood: 1.4, moor: 2.0, bog: 2.5, hills: 3.0, mountains: 4.5, town: 3.0, town100: 4.0, city: 6.0 },
   // Crossings are each, scaled by the square root of the standard multiplier.
   cross: {
@@ -344,8 +423,7 @@ const CONFIG = {
   latePenaltyFrac: 0.02,           // per month late on a government contract, share of the contract value
 
   // ---- RIVAL COMPANIES ----
-  coStartCash: 40000, coDebtRate: 0.05, coBustMonths: 6, coMaxRoads: 10,
-  coBuildChance: 0.18,             // chance each month that one rival looks for a new road
+  coStartCash: 40000, coDebtRate: 0.05, coBustMonths: 6,
   coOfferChance: 0.004,            // chance each month, per rival, of an offer for one of your roads
   shareBlocks: 10, sharePriceRise: 0.08, shareSellDiscount: 0.05, controlBlocks: 6,
   valMultMin: 8, valMultMax: 10, ddFrac: 0.01, ddMin: 250, ddValidMonths: 24,
@@ -353,27 +431,28 @@ const CONFIG = {
 
   // ---- TRAFFIC ----
   // demand = K * PopA^e * PopB^e / ((distance + offset)^2 * (1 + distance / longDecay)), pops in thousands
-  demandK: 150, popExponent: 0.85, demandDistOffset: 20, demandLongDecay: 250,
-  demandGrowthPerYear: 0.035, demandElasticity: 0.7,
+  demandK: 105, popExponent: 0.85, demandDistOffset: 20, demandLongDecay: 250,
+  demandGrowthPerYear: 0.025, demandElasticity: 0.7,
   lorryShare: 0.2,
   votCar: 0.15, votLorry: 0.22,          // pence per minute
   logitTheta: 0.05,                      // per minute of generalised cost
   freeCarMph: 14, freeLorryMph: 10, freeWinding: 1.2, freeCap: 6000, freeLinksPerTown: 3, freeMaxKm: 140,
   trunkCarMph: 22, trunkLorryMph: 16, trunkCap: 7000,
   lorryMaxMph: 20,
+  bprCap: 3,                             // how slow congested roads can get (x capacity)
   townDelayBase: 2, townDelaySqrt: 0.8, townCapBase: 6500, townCapPerK: 6,
   bypassTransitFactor: 0.6,
   popGrowthMonthly: 0.0006, popGrowthPerRoad: 0.0003,
 
   // ---- RUNNING COSTS AND WEAR ----
-  upkeepPerKm: 2, maintPerKm: 5, maintPerKPcu: 1.5, lightingUpkeepPerKm: 0.6,
+  upkeepPerKm: 1, maintPerKm: 2.5, maintPerKPcu: 1.5, lightingUpkeepPerKm: 0.6,
   decayBase: 0.3, decayWear: 0.6, maintDecayFactor: 0.15,
   resurfaceFactor: 0.25,
   lightingPerKm: 60, barriersPerKm: 90, laneUpgradeFactor: 0.6, stdUpgradeFactor: 0.8,
   worksMonths: 2, worksSpeedCap: 15,
 
   // ---- SAFETY AND WEATHER ----
-  accidentBase: 0.00015, accidentCost: 300, repAccident: 3, repSevere: 6, repRecovery: 0.12, trafficSmoothing: 0.35,
+  accidentBase: 0.00015, accidentCost: 300, repAccident: 3, repSevere: 6, repRecovery: 0.06, trafficSmoothing: 0.35,
   winterChance: 0.3, galeChance: 0.12, floodChance: 0.06, snowCloseChance: 0.25,
 
   // ---- MONEY ----
@@ -397,7 +476,7 @@ const SERVICES = {
   garage: { name: 'Garage',         cost: 1200, upkeep: 12, perVeh: 0.1, perLorry: 0.4, desc: 'Earns from lorries and halves accident closures.' },
 };
 
-const CTYPE = { concession: 'Concession', dandb: 'Design and build', shadow: 'Shadow toll' };
+const CTYPE = { concession: 'Concession', dandb: 'Design and build', shadow: 'Shadow toll', relet: 'Concession re-let' };
 
 /* =============================== DATA =============================== */
 // Ground types: what each costs and why. Grid classes from map-uk.js map onto these keys.
@@ -441,11 +520,18 @@ const COMPANIES = [
   { id: 'gw', name: 'Great Western Highways',  short: 'GW', col: '#c4512a', home: 'Bristol',   region: 5, style: 'aggressive', rep: 58 },
 ];
 const STYLE = {
-  cautious:   { name: 'Cautious',   desc: 'Prices fairly, maintains well, builds only safe earners.', toll: 1.0, payback: 9,  resurfaceAt: 60, maint: true,  dividend: 0.5, premium: 0.3, condBias: [0, 4],   hidden: [0, 0.06],   seeds: 2 },
-  aggressive: { name: 'Aggressive', desc: 'Undercuts rivals, borrows to expand, starts price wars.',  toll: 0.9, payback: 13, resurfaceAt: 45, maint: true,  dividend: 0.3, premium: 0.4, condBias: [2, 8],   hidden: [0, 0.12],   seeds: 2 },
-  cheapskate: { name: 'Cheapskate', desc: 'High tolls, little maintenance, and the books may flatter.', toll: 1.25, payback: 8, resurfaceAt: 25, maint: false, dividend: 0.6, premium: 0.2, condBias: [12, 25], hidden: [0.15, 0.35], seeds: 1 },
+  cautious:   { name: 'Cautious',   desc: 'Prices fairly, maintains well, builds only safe earners.', toll: 1.0, payback: 10,  resurfaceAt: 60, maint: true,  dividend: 0.5, premium: 0.3, condBias: [0, 4],   hidden: [0, 0.06],   seeds: 2 },
+  aggressive: { name: 'Aggressive', desc: 'Undercuts rivals, borrows to expand, starts price wars.',  toll: 0.9, payback: 14, resurfaceAt: 45, maint: true,  dividend: 0.3, premium: 0.4, condBias: [2, 8],   hidden: [0, 0.12],   seeds: 2 },
+  cheapskate: { name: 'Cheapskate', desc: 'High tolls, little maintenance, and the books may flatter.', toll: 1.25, payback: 9, resurfaceAt: 25, maint: false, dividend: 0.6, premium: 0.2, condBias: [12, 25], hidden: [0.15, 0.35], seeds: 1 },
 };
 const FIRMS = COMPANIES;
+// Difficulty scales the rivals and how soon Parliament turns against a dominant company.
+const DIFFICULTY = [
+  { name: 'Easy',   desc: 'Slower, poorer rivals. Parliament is relaxed.',                rivalCash: 0.75, build: 0.18, picks: 1, war: 0.85, raise: 0.04, attack: 0.1,  wary: 0.5,  committee: 0.7, refuse: 0.1 },
+  { name: 'Normal', desc: 'Rivals expand, raise money and fight back.',                   rivalCash: 1,    build: 0.3,  picks: 2, war: 0.75, raise: 0.07, attack: 0.25, wary: 0.4,  committee: 0.6, refuse: 0.15 },
+  { name: 'Hard',   desc: 'Rich, hungry rivals and a suspicious Parliament.',             rivalCash: 1.3,  build: 0.38, picks: 2, war: 0.65, raise: 0.1,  attack: 0.4,  wary: 0.33, committee: 0.5, refuse: 0.2 },
+];
+const DIF = () => DIFFICULTY[typeof S !== 'undefined' && S && S.diff != null ? S.diff : 1];
 
 const GOALS = [
   { id: 'first',      text: 'Open your first toll road',                          reward: 2000 },
@@ -474,7 +560,8 @@ const TUTORIAL = [
   ['Know your ground', 'Hold your finger on the map to survey the ground there. Bog, hills, mountains and town land cost more. Rivers, canals and railways need bridges, and estuaries need long bridges or tunnels. The <b>£</b> button shades the whole map by cost.'],
   ['Set tolls and speeds', 'Tap your road to set tolls and the speed limit. Too fast and accidents happen. Too slow or too pricey and drivers stay on the free roads.'],
   ['Branches and risk', 'Start or finish a new road on one of your own roads to make a junction. Every plan shows a risk rating and how much it could cost. Bog, mountains, town land and big bridges are where overruns happen. A ground investigation or a fixed-price contract reduces the risk.'],
-  ['Rivals', 'Five rival companies build and run roads in their own colours. Tap <b>Companies</b> to see what they are worth, buy shares, buy single roads or take them over. Watch for price wars and auctions when a rival goes bust.'],
+  ['Rivals', 'Five rival companies build and run roads in their own colours, raise money, merge and fight back with price wars. Tap <b>Companies</b> to see where you stand, buy shares, buy single roads or take them over.'],
+  ['Parliament', 'Grow too big and Parliament turns against you: slower, dearer Bills, capped tolls, even a Select Committee. Building costs also rise and fall with the times, doubling after the Great War. Watch the Parliamentary mood in <b>Finances</b>.'],
   ['Grow the business', 'Add services, bid for government tenders in <b>Contracts</b>, and build bypasses when towns clog up. Try to build one of the great crossings before history did. Good luck!'],
 ];
 
@@ -571,14 +658,14 @@ const UI = {
 
 function townR(t) { return 0.6 + 0.17 * Math.sqrt(t.pop); }
 
-function newGameState(region = 0) {
+function newGameState(region = 0, diff = 1) {
   return {
-    v: CONFIG.version, m: 0, frac: 0, cash: CONFIG.startCash, loan: 0, rep: CONFIG.startRep, region,
+    v: CONFIG.version, m: 0, frac: 0, cash: CONFIG.startCash, loan: 0, rep: CONFIG.startRep, region, diff,
     towns: M.towns.map((t) => ({ name: t.name, x: t.x, y: t.y, pop: t.pop, country: t.country, county: t.county, thru: 0 })),
     roads: [], freeMods: {}, freeVol: {}, trunks: [], tenders: [], nextTender: CONFIG.tenderFirst,
     events: { winter: 0, boom: 0, recession: 0 }, goals: {}, flags: {}, history: [], capex: 0, historic: {},
     lifetimeVeh: 0, bankrupt: 0, prompt: {}, nextId: 1, tutorialDone: false, over: false,
-    junctions: [], companies: null, auctions: [], offers: [], news: [],
+    junctions: [], companies: null, auctions: [], offers: [], news: [], mergers: [], committee: null, mood: 0,
   };
 }
 
@@ -713,11 +800,19 @@ function groundAt(x, y, skip = -1) {
   if (ti >= 0) return { k: townGround(S.towns[ti].pop), town: ti };
   return { k: GRID_CLASS[v] || 'flat' };
 }
-function groundRate(k, std = 0) { return CONFIG.baseCostPerKm * CONFIG.ground[k] * STANDARDS[std].costMult; }
+// Building costs follow a yearly index (1905 = 1).
+function costIdx(m = S ? S.m : 0) {
+  const y = CONFIG.startYear + m / 12, t = CONFIG.costIndex;
+  if (y <= t[0][0]) return t[0][1];
+  for (let i = 1; i < t.length; i++) if (y <= t[i][0]) { const [y0, v0] = t[i - 1], [y1, v1] = t[i]; return v0 + (v1 - v0) * (y - y0) / (y1 - y0); }
+  return t[t.length - 1][1];
+}
+function bcpk() { return CONFIG.baseCostPerKm * costIdx(); }
+function groundRate(k, std = 0) { return bcpk() * CONFIG.ground[k] * STANDARDS[std].costMult; }
 const CROSS_BASE = { stream: 'stream', river: 'river', major: 'major', viaduct: 'viaduct', opening: 'opening', highLevel: 'highLevel', level: 'levelCrossing', over: 'overbridge' };
-function crossCost(cls, std = 0) { return Math.round(CONFIG.cross[CROSS_BASE[cls]] * Math.sqrt(STANDARDS[std].costMult) / 10) * 10; }
+function crossCost(cls, std = 0) { return Math.round(CONFIG.cross[CROSS_BASE[cls]] * Math.sqrt(STANDARDS[std].costMult) * costIdx() / 10) * 10; }
 function waterOptions(run, std = 0) {
-  const C = CONFIG.cross, sq = Math.sqrt(STANDARDS[std].costMult), r10 = (v) => Math.round(v * sq / 50) * 50;
+  const C = CONFIG.cross, sq = Math.sqrt(STANDARDS[std].costMult) * costIdx(), r10 = (v) => Math.round(v * sq / 50) * 50;
   const o = { bridge: r10(Math.max(run.km * C.bridgePerKm, C.bridgeMin)), tunnel: r10(Math.max(run.km * C.tunnelPerKm, C.tunnelMin)) };
   if (run.km <= C.transporterMaxKm && !run.lake) o.transporter = r10(C.transporter);
   return o;
@@ -796,7 +891,7 @@ function analyseLines(lines, std = 0, choices = {}, opt = {}) {
   res.cost = Math.round((groundCost + crossCostSum + waterCost + rxCost) / 50) * 50;
   res.actFee = opt.noAct ? 0 : Math.round((CONFIG.actFeeBase + CONFIG.actFeePerKm * res.len) / 10) * 10;
   res.total = res.cost + res.actFee;
-  res.flatEquiv = Math.round(res.len * CONFIG.baseCostPerKm * sm * gf / 50) * 50;
+  res.flatEquiv = Math.round(res.len * bcpk() * sm * gf / 50) * 50;
   res.extraOver = Math.max(0, res.cost - res.flatEquiv);
   // effects on traffic and weather
   const count = (cls) => res.crossings.filter((c) => c.cls === cls).length;
@@ -814,7 +909,7 @@ function analyseLines(lines, std = 0, choices = {}, opt = {}) {
   res.valid = res.seaKm < 0.1 && res.foreignKm < 0.1 && res.len > 1;
   res.invalidWhy = res.seaKm >= 0.1 ? 'This route crosses open sea. Use a ferry or drag the points back over land.' : res.foreignKm >= 0.1 ? 'This route leaves the UK.' : '';
   // bill of quantities
-  const base = CONFIG.baseCostPerKm * sm * gf;
+  const base = bcpk() * sm * gf;
   const bill = { ground: [], crossings: [], fees: [] };
   for (const g of GROUND) if (res.km[g.k] > 0.05) {
     const rate = groundRate(g.k, std) * gf, q = res.km[g.k];
@@ -841,7 +936,7 @@ function analyseRoute(pts, std = 0, choices = {}, opt = {}) { return analyseLine
 
 // ---- junctions ----
 function junctionGround(x, y) { const g = groundAt(x, y); return CONFIG.ground[g.k] != null ? g.k : 'flat'; }
-function junctionCost(x, y, std = 0) { return Math.round((CONFIG.junctionBase + groundRate(junctionGround(x, y), std)) / 50) * 50; }
+function junctionCost(x, y, std = 0) { return Math.round((CONFIG.junctionBase * costIdx() + groundRate(junctionGround(x, y), std)) / 50) * 50; }
 // Can the player join a new road onto this one?
 function canJoin(r) {
   if (!r || r.kind !== 'road' || !(r.status === 'open' || r.status === 'works')) return false;
@@ -971,7 +1066,7 @@ function effLimit(r) {
   return l;
 }
 function roadCap(r) { return Math.min(STANDARDS[r.std].capPerLane * 2 * r.lanes, r._an ? r._an.capLimit : Infinity); }
-function bpr(x) { const c = Math.min(x, 3); return 1 + 0.15 * c * c * c * c; }
+function bpr(x) { const c = Math.min(x, CONFIG.bprCap); return 1 + 0.15 * c * c * c * c; }
 function feTime(e, c) {
   const load = bpr((S.freeVol[e.id] || 0) / e.cap);
   if (e.kind === 'ferry') return (e.mins + (c ? 15 : 0)) * load + e.len * e.landFrac * CONFIG.freeWinding / ((c ? CONFIG.freeLorryMph : CONFIG.freeCarMph) * 1.609) * 60;
@@ -1166,7 +1261,7 @@ function spend(amount) {
   if (S.cash < amount) { toast(`Not enough cash. You need ${fmtMoney(amount)}. You can borrow in Finances.`, 'bad', () => openPanel('finances')); return false; }
   S.cash -= amount; S.capex += amount; return true;
 }
-function payout(amount, wx, wy) { S.cash += amount; floatText('+' + fmtMoney(amount), wx, wy); }
+function payout(amount, wx, wy) { S.cash += amount; floatText('+' + fmtMoney(amount), wx, wy); sfx('coin'); }
 function roadMonthly(r) {
   let inc = 0, svc = 0, run = 0;
   const days = 30 * (r.openFrac == null ? 1 : r.openFrac);
@@ -1206,6 +1301,7 @@ function monthTick() {
     if (r.closed > 0) { r.closed = Math.max(0, r.closed - 1); if (r.closed === 0 && mine) toast(`The ${roadName(r)} has reopened.`, 'info'); }
     if (r.status === 'act') {
       riskTick(r, 'act');
+      if (r.sm <= 1 && mine && actRefused(r)) continue;
       if (--r.sm <= 0) { r.status = 'build'; r.sm = r.smTotal = r.buildMonths; if (mine) toast(`Parliament has passed the ${roadName(r)} Act. Construction begins.`, 'good', () => selectRoad(r.id)); }
     } else if (r.status === 'build') {
       latePenalty(r);
@@ -1242,8 +1338,13 @@ function monthTick() {
     const mh = hit.filter(isMine);
     if (mh.length) toast(`Snow has closed ${mh.length > 1 ? mh.length + ' of your roads' : 'the ' + roadName(mh[0])} over high ground.`, 'bad');
   }
-  const myRoads = S.roads.filter((r) => r.kind === 'road' && isMine(r) && isOpen(r));
-  if (myRoads.length && rand() < 0.015) govUpgrade(pick(myRoads));
+  govTimeline();
+  const busy = S.roads.filter((r) => r.kind === 'road' && isOpen(r) && isTownNode(r.a) && isTownNode(r.b));
+  if (busy.length && rand() < 0.012 * govMult()) {
+    const tot = busy.reduce((s, r) => s + r.cars + r.lorries, 0); let x = rand() * tot, pickR = busy[0];
+    for (const r of busy) { x -= r.cars + r.lorries; if (x <= 0) { pickR = r; break; } }
+    govUpgrade(pickR);
+  }
 
   // 3. towns grow, faster when connected to toll roads
   for (let i = 0; i < S.towns.length; i++) {
@@ -1268,14 +1369,14 @@ function monthTick() {
     const veh = (r.cars + r.lorries) * 30 * (r.openFrac == null ? 1 : r.openFrac);
     if (isOpen(r)) { r.veh += veh; if (isMine(r)) S.lifetimeVeh += veh; }
   }
-  const interest = S.loan * CONFIG.loanRate / 12;
+  const interest = S.loan * loanRateNow() / 12;
   S.cash += inc - run - interest;
   S.history.push({ m: S.m, inc, exp: run + interest, cap: S.capex, int: interest });
   if (S.history.length > 36) S.history.shift();
   S.capex = 0;
 
   // 6. wear, safety and reputation
-  let repDelta = Math.min(0.6, CONFIG.repRecovery + 0.03 * S.roads.filter((r) => isMine(r) && isOpen(r)).length);
+  let repDelta = Math.min(0.3, CONFIG.repRecovery + 0.015 * S.roads.filter((r) => isMine(r) && isOpen(r)).length);
   for (const r of S.roads) {
     if (r.status !== 'open' && r.status !== 'works') continue;
     const mine = isMine(r), before = r.cond;
@@ -1296,7 +1397,7 @@ function monthTick() {
       if (rand() < 1 - Math.exp(-lam)) { if (mine) { accident(r); accidentsThisMonth++; } else rivalAccident(r); }
     }
   }
-  if (accidentsThisMonth) repDelta = Math.min(repDelta, 0);
+  if (accidentsThisMonth) repDelta *= 0.5;   // an accident slows recovery that month
   S.rep = clamp(S.rep + repDelta, 0, 100);
 
   // 7. contracts
@@ -1313,8 +1414,9 @@ function monthTick() {
     }
   }
 
-  // 9. rival companies
+  // 9. rival companies and Parliament
   companiesTick();
+  parliamentTick();
 
   // 10. bankruptcy
   if (S.cash < 0) {
@@ -1325,7 +1427,7 @@ function monthTick() {
   } else S.bankrupt = 0;
 
   checkGoals();
-  if (S.m % 12 === 0) { for (const r of S.roads) r.yearInc = 0; saveGame(); }
+  if (S.m % 12 === 0) { for (const r of S.roads) r.yearInc = 0; applyEra(true); saveGame(); }
   refreshPanel();
 }
 
@@ -1336,7 +1438,7 @@ function completeRoad(r) {
   r.status = 'open'; r.cond = 100;
   if (isMine(r)) {
     const o = r.risk && r.risk.overrun ? ` Overruns cost you ${fmtMoney(r.risk.overrun)}${r.risk.delay ? ' and ' + r.risk.delay + ' month' + (r.risk.delay > 1 ? 's' : '') : ''}.` : r.risk ? ' On budget.' : '';
-    toast(`The ${roadName(r)} is open for business!${o}`, 'good', () => selectRoad(r.id));
+    toast(`The ${roadName(r)} is open for business!${o}`, 'good', () => selectRoad(r.id)); sfx('bell');
     checkHistoric(r);
     checkGoals();
   } else rivalRoadOpened(r);
@@ -1371,17 +1473,21 @@ function handOver(r, dandb) {
     toast(`You completed the ${roadName(r)} for the government and were paid ${fmtMoney(r.contract.fee)}. It is now a free trunk road.`, 'good');
   } else {
     let msg = `Your concession on the ${roadName(r)} has ended and the road has passed to the government.`;
-    if (r.cond < 70) { const fine = Math.round((70 - r.cond) / 100 * r.len * CONFIG.baseCostPerKm * 2); S.cash -= fine; S.rep = clamp(S.rep - 5, 0, 100); msg += ` It was handed back in poor condition, so you were fined ${fmtMoney(fine)}.`; }
+    if (r.cond < 70) { const fine = Math.round((70 - r.cond) / 100 * r.len * bcpk() * 2); S.cash -= fine; S.rep = clamp(S.rep - 5, 0, 100); msg += ` It was handed back in poor condition, so you were fined ${fmtMoney(fine)}.`; }
     else { S.rep = clamp(S.rep + 3, 0, 100); msg += ' It was in good order, which helps your reputation.'; }
     toast(msg, r.cond < 70 ? 'bad' : 'good');
   }
 }
+// A big network has more accidents just by being big, so each one dents the name less.
+function repScale() { const n = S.roads.filter((r) => isMine(r) && isOpen(r)).length; return clamp(5 / Math.max(5, n), 0.35, 1); }
+// Banks charge more to a company with a poor name.
+function loanRateNow() { return CONFIG.loanRate + (S.rep < 30 ? 0.02 : 0); }
 function accident(r) {
   const severe = riskOf(r) > 3;
   const cost = Math.round(CONFIG.accidentCost * (severe ? 2.5 : 1) * (0.7 + rand() * 0.6) * (r.services.garage ? 0.7 : 1));
   S.cash -= cost; S.capex += cost;
   closeRoad(r, (severe ? 2 : 1) * (r.services.garage ? 0.5 : 1), 'accident');
-  S.rep = clamp(S.rep - (severe ? CONFIG.repSevere : CONFIG.repAccident), 0, 100);
+  S.rep = clamp(S.rep - (severe ? CONFIG.repSevere : CONFIG.repAccident) * repScale(), 0, 100);
   r.accidents++;
   const p = pointAt(r._pts, r._cum, rand() * r._cum[r._cum.length - 1]);
   UI.marks.push({ x: p[0], y: p[1], t: 7 });
@@ -1395,19 +1501,21 @@ function govUpgrade(r) {
   const e = pick(cands);
   S.freeMods[e.id] = (S.freeMods[e.id] || 1) * 1.25;
   rebuildFreeEdges();
-  toast(`The county council has improved the free ${S.towns[e.a].name}–${S.towns[e.b].name} road. Some drivers may switch away from yours.`, 'info');
+  if (isMine(r)) toast(`The county council has improved the free ${S.towns[e.a].name}–${S.towns[e.b].name} road. Some drivers may switch away from yours.`, 'info');
 }
 
 /* ============================== CONTRACTS =========================== */
 function contractsTick() {
-  for (const t of [...S.tenders]) if (S.m >= t.expires) {
+  for (const t of [...S.tenders]) if (t.type === 'relet' && S.m >= t.expires) resolveRelet(t);
+  for (const r of S.roads) if (r.contract && r.contract.type === 'concession' && r.status === 'open' && !r.reletOpen && S.m >= r.contract.end - 12) openRelet(r);
+  for (const t of [...S.tenders]) if (t.type !== 'relet' && S.m >= t.expires) {
     S.tenders = S.tenders.filter((x) => x !== t);
     const bids = rivalBids(t), win = bids[0];
     if (win) { awardTender(t, coById(win.co), win.bid); const f = win.name; toast(`The ${S.towns[t.a].name}–${S.towns[t.b].name} tender closed and went to ${f}${f.endsWith('.') ? '' : '.'}`, 'info'); }
   }
-  for (const r of [...S.roads]) if (r.contract && r.contract.type !== 'dandb' && r.status === 'open' && S.m >= r.contract.end) handOver(r, false);
+  for (const r of [...S.roads]) if (r.contract && r.contract.type !== 'dandb' && r.status === 'open' && S.m >= r.contract.end && !r.reletOpen) handOver(r, false);
   if (S.m >= S.nextTender) {
-    if (S.tenders.length < CONFIG.maxTenders) spawnTender();
+    if (S.tenders.filter((t) => t.type !== 'relet').length < CONFIG.maxTenders) spawnTender();
     S.nextTender = S.m + CONFIG.tenderEveryMin + Math.floor(rand() * (CONFIG.tenderEveryMax - CONFIG.tenderEveryMin + 1));
   }
   updateBadge();
@@ -1468,10 +1576,11 @@ function makeTenderRoad(t, owner, bid) {
 }
 function submitBid(id) {
   const t = S.tenders.find((x) => x.id === id); if (!t) return;
+  if (t.type === 'relet') { t.myBid = t.bid; toast(`Sealed bid of ${fmtMoney(t.bid)} lodged. Bids are opened in ${fmtDate(t.expires)}.`, 'good'); sfx('stamp'); refreshPanel(); return; }
   const need = tenderNeed(t);
   if (S.cash < need) return toast(`You need ${fmtMoney(need)} to fund construction.`, 'bad');
   const bids = rivalBids(t);
-  bids.push({ name: 'Your company', bid: t.bid, rep: S.rep, me: true, score: tenderScore(t, t.bid, S.rep) });
+  bids.push({ name: myName(), bid: t.bid, rep: S.rep, me: true, score: tenderScore(t, t.bid, S.rep) });
   bids.sort((x, y) => x.score - y.score);
   const win = bids[0].me;
   S.tenders = S.tenders.filter((x) => x !== t);
@@ -1482,7 +1591,7 @@ function submitBid(id) {
     if (t.type === 'concession' && t.bid > 0) payout(t.bid, (S.towns[t.a].x + S.towns[t.b].x) / 2, (S.towns[t.a].y + S.towns[t.b].y) / 2);
     S.cash -= t.cost; S.capex += t.cost;
     makeTenderRoad(t, null, t.bid);
-    S.flags.wonContract = true; S.rep = clamp(S.rep + 2, 0, 100);
+    S.flags.wonContract = true; S.rep = clamp(S.rep + 2, 0, 100); sfx('stamp');
     body = `<p class="goodt"><b>You won the contract.</b> Construction starts now and should take ${t.months} months${t.monthsHigh > t.months ? `, possibly ${t.monthsHigh}` : ''}. Finish late and the government charges a penalty each month.</p>` + body;
     checkGoals();
   } else { awardTender(t, coById(bids[0].co), bids[0].bid); body = `<p>The contract went to <b>${esc(bids[0].name)}</b>.</p>` + body; }
@@ -1628,7 +1737,8 @@ function riskAssess(an, contract = 'target', gi = false, opt = {}) {
   const items = riskItems(an, std, gi);
   const giCost = gi ? Math.max(CONFIG.giMin, Math.round(CONFIG.giFrac * (an.groundCost + (an.waterCost || 0)) / 50) * 50) : 0;
   const base = an.cost, markup = Math.round(base * C.markup / 50) * 50;
-  const actFee = opt.noAct ? 0 : an.actFee;
+  const P = opt.mine && !opt.noAct ? parliament() : null;
+  const actFee = opt.noAct ? 0 : an.actFee * (P ? P.feeMult : 1);
   const upfront = base + markup + giCost + actFee;
   let worst = 0, worstMine = 0, expected = 0;
   for (const it of items) {
@@ -1638,7 +1748,7 @@ function riskAssess(an, contract = 'target', gi = false, opt = {}) {
   }
   const frac = worst / Math.max(1, base), B = CONFIG.riskBands;
   const level = frac < B[0] ? 0 : frac < B[1] ? 1 : frac < B[2] ? 2 : 3;
-  const actM = opt.noAct ? 0 : CONFIG.actMonths + (gi ? CONFIG.giMonths : 0);
+  const actM = opt.noAct ? 0 : CONFIG.actMonths + (gi ? CONFIG.giMonths : 0) + (P ? P.extraMonths : 0);
   const months = actM + an.months;
   let extra = 0;
   for (const it of items) extra += Math.min(1, 1.6 * it.p) * (it.d0 + it.d1) / 2;
@@ -1651,7 +1761,7 @@ function riskAssess(an, contract = 'target', gi = false, opt = {}) {
 function makeRegister(an, contract, gi, opt = {}) {
   const A = riskAssess(an, contract, gi, opt);
   return { contract, gi: !!gi, level: A.level, upfront: A.upfront, high: A.high, months: A.months, monthsHigh: A.monthsHigh,
-    actM: A.actM, buildM: A.buildM, overrun: 0, delay: 0, pen: 0, due: opt.due || null, value: opt.value || 0,
+    actM: A.actM, buildM: A.buildM, overrun: 0, delay: 0, pen: 0, due: opt.due || null, value: opt.value || 0, actFee: A.actFee, giCost: A.giCost,
     items: A.items.map((it) => ({ ...it, st: 'open', cost: 0, delay: 0 })) };
 }
 
@@ -1763,7 +1873,7 @@ const roadsOf = (co) => S.roads.filter((r) => r.owner === co.id);
 const activeCos = () => (S.companies || []).filter((c) => !c.gone && !c.bust);
 function controls(id) { const co = coById(id); return !!co && !co.gone && !co.bust && co.blocks >= CONFIG.controlBlocks; }
 function ownerCol(r) { if (!r.owner) return null; if (r.owner === 'rcv') return '#8a8a8a'; const co = coById(r.owner); return co ? coInfo(co).col : '#8a8a8a'; }
-function ownerName(r) { if (!r.owner) return 'Your company'; if (r.owner === 'rcv') return 'In receivership'; const co = coById(r.owner); return co ? coInfo(co).name : 'Unknown'; }
+function ownerName(r) { if (!r.owner) return myName(); if (r.owner === 'rcv') return 'In receivership'; const co = coById(r.owner); return co ? coInfo(co).name : 'Unknown'; }
 function debtLimit(co) { return 10000 + 0.45 * roadsOf(co).filter((r) => r.status === 'open' || r.status === 'works').reduce((s, r) => s + r.cost, 0); }
 function creditRoom(co) { return Math.max(0, debtLimit(co) - co.debt); }
 function ddKnown(co) { return co.dd != null && S.m - co.dd <= CONFIG.ddValidMonths; }
@@ -1778,7 +1888,7 @@ const between = (lo, hi) => lo + (hi - lo) * rand();
 function setupCompanies() {
   S.companies = COMPANIES.map((c) => {
     const st = STYLE[c.style];
-    return { id: c.id, cash: Math.round(CONFIG.coStartCash * between(0.85, 1.3) / 50) * 50, debt: 0, hidden: Math.round(between(...st.hidden) * CONFIG.coStartCash / 50) * 50,
+    return { id: c.id, cash: Math.round(CONFIG.coStartCash * DIF().rivalCash * between(0.85, 1.3) / 50) * 50, debt: 0, hidden: Math.round(between(...st.hidden) * CONFIG.coStartCash / 50) * 50,
       rep: c.rep, blocks: 0, bust: false, gone: false, bustM: 0, pm: 0, dd: null, ddAt: null, wars: {}, home: TI[c.home], built: 0 };
   });
   UI.base = assign();
@@ -1815,6 +1925,11 @@ function rivalRoute(i, j) {
   return [[A.x, A.y], [+((A.x + B.x) / 2 - dy / L * off).toFixed(3), +((A.y + B.y) / 2 + dx / L * off).toFixed(3)], [B.x, B.y]];
 }
 
+// Starting profit figures, so values and the league table make sense before the first month ends.
+function primeProfits() {
+  for (const r of S.roads) { if (r.pm || !(r.status === 'open' || r.status === 'works')) continue; const m = roadMonthly(r); r.pm = m.inc + m.svc - m.run; }
+  for (const co of S.companies || []) if (!co.pm) co.pm = roadsOf(co).reduce((s, r) => s + (r.pm || 0), 0) - co.debt * CONFIG.coDebtRate / 12;
+}
 // ---- running ----
 function companiesTick() {
   if (!S.companies) return;
@@ -1834,7 +1949,7 @@ function companiesTick() {
     const lim = debtLimit(co);
     if (co.cash < 0 && co.debt < lim) { const take = Math.round(Math.min(lim - co.debt, -co.cash + 1000)); co.debt += take; co.cash += take; }
     else if (co.cash > 15000 && co.debt > 0) { const pay = Math.min(co.debt, co.cash - 10000); co.debt -= pay; co.cash -= pay; }
-    if (co.cash < 0) { if (++co.bustM >= CONFIG.coBustMonths) return goBust(co); } else co.bustM = 0;
+    if (co.cash < 0) { if (++co.bustM >= CONFIG.coBustMonths) return activeCos().length <= 3 && !(co.rescuedAt > S.m - 120) ? rescue(co) : goBust(co); } else co.bustM = 0;
     co.rep += (coInfo(co).rep - co.rep) * 0.04;
     for (const r of roads) {
       if (r.status !== 'open' && r.status !== 'works') continue;
@@ -1842,10 +1957,12 @@ function companiesTick() {
       if (r.cond < st.resurfaceAt) { const c = costResurface(r); if (co.cash > c * 1.5) { co.cash -= c; r.cond = 100; } }
     }
     if ((S.m + idx) % 6 === 0) for (const r of roads) if (r.kind === 'road' && isOpen(r) && !(r.contract && r.contract.type === 'shadow')) rivalTolls(co, r);
-    if (jan) payDividend(co);
+    if (jan) { payDividend(co); raiseCapital(co); }
   });
   const act = activeCos();
-  if (act.length && rand() < CONFIG.coBuildChance) rivalConsiderBuild(pick(act));
+  for (let k = 0; k < DIF().picks; k++) if (act.length && rand() < DIF().build) rivalConsiderBuild(pick(act));
+  if (jan) considerMerger();
+  mergersTick();
   if (act.length && rand() < CONFIG.coOfferChance * act.length) rivalOffer(pick(act));
   auctionsTick(); offersTick();
   updateCoBadge();
@@ -1875,7 +1992,7 @@ function rivalTolls(co, r, quiet) {
     const comp = competingPlayerRoad(r);
     if (comp && !(comp.contract && comp.contract.type === 'shadow')) {
       if (info.style === 'aggressive') {
-        const war = Math.max(1, Math.round(comp.tollCar * 0.75));
+        const war = Math.max(1, Math.round(comp.tollCar * DIF().war));
         if (war < car) {
           car = war;
           if (!quiet && !(co.wars[comp.id] > S.m - 24)) { co.wars[comp.id] = S.m; toast(`Price war! ${info.name} has cut the toll on its ${roadName(r)} to ${fmtD(car)} to take traffic from your ${roadName(comp)}.`, 'bad', () => selectRoad(r.id)); }
@@ -1885,47 +2002,130 @@ function rivalTolls(co, r, quiet) {
   }
   r.tollCar = clamp(car, 1, cap); r.tollLorry = clamp(Math.round(r.tollCar * 1.8), 1, cap * 2);
 }
-// Once in a while a rival looks for a new road near home or near its other roads.
-function rivalConsiderBuild(co) {
-  const st = styleOf(co), info = coInfo(co), roads = roadsOf(co);
-  if (roads.length >= CONFIG.coMaxRoads || roads.some((r) => r.status === 'act' || r.status === 'build')) return;
+// Bigger companies can run more roads and build more at once.
+function maxRoads(co) { return Math.min(25, 8 + Math.floor(Math.max(0, coValue(co).value) / 100000)); }
+function maxBuilding(co) { return roadsOf(co).length >= 5 ? 2 : 1; }
+// Try one route for a rival: one traffic forecast, then build if it pays.
+function rivalTry(co, i, j, pts, attack) {
+  const st = styleOf(co), info = coInfo(co), yr = yearOf(S.m);
   const credit = creditRoom(co) * (info.style === 'aggressive' ? 1 : 0.5), equity = info.style === 'aggressive' ? 0.25 : 0.4;
-  const budget = co.cash - 3000 + credit; if (budget < 5000 || co.pm < 0) return;
+  const budget = co.cash - 3000 + credit;
+  const std = yr < 1920 ? 0 : yr < 1935 ? (rand() < 0.5 ? 1 : 0) : rand() < 0.3 ? 2 : 1;
+  const an = analyseRoute(pts, std);
+  if (!an.valid || an.runs.length) return 'skip';
+  const rk = riskAssess(an, 'target', false, { std });
+  if (rk.upfront > budget || co.cash < rk.upfront * equity) return 'skip';
+  const hyp = hypRoad(pts, std, {}, i, j, 'rivalhyp', an); hyp.owner = co.id;
+  const sug = suggestTolls(hyp); hyp.tollCar = Math.max(1, Math.round(sug.car * st.toll * (attack ? DIF().war : 1))); hyp.tollLorry = Math.round(hyp.tollCar * 1.8);
+  const v = assign(hyp).road.rivalhyp || { cars: 0, lorries: 0 };
+  hyp.cars = v.cars; hyp.lorries = v.lorries;
+  const m = roadMonthly(hyp), net = (m.inc + m.svc - m.run) * 12;
+  if (rk.upfront / Math.max(1, net) > st.payback * (attack ? 1.3 : 1)) return 'no';
+  // the company must still cover its interest twice over with the new loan
+  const newDebt = co.debt + Math.max(0, rk.upfront - co.cash + 3000);
+  if (co.pm * 12 + net < 2 * newDebt * CONFIG.coDebtRate) return 'no';
+  const r = makeRoad({ owner: co.id, a: i, b: j, pts, std, status: 'act', sm: CONFIG.actMonths, smTotal: CONFIG.actMonths, buildMonths: an.months, cost: rk.upfront, bill: billSnapshot(an), tollCar: hyp.tollCar, tollLorry: hyp.tollLorry });
+  r.cb = Math.round(between(...st.condBias));
+  prepRoad(r); r.limit = designSpeed(r); r.maint = st.maint;
+  r.risk = makeRegister(an, 'target', false, { std });
+  S.roads.push(r);
+  co.cash -= rk.upfront; co.built++;
+  if (attack) toast(`${info.name} is building its own ${roadName(r)} alongside yours, to take your traffic.`, 'bad', () => { selectRoad(r.id); const p = roadMid(r); panTo(p[0], p[1]); });
+  else toast(`${info.name} has started on a new ${roadName(r)}.`, 'info', () => { selectRoad(r.id); const p = roadMid(r); panTo(p[0], p[1]); });
+  return 'built';
+}
+// A route that runs beside an existing road, bowed out so the two are separate.
+function parallelRoute(i, j, side) {
+  const A = S.towns[i], B = S.towns[j], dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy), off = side * between(0.06, 0.1) * L;
+  return [[A.x, A.y], [+((A.x * 2 + B.x) / 3 - dy / L * off).toFixed(3), +((A.y * 2 + B.y) / 3 + dx / L * off).toFixed(3)], [+((A.x + B.x * 2) / 3 - dy / L * off).toFixed(3), +((A.y + B.y * 2) / 3 + dx / L * off).toFixed(3)], [B.x, B.y]];
+}
+// Once in a while a rival looks for a new road. Aggressive ones sometimes go after your best road.
+function rivalConsiderBuild(co) {
+  const info = coInfo(co), roads = roadsOf(co);
+  if (roads.length >= maxRoads(co) || roads.filter((r) => r.status === 'act' || r.status === 'build').length >= maxBuilding(co)) return;
+  if (co.cash - 3000 + creditRoom(co) < 5000 || co.pm < 0) return;
+  if (info.style === 'aggressive' && !controls(co.id) && rand() < DIF().attack) {
+    const T = S.towns, targets = S.roads.filter((r) => isMine(r) && r.kind === 'road' && r.status === 'open' && isTownNode(r.a) && isTownNode(r.b) && (r.pm || 0) > 100 &&
+      !S.roads.some((q) => q.owner && q.kind === 'road' && ((q.a === r.a && q.b === r.b) || (q.a === r.b && q.b === r.a)))).sort((a, b) => b.pm - a.pm);
+    if (targets.length) { const t = targets[0]; if (rivalTry(co, t.a, t.b, parallelRoute(t.a, t.b, rand() < 0.5 ? 1 : -1), true) !== 'skip') return; }
+  }
   const anchors = [co.home, ...roads.flatMap((r) => [r.a, r.b]).filter(isTownNode)];
-  const reach = 80 + Math.min(140, S.m / 2), T = S.towns, cands = [];
+  const reach = 90 + Math.min(200, S.m * 0.6), T = S.towns, cands = [];
   for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) {
-    const d = PAIR_D[i][j]; if (d < 10 || d > 75) continue;
+    const d = PAIR_D[i][j]; if (d < 10 || d > 110) continue;
     const mx = (T[i].x + T[j].x) / 2, my = (T[i].y + T[j].y) / 2;
     if (!anchors.some((a) => Math.hypot(T[a].x - mx, T[a].y - my) < reach) || linkedByToll(i, j)) continue;
     cands.push([i, j, demand(i, j) * between(0.7, 1.3) / (d + 15)]);
   }
   cands.sort((p, q) => q[2] - p[2]);
-  const yr = yearOf(S.m);
-  for (const [i, j] of cands.slice(0, 6)) {
-    const std = yr < 1920 ? 0 : yr < 1935 ? (rand() < 0.5 ? 1 : 0) : rand() < 0.3 ? 2 : 1;
-    const pts = rivalRoute(i, j), an = analyseRoute(pts, std);
-    if (!an.valid || an.runs.length) continue;
-    const rk = riskAssess(an, 'target', false, { std });
-    if (rk.upfront > budget || co.cash < rk.upfront * equity) continue;
-    // one traffic forecast per month at most
-    const hyp = hypRoad(pts, std, {}, i, j, 'rivalhyp', an); hyp.owner = co.id;
-    const sug = suggestTolls(hyp); hyp.tollCar = Math.max(1, Math.round(sug.car * st.toll)); hyp.tollLorry = Math.round(hyp.tollCar * 1.8);
-    const v = assign(hyp).road.rivalhyp || { cars: 0, lorries: 0 };
-    hyp.cars = v.cars; hyp.lorries = v.lorries;
-    const m = roadMonthly(hyp), net = (m.inc + m.svc - m.run) * 12;
-    if (rk.upfront / Math.max(1, net) > st.payback) return;
-    // the company must still cover its interest twice over with the new loan
-    const newDebt = co.debt + Math.max(0, rk.upfront - co.cash + 3000);
-    if (co.pm * 12 + net < 2 * newDebt * CONFIG.coDebtRate) return;
-    const r = makeRoad({ owner: co.id, a: i, b: j, pts, std, status: 'act', sm: CONFIG.actMonths, smTotal: CONFIG.actMonths, buildMonths: an.months, cost: rk.upfront, bill: billSnapshot(an), tollCar: hyp.tollCar, tollLorry: hyp.tollLorry });
-    r.cb = Math.round(between(...st.condBias));
-    prepRoad(r); r.limit = designSpeed(r); r.maint = st.maint;
-    r.risk = makeRegister(an, 'target', false, { std });
-    S.roads.push(r);
-    co.cash -= rk.upfront; co.built++;
-    toast(`${info.name} has started on a new ${roadName(r)}.`, 'info', () => { selectRoad(r.id); const p = roadMid(r); panTo(p[0], p[1]); });
-    return;
+  for (const [i, j] of cands.slice(0, 6)) if (rivalTry(co, i, j, rivalRoute(i, j), false) !== 'skip') return;   // one forecast a month at most
+}
+// Profitable rivals with little debt raise new share capital every few years.
+function raiseCapital(co) {
+  if ((co.raisedAt != null && co.raisedAt > S.m - 48) || co.pm <= 0 || co.debt > 0.4 * debtLimit(co)) return;
+  const amt = Math.round(Math.max(0, coValue(co).value) * DIF().raise / 500) * 500;
+  if (amt < 5000) return;
+  co.cash += amt; co.raisedAt = S.m; co.raised = (co.raised || 0) + amt;
+  toast(`${coInfo(co).name} has raised ${fmtMoney(amt)} from new shareholders to build more roads.`, 'info', () => openPanel('company', co.id));
+}
+// ---- mergers between rivals ----
+function considerMerger() {
+  if (S.m < 60 || S.mergers.length || (S.lastMerger != null && S.lastMerger > S.m - 96)) return;
+  const act = activeCos();
+  if (act.length < 4) return;   // keep at least three rivals in the game
+  const weak = act.filter((c) => !controls(c.id) && (coValue(c).value < 40000 || c.debt > 0.8 * debtLimit(c) || c.bustM > 0)).sort((a, b) => coValue(a).value - coValue(b).value)[0];
+  if (!weak) return;
+  const wv = Math.max(0, coValue(weak).value), price = Math.max(2000, Math.round(wv * 1.15 / 250) * 250);
+  const buyer = act.filter((c) => c !== weak && coInfo(c).style !== 'cheapskate' && coValue(c).value > 2 * wv && c.cash + creditRoom(c) > price).sort((a, b) => coValue(b).value - coValue(a).value)[0];
+  if (!buyer) return;
+  S.mergers.push({ id: 'g' + S.nextId++, buyer: buyer.id, target: weak.id, price, at: S.m + 3 });
+  toast(`${coInfo(buyer).name} plans to take over ${coInfo(weak).name} in three months for ${fmtMoney(price)}. You could step in first.`, 'info', () => openPanel('company', weak.id));
+}
+function mergersTick() {
+  for (const g of [...S.mergers]) {
+    if (S.m < g.at) continue;
+    S.mergers = S.mergers.filter((x) => x !== g);
+    const b = coById(g.buyer), t = coById(g.target);
+    if (!b || !t || b.gone || b.bust || t.gone || t.bust) { if (t && t.gone && !t.goneTo) toast(`${coInfo(b).name}'s bid for ${coInfo(t).name} has lapsed.`, 'info'); continue; }
+    for (const r of roadsOf(t)) r.owner = b.id;
+    b.cash += t.cash - g.price; b.debt += t.debt + t.hidden;
+    if (t.blocks) { const pay = Math.round(g.price * t.blocks / CONFIG.shareBlocks); S.cash += pay; toast(`Your ${t.blocks * 10}% of ${coInfo(t).name} was bought out for ${fmtMoney(pay)}.`, 'good'); }
+    t.gone = true; t.goneTo = b.id; t.goneAt = S.m; t.blocks = 0; S.lastMerger = S.m;
+    S.offers = S.offers.filter((o) => o.co !== t.id);
+    refreshLinks();
+    toast(`${coInfo(b).name} has taken over ${coInfo(t).name}. Its roads now carry ${coInfo(b).short} colours.`, 'bad', () => openPanel('company', b.id));
   }
+}
+// ---- concessions re-let by tender ----
+function openRelet(r) {
+  const fair = Math.max(1000, Math.round(Math.max(0, r.pm || 0) * 12 * 4 / 250) * 250);
+  S.tenders.push({ id: 't' + S.nextId++, type: 'relet', road: r.id, a: r.a, b: r.b, pts: r.pts, std: r.std, len: r.len, vol: Math.round(r.cars + r.lorries), cap: r.contract.cap,
+    term: 20, fair, bid: fair, step: 250, expires: r.contract.end, cost: 0, months: 0 });
+  r.reletOpen = true;
+  toast(`The concession on the ${roadName(r)} ends in ${fmtDate(r.contract.end)}. The government is re-letting it by tender.`, isMine(r) ? 'bad' : 'info', () => openPanel('contracts'));
+  updateBadge();
+}
+function reletBids(t) {
+  return activeCos().filter((co) => roadsOf(co).length < maxRoads(co) && co.cash + creditRoom(co) > t.fair * 0.7).map((co) => {
+    const bid = Math.round(t.fair * between(0.7, 1.4) * (coInfo(co).style === 'aggressive' ? 1.1 : 1) / 250) * 250;
+    return bid <= co.cash + creditRoom(co) ? { co: co.id, name: coInfo(co).name, bid, score: bid * (1 + (co.rep - 60) / 250) } : null;
+  }).filter(Boolean);
+}
+function resolveRelet(t) {
+  S.tenders = S.tenders.filter((x) => x !== t);
+  const r = S.roads.find((x) => x.id === t.road); if (!r) return;
+  r.reletOpen = false;
+  const bids = reletBids(t);
+  if (t.myBid && S.cash >= t.myBid) bids.push({ me: true, name: myName(), bid: t.myBid, score: t.myBid * (1 + (S.rep - 60) / 250) });
+  bids.sort((x, y) => y.score - x.score);
+  const w = bids[0], wasMine = isMine(r), name = roadName(r);
+  if (!w) return handOver(r, false);
+  if (wasMine && !w.me && r.cond < 70) { const fine = Math.round((70 - r.cond) / 100 * r.len * bcpk() * 2); S.cash -= fine; toast(`You handed the ${name} over in poor condition and were fined ${fmtMoney(fine)}.`, 'bad'); }
+  if (w.me) { S.cash -= w.bid; S.capex += w.bid; r.owner = null; r.cb = 0; }
+  else { const co = coById(w.co); co.cash -= w.bid; r.owner = co.id; r.cb = Math.round(between(...styleOf(co).condBias)); r.maint = styleOf(co).maint; }
+  r.contract.end = S.m + t.term * 12;
+  toast(w.me ? `You won the new ${t.term}-year concession on the ${name} for ${fmtMoney(w.bid)}.` : `${w.name} won the ${t.term}-year concession on the ${name}${wasMine ? ', taking it from you' : ''}.`, w.me ? 'good' : wasMine ? 'bad' : 'info', () => selectRoad(r.id));
+  refreshLinks();
 }
 function rivalRoadOpened(r) {
   const co = coById(r.owner);
@@ -1945,7 +2145,7 @@ function rivalHandOver(r, dandb) {
 // ---- tenders ----
 function rivalBids(t) {
   const need = tenderNeed(t);
-  return activeCos().filter((co) => co.cash > need * 0.3 && co.cash + creditRoom(co) > need * 1.2 && roadsOf(co).length < CONFIG.coMaxRoads).sort(() => rand() - 0.5).slice(0, 3).map((co) => {
+  return activeCos().filter((co) => co.cash > need * 0.3 && co.cash + creditRoom(co) > need * 1.2 && roadsOf(co).length < maxRoads(co)).sort(() => rand() - 0.5).slice(0, 3).map((co) => {
     const k = t.type === 'concession' ? 0.4 + rand() * 1.2 : t.type === 'dandb' ? 0.92 + rand() * 0.4 : 0.85 + rand() * 0.45;
     const agg = coInfo(co).style === 'aggressive' ? 0.93 : 1;
     let v = t.fair * k * agg; v = t.step < 1 ? Math.round(v * 2) / 2 : Math.round(v / 250) * 250;
@@ -1961,6 +2161,13 @@ function awardTender(t, co, bid) {
   rivalTolls(co, r, true);
 }
 // ---- going bust and auctions ----
+// With few rivals left, the banks prefer a rescue: part of the debt is written off and the weakest road is sold.
+function rescue(co) {
+  co.rescuedAt = S.m; co.bustM = 0; co.debt = Math.round(co.debt * 0.6); co.cash = Math.max(0, co.cash) + 2000; co.rep = clamp(co.rep - 10, 0, 100);
+  const worst = roadsOf(co).filter((r) => r.status === 'open').sort((a, b) => (a.pm || 0) - (b.pm || 0))[0];
+  if (worst) { worst.owner = 'rcv'; const v = roadValue(worst, true).value; S.auctions.push({ id: 'a' + S.nextId++, road: worst.id, from: co.id, value: v, reserve: Math.max(500, Math.round(v * 0.7 / 250) * 250), bid: Math.max(500, Math.round(v * 0.7 / 250) * 250), expires: S.m + CONFIG.auctionMonths }); }
+  news(`${coInfo(co).name} was days from collapse. Its bankers have written off part of its debt${worst ? ` and put the ${roadName(worst)} up for auction` : ''}.`, () => openPanel('companies'));
+}
 function goBust(co) {
   const info = coInfo(co);
   co.bust = true; co.bustAt = S.m;
@@ -1977,7 +2184,7 @@ function auctionRivalBids(a) {
   return activeCos().map((co) => {
     const room = co.cash + creditRoom(co);
     const bid = Math.round(a.value * between(0.75, 1.3) * (coInfo(co).style === 'aggressive' ? 1.1 : 1) / 250) * 250;
-    return bid >= a.reserve && bid <= room && roadsOf(co).length < CONFIG.coMaxRoads ? { co: co.id, name: coInfo(co).name, bid } : null;
+    return bid >= a.reserve && bid <= room && roadsOf(co).length < maxRoads(co) ? { co: co.id, name: coInfo(co).name, bid } : null;
   }).filter(Boolean).sort((x, y) => y.bid - x.bid);
 }
 function auctionSell(a, winner) {
@@ -2003,12 +2210,12 @@ function placeAuctionBid(id) {
   const r = S.roads.find((x) => x.id === a.road); if (!r) return;
   if (S.cash < a.bid) return toast(`You need ${fmtMoney(a.bid)} to bid.`, 'bad');
   const rivals = auctionRivalBids(a), best = rivals[0];
-  const rows = [...rivals.map((b) => ({ name: b.name, bid: b.bid })), { name: 'Your company', bid: a.bid, me: true }].sort((x, y) => y.bid - x.bid);
+  const rows = [...rivals.map((b) => ({ name: b.name, bid: b.bid })), { name: myName(), bid: a.bid, me: true }].sort((x, y) => y.bid - x.bid);
   const win = !best || a.bid > best.bid;
   const tbl = `<table>${rows.map((b, i) => `<tr class="${b.me ? 'me' : ''}"><td>${i === 0 ? '★ ' : ''}${esc(b.name)}</td><td>${fmtMoney(b.bid)}</td></tr>`).join('')}</table>`;
   const name = roadName(r);
-  if (win) { S.cash -= a.bid; S.capex += a.bid; auctionSell(a, 'me'); checkGoals(); }
-  else auctionSell(a, best);
+  if (win) { S.cash -= a.bid; S.capex += a.bid; auctionSell(a, 'me'); checkGoals(); sfx('stamp'); }
+  else { auctionSell(a, best); sfx('bad'); }
   showModal(`${name} auction`, (win ? `<p class="goodt"><b>You bought the road for ${fmtMoney(a.bid)}.</b></p>` : `<p><b>${esc(best.name)}</b> outbid you.</p>`) + tbl + '<p class="note">Sealed bids. The highest bid above the reserve wins.</p>', [{ label: 'OK', act: 'closeModal', pri: true }]);
   refreshPanel(); updateCoBadge();
 }
@@ -2034,7 +2241,7 @@ function showOffer(id) {
 function acceptOffer(id) {
   const o = S.offers.find((x) => x.id === id); if (!o) return;
   const r = S.roads.find((x) => x.id === o.road), co = coById(o.co); if (!r || !co) return;
-  S.cash += o.price; co.cash -= o.price;
+  S.cash += o.price; co.cash -= o.price; sfx('coin');
   r.owner = co.id; r.cb = Math.round(between(...styleOf(co).condBias));
   S.offers = S.offers.filter((x) => x.road !== r.id);
   toast(`You sold the ${roadName(r)} to ${coInfo(co).name} for ${fmtMoney(o.price)}.`, 'good');
@@ -2102,7 +2309,7 @@ function ddCost(co) { return Math.max(CONFIG.ddMin, Math.round(CONFIG.ddFrac * M
 function buyBlock(co) {
   if (co.blocks >= CONFIG.shareBlocks) return;
   const p = blockPrice(co); if (!spend(p)) return;
-  co.blocks++; co.cash += Math.round(p * 0.2);   // a little goes to the company as new capital
+  co.blocks++; co.cash += Math.round(p * 0.2); sfx('stamp');   // a little goes to the company as new capital
   toast(`Your stake in ${coInfo(co).name} is now ${co.blocks * 10}%.${co.blocks === CONFIG.controlBlocks ? ' You have control.' : ''}`, 'good');
   if (co.blocks >= CONFIG.shareBlocks) absorb(co, 'shares');
   renderPanel(true);
@@ -2112,7 +2319,7 @@ function absorb(co, how) {
   const info = coInfo(co), knew = ddKnown(co), roads = roadsOf(co);
   let worse = 0;
   for (const r of roads) { worse += Math.max(0, viewCond(r, false) - r.cond); r.owner = null; r.cb = 0; }
-  S.cash += Math.round(co.cash); S.loan += Math.round((co.debt + co.hidden) / 50) * 50;
+  sfx('stamp'); S.cash += Math.round(co.cash); S.loan += Math.round((co.debt + co.hidden) / 50) * 50;
   const notes = [];
   if (co.hidden && !knew) notes.push(`Hidden debts of ${fmtMoney(co.hidden)} came to light and were added to your loan`);
   if (roads.length && worse / roads.length > 3 && !knew) notes.push(`its roads are in worse condition than reported`);
@@ -2126,7 +2333,7 @@ function absorb(co, how) {
 function buyRoad(r) {
   const co = coById(r.owner); if (!co || co.bust) return;
   const p = roadAsk(r), knew = ddKnown(co); if (!spend(p)) return;
-  co.cash += p;
+  co.cash += p; sfx('stamp');
   const rep = viewCond(r, false);
   r.owner = null; r.cb = 0; S.flags.boughtRoad = true;
   S.offers = S.offers.filter((o) => o.road !== r.id);
@@ -2143,13 +2350,28 @@ function updateCoBadge() {
 
 // ---- panels ----
 function coSwatch(co) { return `<i class="cosw" style="background:${coInfo(co).col}"></i>`; }
+// League table: you against the rivals, by value.
+function myValue() { return Math.round(S.roads.filter(isMine).reduce((q, r) => q + roadValue(r, true).value, 0) + S.cash - S.loan); }
+function leagueHTML() {
+  const open = (r) => r.kind === 'road' && (r.status === 'open' || r.status === 'works');
+  const prof = (rs) => rs.reduce((q, r) => q + Math.max(0, r.pm || 0) * 12, 0);
+  const rows = [{ name: myName(), col: 'var(--brass2)', me: true, roads: S.roads.filter((r) => isMine(r) && open(r)).length, value: myValue(), profit: prof(S.roads.filter(isMine)) }];
+  for (const co of activeCos()) rows.push({ name: coInfo(co).name, col: coInfo(co).col, id: co.id, roads: roadsOf(co).filter(open).length, value: coValue(co).value, profit: prof(roadsOf(co)) });
+  rows.sort((a, b) => b.value - a.value);
+  return `<div class="league"><div class="lr hd"><span>#</span><span>Company</span><span>Roads</span><span>Value</span><span>Profit/yr</span></div>` +
+    rows.map((x, i) => `<${x.me ? 'div' : 'button'} class="lr${x.me ? ' me' : ''}"${x.me ? '' : ` data-act="coOpen" data-id="${x.id}"`}><span>${i + 1}</span><span><i class="cosw" style="background:${x.col}"></i>${esc(x.name)}</span><span>${x.roads}</span><span>${fmtMoney(x.value)}</span><span>${fmtMoney(x.profit)}</span></${x.me ? 'div' : 'button'}>`).join('') + `</div>`;
+}
 function panelCompanies() {
   const all = S.roads.filter((r) => r.kind === 'road' && (r.status === 'open' || r.status === 'works'));
   const mine = all.filter(isMine).length;
-  let h = `<div class="ph">Companies</div><div class="sub">You own ${mine} of the ${all.length} open toll roads in Britain</div>`;
+  let h = `<div class="ph">Companies</div><div class="sub">You own ${mine} of the ${all.length} open toll roads in Britain</div>` + leagueHTML();
   for (const o of S.offers) {
     const r = S.roads.find((x) => x.id === o.road), co = coById(o.co); if (!r || !co) continue;
     h += `<div class="card hl"><div class="row"><b>Offer for your ${roadName(r)}</b></div><div class="note">${coSwatch(co)}${esc(coInfo(co).name)} offers <b>${fmtMoney(o.price)}</b>. Lapses ${fmtDate(o.expires)}.</div><div class="btns">${btn('Details', 'offerShow', { v: o.id })}${btn('Decline', 'offerNo', { v: o.id })}${btn(`Sell ${fmtMoney(o.price)}`, 'offerYes', { v: o.id }, 'pri')}</div></div>`;
+  }
+  for (const g of S.mergers) {
+    const b = coById(g.buyer), t = coById(g.target); if (!b || !t) continue;
+    h += `<div class="card hl"><div class="row"><b>Takeover bid</b><span class="tag">${fmtDate(g.at)}</span></div><div class="note">${coSwatch(b)}${esc(coInfo(b).name)} plans to buy ${coSwatch(t)}${esc(coInfo(t).name)} for ${fmtMoney(g.price)}. Take it over first to keep its roads out of their hands.</div><div class="btns">${btn(`About ${esc(coInfo(t).short)}`, 'coOpen', { id: t.id })}${btn(`Take over ${fmtMoney(takeoverPrice(t))}`, 'coTakeover', { id: t.id }, 'pri', S.cash < takeoverPrice(t))}</div></div>`;
   }
   for (const a of S.auctions) {
     const r = S.roads.find((x) => x.id === a.road), co = coById(a.from); if (!r) continue;
@@ -2160,10 +2382,10 @@ function panelCompanies() {
   }
   for (const co of S.companies) {
     const info = coInfo(co);
-    if (co.gone) { h += `<div class="card co gone">${coSwatch(co)}<b>${esc(info.name)}</b><div class="note">Taken over by you in ${yearOf(co.goneAt)}.</div></div>`; continue; }
+    if (co.gone) { const by = co.goneTo ? coById(co.goneTo) : null; h += `<div class="card co gone">${coSwatch(co)}<b>${esc(info.name)}</b><div class="note">Taken over by ${by ? esc(coInfo(by).name) : 'you'} in ${yearOf(co.goneAt)}.</div></div>`; continue; }
     if (co.bust) { h += `<div class="card co gone">${coSwatch(co)}<b>${esc(info.name)}</b><div class="note">Went bust in ${yearOf(co.bustAt)}.</div></div>`; continue; }
     const v = coValue(co), roads = roadsOf(co);
-    h += `<button class="card co" data-act="coOpen" data-id="${co.id}"><div class="row"><span>${coSwatch(co)}<b>${esc(info.name)}</b></span><span class="tag">${STYLE[info.style].name}</span></div>`;
+    h += `<button class="card co" data-act="coOpen" data-id="${co.id}"><div class="cert">Share register</div><div class="row" style="border:0"><span><span class="crest" style="--c:${info.col};color:${info.col}"><i>${info.short}</i></span><b>${esc(info.name)}</b></span><span class="tag">${STYLE[info.style].name}</span></div>`;
     h += `<div class="cogrid"><span><small>Roads</small>${roads.length}</span><span><small>Value</small>${fmtMoney(v.value)}</span><span><small>Profit</small>${fmtMoney(co.pm * 12)}/yr</span><span><small>Debt</small>${fmtMoney(co.debt)}</span><span><small>Per 10%</small>${fmtMoney(blockPrice(co))}</span><span><small>Your stake</small>${co.blocks * 10}%${controls(co.id) ? ' ★' : ''}</span></div></button>`;
   }
   h += `<div class="note">Tap a company to see its valuation, buy shares, buy single roads or take it over. Owning ${CONFIG.controlBlocks * 10}% gives you control.</div>`;
@@ -2172,8 +2394,8 @@ function panelCompanies() {
 function panelCompany(id) {
   const co = coById(id); if (!co) return '';
   const info = coInfo(co), st = STYLE[info.style];
-  let h = `<div class="ph">${coSwatch(co)}${esc(info.name)}</div><div class="sub">${st.name} · based in ${info.home} · reputation ${Math.round(co.rep)}</div><div class="note">${st.desc}</div>`;
-  if (co.gone || co.bust) return h + `<div class="card note">${co.gone ? 'You took this company over.' : 'This company has gone bust.'}</div>`;
+  let h = `<div class="ph"><span class="crest" style="--c:${info.col};color:${info.col}"><i>${info.short}</i></span>${esc(info.name)}</div><div class="sub">${st.name} · based in ${info.home} · reputation ${Math.round(co.rep)}</div><div class="note">${st.desc}</div>`;
+  if (co.gone || co.bust) return h + `<div class="card note">${co.gone ? (co.goneTo ? `${esc(coInfo(coById(co.goneTo)).name)} took this company over.` : 'You took this company over.') : 'This company has gone bust.'}</div>`;
   const known = ddKnown(co), v = coValue(co, false);
   if (known) {
     const t = coValue(co, true);
@@ -2226,6 +2448,324 @@ function panelRivalRoad(r) {
   if (r.risk && building) h += registerHTML(r);
   h += btn(`About ${esc(coInfo(co).name)}`, 'coOpen', { id: co.id }, 'full');
   return h;
+}
+
+/* ===================== PARLIAMENT AND GOVERNMENT ==================== */
+// A company that owns too much of the toll road network draws Parliament's attention.
+// Dominance is your share of open toll roads or of toll income, whichever is higher.
+function dominance() {
+  const open = S.roads.filter((r) => r.kind === 'road' && (r.status === 'open' || r.status === 'works'));
+  const mine = open.filter(isMine), inc = open.reduce((s, r) => s + Math.max(0, r.inc), 0), myInc = mine.reduce((s, r) => s + Math.max(0, r.inc), 0);
+  const byCount = open.length >= 6 ? mine.length / open.length : 0, byInc = inc > 500 ? myInc / inc : 0;
+  return { share: Math.max(byCount, byInc), byCount, byInc, n: open.length, mine: mine.length };
+}
+const MOOD = ['Calm', 'Watchful', 'Wary', 'Hostile'];
+function parliament() {
+  const d = dominance(), D = DIF(), why = [];
+  let level = d.share >= D.committee ? 3 : d.share >= D.wary ? 2 : d.share >= D.wary - 0.1 ? 1 : 0;
+  if (d.share >= D.wary - 0.1) why.push(`You own ${Math.round(d.byCount * 100)}% of the open toll roads and take ${Math.round(d.byInc * 100)}% of the toll income.`);
+  if (S.rep < 30) { level = Math.max(level, 2); why.push(`Your reputation is poor (${Math.round(S.rep)}).`); }
+  if (S.committee && S.m < S.committee.until) why.push(`A Select Committee caps your tolls until ${fmtDate(S.committee.until)}.`);
+  const refuse = (level >= 2 && d.share >= D.wary ? D.refuse : 0) + (S.rep < 30 ? 0.2 : 0);
+  return { ...d, level, mood: MOOD[level], why, refuse, extraMonths: level >= 2 ? 3 : 0, feeMult: level >= 2 ? 2 : 1, capNew: level >= 2 };
+}
+// End of the Act stage: Parliament may throw the Bill out. Fees are lost, the rest is refunded.
+function actRefused(r) {
+  const P = parliament();
+  if (!P.refuse || r.actChecked) return false;
+  r.actChecked = true;
+  if (rand() >= P.refuse) return false;
+  const fees = (r.risk ? r.risk.actFee || 0 : 0) + (r.risk ? r.risk.giCost || 0 : 0) + (r.risk ? r.risk.overrun : 0);
+  const refund = Math.max(0, Math.round((r.cost - fees) / 50) * 50);
+  S.cash += refund;
+  S.roads = S.roads.filter((x) => x !== r);
+  for (const j of S.junctions) if (j.on) j.on = j.on.filter((id) => id !== r.id);
+  refreshLinks();
+  if (UI.panel && UI.panel.id === r.id) closePanel();
+  showModal('Bill rejected', `<p>Parliament has thrown out the ${esc(roadName(r))} Bill.</p><p>${P.why.map(esc).join(' ')}</p><p class="note">Fees and costs so far of ${fmtMoney(r.cost - refund)} are lost. ${fmtMoney(refund)} has been returned to you.</p>`, [{ label: 'OK', act: 'closeModal', pri: true }]);
+  sfx('bad');
+  return true;
+}
+function parliamentTick() {
+  const P = parliament();
+  S.mood = P.level;
+  if (S.committee && S.m >= S.committee.until) { S.committee = null; for (const r of S.roads) delete r.comCap; toast('The Select Committee toll caps have been lifted.', 'good'); }
+  if (P.level >= 3 && !S.committee && (S.lastCommittee == null || S.lastCommittee < S.m - 120)) {
+    S.committee = { until: S.m + 120 }; S.lastCommittee = S.m;
+    const lines = [];
+    for (const r of S.roads) {
+      if (!isMine(r) || r.kind !== 'road' || !isOpen(r) || (r.contract && r.contract.type === 'shadow')) continue;
+      r.comCap = Math.max(1, Math.round(suggestTolls(r).car * 1.1));
+      if (r.tollCar > r.comCap) { lines.push(`${roadName(r)}: ${fmtD(r.tollCar)} to ${fmtD(r.comCap)}`); r.tollCar = r.comCap; r.tollLorry = Math.min(r.tollLorry, r.comCap * 2); }
+    }
+    showModal('Select Committee on Toll Roads', `<p>Parliament has inquired into your hold on Britain's toll roads. For ten years your tolls may not exceed what drivers save in time.</p>${lines.length ? `<p class="note">${lines.slice(0, 6).map(esc).join('<br>')}${lines.length > 6 ? '<br>and others' : ''}</p>` : ''}`, [{ label: 'Understood', act: 'closeModal', pri: true }]);
+    sfx('bad');
+  }
+}
+function tollCapOf(r, lorry) {
+  let cap = r.contract && r.contract.cap ? r.contract.cap : 96;
+  if (r.tollCap) cap = Math.min(cap, r.tollCap);
+  if (r.comCap && S.committee) cap = Math.min(cap, r.comCap);
+  return lorry ? Math.min(96, cap * 2) : cap;
+}
+
+function news(t, onTap) { toast(t, 'news', onTap); }
+// The state's road policy, a few dated events that strengthen the free roads.
+const GOV_EVENTS = [
+  { y: 1909, k: 'roadBoard', t: 'The Road Board is founded. Councils get money to improve the free roads, and will do so more often.' },
+  { y: 1919, k: 'ministry', t: 'A Ministry of Transport is formed. Free roads across the country are resurfaced and run a little faster.' },
+  { y: 1920, k: 'roadFund', t: 'The Road Fund is set up from motor taxes. Free road improvements come faster still.' },
+  { y: 1936, k: 'trunkAct', t: 'The Trunk Roads Act: the government takes over the main free roads and upgrades those beside the busiest toll roads.' },
+];
+function govMult() { const y = yearOf(S.m); return y >= 1936 ? 3 : y >= 1920 ? 2 : y >= 1909 ? 1.5 : 1; }
+function govTimeline() {
+  const y = yearOf(S.m);
+  for (const e of GOV_EVENTS) {
+    if (y < e.y || S.flags['gov_' + e.k]) continue;
+    S.flags['gov_' + e.k] = true;
+    if (e.k === 'ministry') { for (const f of FREE_BASE) if (f.kind === 'free') S.freeMods[f.id] = Math.min(1.6, (S.freeMods[f.id] || 1) * 1.1); rebuildFreeEdges(); }
+    if (e.k === 'trunkAct') {
+      const busy = S.roads.filter((r) => r.kind === 'road' && isOpen(r) && isTownNode(r.a) && isTownNode(r.b)).sort((a, b) => b.vol - a.vol).slice(0, 8);
+      for (const r of busy) for (const f of FREE_BASE) if (f.kind === 'free' && ((f.a === r.a && f.b === r.b) || (f.a === r.b && f.b === r.a) || f.a === r.a || f.b === r.b)) S.freeMods[f.id] = Math.min(1.9, (S.freeMods[f.id] || 1) * 1.3);
+      rebuildFreeEdges();
+    }
+    news(e.t);
+  }
+}
+
+/* =============================== SOUND ============================== */
+// Small interface sounds made with Web Audio, no sound files. Off switch in the menu.
+const SND = { ctx: null, on: true, last: {}, master: null };
+try { SND.on = localStorage.getItem('bridgeTycoon.sound') !== '0'; } catch (e) {}
+function audio() {
+  if (SND.ctx) return SND.ctx;
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+  SND.ctx = new AC(); SND.master = SND.ctx.createGain(); SND.master.gain.value = 0.55; SND.master.connect(SND.ctx.destination);
+  return SND.ctx;
+}
+// browsers only allow sound after the first touch
+['pointerdown', 'keydown'].forEach((ev) => window.addEventListener(ev, () => { const c = audio(); if (c && c.state === 'suspended') c.resume(); }, { passive: true }));
+function noiseBuf(c, secs) {
+  const n = Math.floor(c.sampleRate * secs), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  return b;
+}
+function env(g, t, a, peak, d) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
+function tone(c, t, freq, type, peak, a, d, to) {
+  const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(freq, t);
+  if (to) o.frequency.exponentialRampToValueAtTime(to, t + a + d);
+  env(g, t, a, peak, d); o.connect(g).connect(SND.master); o.start(t); o.stop(t + a + d + 0.05);
+}
+function hiss(c, t, peak, d, ftype, freq, q = 1) {
+  const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = noiseBuf(c, d + 0.05); f.type = ftype; f.frequency.value = freq; f.Q.value = q;
+  env(g, t, 0.003, peak, d); s.connect(f).connect(g).connect(SND.master); s.start(t); s.stop(t + d + 0.05);
+}
+const SFX = {
+  tap:      (c, t) => hiss(c, t, 0.12, 0.03, 'bandpass', 2400, 0.8),                                        // paper tick
+  stamp:    (c, t) => { tone(c, t, 120, 'sine', 0.5, 0.004, 0.16, 48); hiss(c, t, 0.3, 0.07, 'lowpass', 900); },  // rubber stamp
+  coin:     (c, t) => { tone(c, t, 1568, 'triangle', 0.16, 0.002, 0.25); tone(c, t + 0.07, 2093, 'triangle', 0.14, 0.002, 0.4); },  // till bell
+  bell:     (c, t) => { [523, 1046, 1394, 2093].forEach((f, i) => tone(c, t, f, 'sine', 0.14 / (i + 1), 0.003, 1.4 - i * 0.2)); },       // opening bell
+  telegram: (c, t) => { for (let i = 0; i < 3; i++) hiss(c, t + i * 0.07, 0.16, 0.018, 'highpass', 3200); },                       // typewriter keys
+  good:     (c, t) => { tone(c, t, 784, 'triangle', 0.1, 0.004, 0.18); tone(c, t + 0.09, 1175, 'triangle', 0.09, 0.004, 0.3); },
+  bad:      (c, t) => { tone(c, t, 196, 'triangle', 0.16, 0.006, 0.18); tone(c, t + 0.14, 147, 'triangle', 0.16, 0.006, 0.3); },
+  page:     (c, t) => hiss(c, t, 0.05, 0.12, 'bandpass', 1400, 0.6),                                        // panel turning
+};
+const SFX_GAP = { tap: 0.06, page: 0.25, telegram: 1.2, good: 1, bad: 1, coin: 0.5, bell: 1.5, stamp: 0.3 };
+function sfx(kind) {
+  if (!SND.on || document.hidden || !SFX[kind]) return;
+  const c = audio(); if (!c || c.state !== 'running') return;
+  const now = c.currentTime; if (SND.last[kind] != null && now - SND.last[kind] < (SFX_GAP[kind] || 0.2)) return;
+  SND.last[kind] = now;
+  try { SFX[kind](c, now + 0.005); } catch (e) {}
+}
+function setSound(on) { SND.on = on; try { localStorage.setItem('bridgeTycoon.sound', on ? '1' : '0'); } catch (e) {} if (on) sfx('good'); }
+
+/* ============================ ENGRAVINGS ============================ */
+// Icons and ornaments drawn in code to look engraved: one ink, slightly irregular
+// lines (fixed seeds, so they look the same every time) and cross-hatching for shade.
+function seeded(seed) { let s = (seed >>> 0) || 1; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
+const f2 = (v) => Math.round(v * 100) / 100;
+function wobble(pts, rnd, amt, step = 1.5) {
+  const out = [pts[0]];
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / step));
+    for (let k = 1; k <= n; k++) {
+      const t = k / n; let x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t;
+      if (k < n) { x += (rnd() - 0.5) * amt; y += (rnd() - 0.5) * amt; }
+      out.push([x, y]);
+    }
+  }
+  return out;
+}
+function dOf(pts, closed) { return 'M' + pts.map((p) => f2(p[0]) + ' ' + f2(p[1])).join('L') + (closed ? 'Z' : ''); }
+function arcPts(cx, cy, r, a0, a1) { const n = Math.max(3, Math.ceil(Math.abs(a1 - a0) * Math.max(r, 2) / 1.5)); const o = []; for (let k = 0; k <= n; k++) { const a = a0 + (a1 - a0) * k / n; o.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } return o; }
+function Engr(w, h, seed, amt = 0.24) {
+  const rnd = seeded(seed), main = [], fine = [], fill = [], extra = [];
+  const put = (pts, f, closed) => (f ? fine : main).push(dOf(wobble(pts, rnd, f ? amt * 0.7 : amt), closed));
+  const E = {
+    line(x1, y1, x2, y2, f) { put([[x1, y1], [x2, y2]], f); return E; },
+    poly(pts, closed, f) { put(closed ? [...pts, pts[0]] : pts, f); return E; },
+    arc(cx, cy, r, a0, a1, f) { put(arcPts(cx, cy, r, a0, a1), f); return E; },
+    circle(cx, cy, r, f) { return E.arc(cx, cy, r, 0, Math.PI * 2, f); },
+    rect(x, y, rw, rh, f) { return E.poly([[x, y], [x + rw, y], [x + rw, y + rh], [x, y + rh]], true, f); },
+    // parallel shading lines across a convex polygon
+    hatch(poly, ang, gap) {
+      const nx = -Math.sin(ang), ny = Math.cos(ang), dx = Math.cos(ang), dy = Math.sin(ang);
+      const proj = poly.map((p) => p[0] * nx + p[1] * ny), lo = Math.min(...proj), hi = Math.max(...proj);
+      for (let t = lo + gap * 0.6; t < hi - gap * 0.3; t += gap) {
+        const hits = [];
+        for (let i = 0; i < poly.length; i++) {
+          const a = poly[i], b = poly[(i + 1) % poly.length], na = proj[i], nb = proj[(i + 1) % poly.length];
+          if ((na - t) * (nb - t) <= 0 && na !== nb) { const u = (t - na) / (nb - na); hits.push([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]); }
+        }
+        if (hits.length < 2) continue;
+        hits.sort((p, q) => p[0] * dx + p[1] * dy - (q[0] * dx + q[1] * dy));
+        const p = hits[0], q = hits[hits.length - 1], inset = 0.25;
+        put([[p[0] + dx * inset, p[1] + dy * inset], [q[0] - dx * inset, q[1] - dy * inset]], true);
+      }
+      return E;
+    },
+    hatchCircle(cx, cy, r, ang, gap) { return E.hatch(arcPts(cx, cy, r * 0.92, 0, Math.PI * 2).slice(0, -1), ang, gap); },
+    fillPoly(pts) { fill.push(dOf(wobble([...pts, pts[0]], rnd, amt * 0.5), true)); return E; },
+    fillCircle(cx, cy, r) { return E.fillPoly(arcPts(cx, cy, r, 0, Math.PI * 2).slice(0, -1)); },
+    raw(s) { extra.push(s); return E; },
+    svg(sw = 1.4, cls = '') {
+      return `<svg class="${cls}" viewBox="0 0 ${w} ${h}" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` +
+        `<path d="${main.join('')}" stroke-width="${sw}"/><path d="${fine.join('')}" stroke-width="${f2(sw * 0.42)}"/>` +
+        (fill.length ? `<path d="${fill.join('')}" fill="currentColor" stroke="none"/>` : '') + extra.join('') + `</svg>`;
+    },
+  };
+  return E;
+}
+const PI = Math.PI;
+const ENGR = {};
+function buildEngravings() {
+  let E;
+  // Build: a surveyor's theodolite on its tripod
+  E = Engr(24, 24, 11);
+  E.poly([[6, 3.4], [17, 3.4], [17, 6.4], [6, 6.4]], true).hatch([[6, 5], [17, 5], [17, 6.4], [6, 6.4]], 0.9, 1.1)
+    .line(3.8, 4.9, 6, 4.9).line(17, 3.6, 19.2, 3).line(17, 6.2, 19.2, 6.8)
+    .poly([[9.5, 6.4], [14.5, 6.4], [14, 10], [10, 10]], true).hatch([[9.5, 6.4], [14.5, 6.4], [14, 10], [10, 10]], -0.8, 1.1)
+    .line(8, 10.7, 16, 10.7).line(12, 10.7, 5.5, 21.6).line(12, 10.7, 12, 22).line(12, 10.7, 18.5, 21.6).line(4.3, 21.8, 6.6, 21.8, true).line(17.4, 21.8, 19.7, 21.8, true);
+  ENGR.build = E.svg();
+  // Bypass: a town ringed by a new road
+  E = Engr(24, 24, 22);
+  const h1 = [[8.6, 15.4], [8.6, 12.2], [10.4, 10.6], [12.2, 12.2], [12.2, 15.4]], h2 = [[12.2, 15.4], [12.2, 12.9], [13.8, 11.6], [15.4, 12.9], [15.4, 15.4]];
+  E.poly(h1, true).poly(h2, true).hatch(h2, 0.8, 1).line(10, 15.4, 10, 13.8, true);
+  const a1 = 5.35, cx = 12, cy = 13, R = 8.6;
+  E.arc(cx, cy, R, 0.75, a1);
+  const px = cx + R * Math.cos(a1), py = cy + R * Math.sin(a1), tx = -Math.sin(a1), ty = Math.cos(a1);
+  E.line(px, py, px - tx * 2.6 + ty * 2, py - ty * 2.6 - tx * 2).line(px, py, px - tx * 2.6 - ty * 2.2, py - ty * 2.6 + tx * 2.2);
+  ENGR.bypass = E.svg();
+  // Services: a petrol pump
+  E = Engr(24, 24, 33);
+  E.rect(7, 7.6, 7.6, 13.4).hatch([[7, 7.6], [9.6, 7.6], [9.6, 21], [7, 21]], 1.1, 1.05).circle(10.8, 4.6, 2.5).hatchCircle(10.8, 4.6, 2.5, -0.7, 1.2)
+    .rect(9.8, 10.2, 3.6, 3, true).poly([[14.6, 10], [17.6, 10.6], [18.6, 14.2], [18.2, 18], [16.9, 19.2]]).line(16.9, 19.2, 15.6, 20.4).line(5.4, 21.2, 16.6, 21.2);
+  ENGR.services = E.svg();
+  // Contracts: a deed with a wax seal
+  E = Engr(24, 24, 44);
+  E.poly([[5, 2.6], [14.6, 2.6], [18.6, 6.6], [18.6, 21.6], [5, 21.6]], true).poly([[14.6, 2.6], [14.6, 6.6], [18.6, 6.6]])
+    .line(7.6, 9.2, 14.4, 9.2, true).line(7.6, 11.6, 16, 11.6, true).line(7.6, 14, 12, 14, true).line(7.6, 16.2, 10.6, 16.2, true);
+  const seal = []; for (let k = 0; k < 14; k++) { const a = k / 14 * PI * 2, rr = k % 2 ? 2.5 : 3.1; seal.push([14.6 + rr * Math.cos(a), 17.4 + rr * Math.sin(a)]); }
+  E.fillPoly(seal).line(13.2, 19.8, 12.2, 22.8).line(16, 19.8, 17, 22.8);
+  ENGR.contracts = E.svg();
+  // Finances: a bound ledger
+  E = Engr(24, 24, 55);
+  E.rect(4.6, 3.4, 14, 17.4).line(7.8, 3.4, 7.8, 20.8).hatch([[4.6, 3.4], [7.8, 3.4], [7.8, 20.8], [4.6, 20.8]], 0.95, 1)
+    .line(4.6, 7, 7.8, 7).line(4.6, 17.2, 7.8, 17.2).rect(10.2, 6.8, 6.4, 4).line(11.2, 8.8, 15.6, 8.8, true)
+    .line(9.6, 14.6, 16.8, 14.6, true).line(9.6, 16.8, 14.6, 16.8, true).poly([[18.6, 4.4], [19.8, 5.2], [19.8, 21.8], [5.8, 21.8], [4.6, 20.8]]);
+  ENGR.finances = E.svg();
+  // Companies: a company office with its flag
+  E = Engr(24, 24, 66);
+  const ped = [[4.4, 10], [11.6, 5.6], [18.8, 10]];
+  E.poly(ped, true).hatch(ped, 0.7, 1.15).rect(5.6, 10, 12, 11);
+  for (let c = 0; c < 3; c++) for (let r = 0; r < 2; r++) if (!(c === 1 && r === 1)) E.rect(7.1 + c * 3.4, 11.8 + r * 3.6, 1.9, 2.3, true);
+  E.poly([[10.6, 21], [10.6, 17.6], [12.6, 17.6], [12.6, 21]]).line(3.4, 21.2, 19.8, 21.2).line(11.6, 5.6, 11.6, 1.2).fillPoly([[11.6, 1.2], [16.4, 2.2], [11.6, 3.5]]);
+  ENGR.companies = E.svg();
+  // Menu
+  E = Engr(24, 24, 77); E.line(4, 7, 20, 7).line(4, 12, 20, 12).line(4, 17, 20, 17); ENGR.menu = E.svg(1.7);
+  // Goals: a medal on ribbons within a laurel
+  E = Engr(24, 24, 88);
+  E.circle(12, 9.2, 4.4).circle(12, 9.2, 2.8, true).hatchCircle(12, 9.2, 2.8, 0.8, 1.1)
+    .poly([[9.6, 12.8], [8.2, 21], [10.1, 19.6], [11.6, 21.2], [11.7, 13.6]]).poly([[14.4, 12.8], [15.8, 21], [13.9, 19.6], [12.4, 21.2], [12.3, 13.6]]);
+  for (const s of [-1, 1]) {
+    E.arc(12, 9.2, 7.4, s < 0 ? 1.8 : 1.34 - 0.0, s < 0 ? 3.9 : -0.76);
+    for (let k = 0; k < 4; k++) { const a = (s < 0 ? 2.0 + k * 0.5 : 1.14 - k * 0.5), x = 12 + 7.4 * Math.cos(a), y = 9.2 + 7.4 * Math.sin(a); E.line(x, y, x + s * 1.9 * Math.cos(a + 0.9 * s), y + 1.9 * Math.sin(a + 0.9 * s), true); }
+  }
+  ENGR.goals = E.svg();
+  // Cost map: a folded map
+  E = Engr(24, 24, 99);
+  E.poly([[3, 6], [9, 4], [15, 6], [21, 4], [21, 18], [15, 20], [9, 18], [3, 20]], true).line(9, 4, 9, 18).line(15, 6, 15, 20)
+    .hatch([[9, 4], [15, 6], [15, 20], [9, 18]], 0.9, 1.15);
+  ENGR.costmap = E.svg();
+  // Bridge and crossing symbols for the plan and the bill, 24 x 14
+  const S2 = (seed) => Engr(24, 14, seed, 0.18);
+  E = S2(101); E.line(1.5, 5, 22.5, 5).arc(12, 12.6, 7.2, PI, 2 * PI).line(4.8, 5, 4.8, 12.6).line(19.2, 5, 19.2, 12.6).line(1, 12.8, 23, 12.8, true); ENGR.sym_stream = E.svg(1.3);
+  E = S2(102); E.line(1.5, 4.5, 22.5, 4.5).line(1.5, 7, 22.5, 7); for (let x = 3.5; x < 22; x += 3) E.line(x, 4.5, x, 7, true); E.rect(10.6, 7, 2.8, 5.6).line(1, 12.8, 23, 12.8, true); ENGR.sym_river = E.svg(1.3);
+  E = S2(103); E.line(4, 2, 20, 2).line(1.5, 8.5, 22.5, 8.5); const zz = [[1.5, 8.5]]; for (let k = 0; k <= 8; k++) zz.push([4 + k * 2, k % 2 ? 8.5 : 2]); zz.push([22.5, 8.5]); E.poly(zz).line(1, 12.8, 23, 12.8, true); ENGR.sym_major = E.svg(1.2);
+  E = S2(104); E.line(1, 3.5, 23, 3.5); for (let k = 0; k < 4; k++) E.arc(4.25 + k * 5.15, 12.5, 2.2, PI, 2 * PI); for (let k = 0; k <= 4; k++) E.line(2.05 + k * 5.15 - (k ? 0 : 0), 3.5, 2.05 + k * 5.15, 12.5, true); ENGR.sym_viaduct = E.svg(1.2);
+  E = S2(105); E.line(1.5, 8, 11, 8).line(12.5, 8, 19.5, 2.2).circle(12, 8.4, 1, true).line(1, 12.8, 23, 12.8, true).line(9, 8, 9, 12.8); ENGR.sym_opening = E.svg(1.3);
+  E = S2(106); E.line(1, 2.5, 23, 2.5).line(6, 2.5, 6, 13).line(18, 2.5, 18, 13).hatch([[6, 2.5], [7.2, 2.5], [7.2, 13], [6, 13]], 0.8, 0.7).line(1, 13, 23, 13, true); ENGR.sym_highLevel = E.svg(1.3);
+  E = S2(107); E.line(6, 1.5, 18, 12.5).line(18, 1.5, 6, 12.5).line(1, 5, 23, 5, true).line(1, 9, 23, 9, true); ENGR.sym_level = E.svg(1.5);
+  E = S2(108); E.line(1.5, 3, 22.5, 3).line(1.5, 5.2, 22.5, 5.2).line(4, 5.2, 4, 12.5).line(20, 5.2, 20, 12.5).line(1, 10, 23, 10, true).line(1, 12, 23, 12, true); ENGR.sym_over = E.svg(1.3);
+  E = S2(109); E.line(0.5, 4, 23.5, 4); for (let x = 3; x < 23; x += 4) E.line(x, 4, x, 12.5); E.line(0.5, 12.8, 23.5, 12.8, true); ENGR.sym_bridge = E.svg(1.2);
+  E = S2(110); E.arc(12, 12.6, 6.4, PI, 2 * PI).arc(12, 12.6, 8.6, PI, 2 * PI).hatch([[1, 2], [23, 2], [23, 12.6], [20.6, 12.6], [20.6, 6], [3.4, 6], [3.4, 12.6], [1, 12.6]], 0.8, 1.6).line(1, 12.8, 23, 12.8); ENGR.sym_tunnel = E.svg(1.3);
+  E = S2(111); E.line(3, 1.5, 3, 13).line(21, 1.5, 21, 13).line(1.5, 1.8, 22.5, 1.8).line(13, 1.8, 13, 8, true).rect(10.5, 8, 5, 2.4).line(1, 13, 23, 13, true); ENGR.sym_transporter = E.svg(1.3);
+  E = S2(112); E.line(1, 7, 23, 7).line(12, 7, 6, 13.5).circle(12, 7, 2.2); ENGR.sym_junction = E.svg(1.4);
+  // The title cartouche
+  E = Engr(460, 112, 202, 0.7);
+  E.rect(46, 16, 368, 80).rect(53, 23, 354, 66, true);
+  for (const s of [-1, 1]) {
+    const ex = s < 0 ? 46 : 414;
+    E.arc(ex, 56, 26, s < 0 ? PI / 2 : -PI / 2, s < 0 ? PI * 1.5 : PI / 2).arc(ex + s * 6, 56, 17, s < 0 ? PI / 2 : -PI / 2, s < 0 ? PI * 1.5 : PI / 2, true)
+      .arc(ex + s * 4, 50, 8, 0, PI * 2).arc(ex + s * 4, 50, 4, PI, PI * 2.6, true).hatch([[ex, 33], [ex - s * 0, 79], [ex + s * -18, 70], [ex + s * -24, 56], [ex + s * -18, 41]].map((p) => [p[0], p[1]]), 0.8, 2.4);
+  }
+  E.line(150, 83, 222, 83, true).line(238, 83, 310, 83, true).poly([[230, 79], [234, 83], [230, 87], [226, 83]], true);
+  E.raw(`<text x="230" y="69" text-anchor="middle" font-family="Caslon,Georgia,serif" font-weight="700" font-size="30" letter-spacing="2" fill="currentColor" stroke="none">BRIDGE TYCOON</text>`);
+  E.raw(`<text x="230" y="41" text-anchor="middle" font-family="Caslon,Georgia,serif" font-style="italic" font-size="13" letter-spacing="2" fill="currentColor" stroke="none">The</text>`);
+  ENGR.cartouche = E.svg(1.6, 'cartouche');
+  // A compass rose
+  E = Engr(64, 64, 303, 0.3);
+  E.circle(32, 34, 25).circle(32, 34, 22, true);
+  for (let k = 0; k < 8; k++) {
+    const a = k * PI / 4 - PI / 2, L = k % 2 ? 15 : 27, wd = k % 2 ? 3 : 4.6, tip = [32 + L * Math.cos(a), 34 + L * Math.sin(a)];
+    const l = [32 + wd * Math.cos(a - PI / 2), 34 + wd * Math.sin(a - PI / 2)], r = [32 + wd * Math.cos(a + PI / 2), 34 + wd * Math.sin(a + PI / 2)];
+    E.poly([l, tip, r], false).line(32, 34, tip[0], tip[1], true).hatch([[32, 34], tip, r], a, k % 2 ? 1.6 : 1.3);
+  }
+  E.raw(`<text x="32" y="8" text-anchor="middle" font-family="Caslon,Georgia,serif" font-weight="700" font-size="9" fill="currentColor" stroke="none">N</text>`);
+  ENGR.rose = E.svg(1.2);
+}
+function symFor(cls) { const k = 'sym_' + cls; return ENGR[k] ? ENGR[k].replace('<svg class=""', '<svg class="sym"') : ''; }
+
+// Paper grain and a rough edge for rubber stamps, both generated rather than photographed.
+function texture(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); fn(g, w, h); return c.toDataURL('image/png'); }
+function applyTextures() {
+  const rnd = seeded(4242);
+  const grain = texture(180, 180, (g, w, h) => {
+    const im = g.createImageData(w, h), d = im.data;
+    for (let i = 0; i < d.length; i += 4) { const v = rnd(); const dark = v < 0.5; d[i] = d[i + 1] = d[i + 2] = dark ? 60 : 255; d[i + 3] = Math.floor((dark ? 0.035 : 0.05) * 255 * rnd()); }
+    g.putImageData(im, 0, 0);
+    g.strokeStyle = 'rgba(90,70,40,.07)'; g.lineWidth = 0.6;
+    for (let k = 0; k < 40; k++) { const x = rnd() * w, y = rnd() * h, a = rnd() * PI, L = 3 + rnd() * 9; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke(); }
+  });
+  const stamp = texture(120, 40, (g, w, h) => {
+    g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+    for (let k = 0; k < 260; k++) { g.fillStyle = `rgba(0,0,0,${0.3 + rnd() * 0.7})`; g.globalCompositeOperation = 'destination-out'; const r = 0.4 + rnd() * 1.3; g.beginPath(); g.arc(rnd() * w, rnd() * h, r, 0, 7); g.fill(); }
+    g.globalCompositeOperation = 'source-over';
+  });
+  const s = document.documentElement.style;
+  s.setProperty('--grain', `url(${grain})`); s.setProperty('--stampmask', `url(${stamp})`);
+}
+// The interface shifts a little with the times.
+const ERAS = [{ from: 0, cls: '', name: 'Edwardian' }, { from: 1919, cls: 'era1', name: 'the motor age' }, { from: 1946, cls: 'era2', name: 'the post-war years' }];
+function eraOf(m) { const y = yearOf(m); let e = 0; ERAS.forEach((x, i) => { if (y >= x.from) e = i; }); return e; }
+function applyEra(announce) {
+  if (!S) return;
+  const e = eraOf(S.m);
+  document.body.classList.remove('era1', 'era2'); if (ERAS[e].cls) document.body.classList.add(ERAS[e].cls);
+  if (announce && S.era != null && e > S.era) news(e === 1 ? 'The war is over and the motor age has arrived. Your stationery has been brought up to date.' : 'Peace again. Britain rebuilds, and so does your letterhead.');
+  S.era = e;
 }
 
 /* ============================== RENDERING =========================== */
@@ -2450,10 +2990,14 @@ function partialPath(pts, cum, s0, s1) {
   const b = pointAt(pts, cum, s1), sb = w2s(b[0], b[1]); ctx.lineTo(sb[0], sb[1]);
 }
 function roadWidth(r) { return (2.2 + r.lanes * 1.6 + r.std * 0.5) * clamp(cam.z / 6, 0.6, 1.7); }
+const PLAIN_CHIP = new Set(['#2a3b4b', '#fffaf0', '#f4ecd8', '#ffffff', '#fff']);
 function chip(x, y, txt, bg, fg) {
-  ctx.font = '600 10.5px system-ui,sans-serif'; const tw = ctx.measureText(txt).width + 10;
-  ctx.fillStyle = bg; ctx.globalAlpha = 0.92; roundRect(x - tw / 2, y - 8, tw, 16, 6); ctx.fill(); ctx.globalAlpha = 1;
-  ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x, y + 0.5);
+  ctx.font = '700 10.5px Caslon,Georgia,serif'; const band = bg && !PLAIN_CHIP.has(String(bg).toLowerCase()) ? bg : null, tw = ctx.measureText(txt).width + 10 + (band ? 4 : 0);
+  const x0 = Math.round(x - tw / 2) + 0.5, y0 = Math.round(y - 8) + 0.5;
+  ctx.fillStyle = 'rgba(34,28,21,.35)'; ctx.fillRect(x0 + 1.5, y0 + 1.5, tw, 16);
+  ctx.fillStyle = '#f6efdc'; ctx.fillRect(x0, y0, tw, 16); ctx.strokeStyle = '#221c15'; ctx.lineWidth = 1; ctx.strokeRect(x0, y0, tw, 16);
+  if (band) { ctx.fillStyle = band; ctx.fillRect(x0 + 1, y0 + 1, 3, 14); }
+  ctx.fillStyle = '#221c15'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x + (band ? 2 : 0), y + 0.5);
 }
 function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 
@@ -2588,7 +3132,7 @@ function drawRoad(r) {
       ctx.fillStyle = '#fff'; ctx.font = 'bold 8.5px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(letter, s[0], s[1] - w - 6.5);
     });
   }
-  if (sel || z > 9) {
+  if (sel || z > 14) {
     const m = pointAt(pts, cum, L * 0.5), s = w2s(m[0], m[1]);
     const txt = (oc ? coShort(r) + ' · ' : '') + (r.contract && r.contract.type === 'shadow' ? 'shadow toll' : fmtD(r.tollCar) + ' · ' + effLimit(r) + ' mph');
     chip(s[0], s[1] + w + 10, txt, oc || '#fffaf0', oc ? '#fff' : '#2a3440');
@@ -2960,7 +3504,7 @@ function surveyHTML(x, y) {
   else if (g.k === 'foreign') h = '<b>Outside the UK</b><br>Not buildable.';
   else if (g.k === 'water') h = `<b>${esc(g.name)}</b><br>Long bridge ${fmtMoney(C.bridgePerKm)}/km (minimum ${fmtMoney(C.bridgeMin)})<br>Tunnel ${fmtMoney(C.tunnelPerKm)}/km${g.lake ? '' : `<br>Transporter bridge ${fmtMoney(C.transporter)} if under ${C.transporterMaxKm} km`}`;
   else {
-    const G = GKEY[g.k], rate = groundRate(g.k, std), extra = rate - CONFIG.baseCostPerKm * sm;
+    const G = GKEY[g.k], rate = groundRate(g.k, std), extra = rate - bcpk() * sm;
     h = `<b>${G.name}${g.town != null ? ', ' + esc(S.towns[g.town].name) : ''}</b><br>${fmtMoney(rate)}/km${extra > 0 ? ` <span class="warnt">(+${fmtMoney(extra)} over flat)</span>` : ''}<br><small>${G.why}.${G.side ? ' ' + G.side : ''}</small>`;
   }
   const gk = g.k === 'water' ? 'water' : g.k;
@@ -3076,9 +3620,9 @@ function onTap(sx, sy) {
   const h = historicAt(sx, sy);
   if (h) return showHistoric(h);
   const ti0 = townAt(sx, sy);
-  if (ti0 >= 0) return openPanel('town', ti0);
+  if (ti0 >= 0) { sfx('page'); return openPanel('town', ti0); }
   const r = roadAt(sx, sy);
-  if (r) return selectRoad(r.id);
+  if (r) { sfx('page'); return selectRoad(r.id); }
   const ti = townAt(sx, sy, true);
   if (ti >= 0) return openPanel('town', ti);
   if (UI.panel) closePanel();
@@ -3149,7 +3693,7 @@ function tempJunctions(specs) {
 }
 function updatePreview(light) {
   const B = UI.build, E = UI.edit;
-  if (E && E.kind === 'build') { E.an = analyseBuild(E.pts); B.an = E.an; B.rk = E.an.valid ? riskAssess(E.an, B.contract, B.gi, { std: B.std }) : null; if (!light) { computeBuildEstimate(); refreshPanel(); } else refreshPanelLight(); }
+  if (E && E.kind === 'build') { E.an = analyseBuild(E.pts); B.an = E.an; B.rk = E.an.valid ? riskAssess(E.an, B.contract, B.gi, { std: B.std, mine: true }) : null; if (!light) { computeBuildEstimate(); refreshPanel(); } else refreshPanelLight(); }
   else if (E && E.kind === 'realign') { E.an = analyseRoute(E.pts, E.road.std, E.road.choices); E.cost = realignCost(E); setBanner(`Realign: ${fmtMoney(E.cost)}`, [{ label: 'Confirm', act: 'confirmRealign', pri: true }, { label: 'Cancel', act: 'cancelMode' }]); }
   else if (B && B.a != null) { const p = buildPts(); B.an = p.length >= 2 ? analyseRoute(p, B.std, B.choices) : null; }
 }
@@ -3176,6 +3720,7 @@ function billSnapshot(an, rk) {
   if (rk) {
     const C = CONFIG.contracts[rk.contract];
     if (rk.markup) s.bill.fees.push({ name: `Contractor's margin`, what: `${C.name}, +${Math.round(C.markup * 100)}%`, amount: rk.markup });
+    if (rk.actFee > an.actFee) s.bill.fees.push({ name: 'Parliamentary scrutiny', what: 'Extra fees while Parliament is wary of you', amount: rk.actFee - an.actFee });
     if (rk.giCost) s.bill.fees.push({ name: 'Ground investigation', what: `${CONFIG.giMonths} months of trial pits and borings`, amount: rk.giCost });
     s.total = rk.upfront; s.high = rk.high;
   }
@@ -3184,10 +3729,11 @@ function billSnapshot(an, rk) {
 function confirmBuild() {
   const B = UI.build, E = UI.edit, an = E.an;
   if (!an.valid) return toast(an.invalidWhy, 'bad');
-  const rk = riskAssess(an, B.contract, B.gi, { std: B.std });
+  const rk = riskAssess(an, B.contract, B.gi, { std: B.std, mine: true });
   const newJ = [B.a, B.b].filter((e) => typeof e !== 'number').length + an.roadX.filter((x) => x.cls === 'junction').length;
   if (S.junctions.length + newJ > CONFIG.maxJunctions) return toast(`That would take you over ${CONFIG.maxJunctions} junctions. Use overbridges instead.`, 'bad');
   if (!spend(rk.upfront)) return;
+  sfx('stamp');
   const r = makeRoad({ a: 0, b: 0, pts: E.pts.map((p) => [+p[0].toFixed(3), +p[1].toFixed(3)]), std: B.std, choices: { ...an.choices },
     status: 'act', sm: rk.actM, smTotal: rk.actM, buildMonths: an.months, cost: rk.upfront, bill: billSnapshot(an, rk) });
   const avoid = [B.a, B.b].filter((e) => typeof e === 'number' && e < S.towns.length);   // don't name a junction after the town at the other end
@@ -3195,9 +3741,10 @@ function confirmBuild() {
   r.a = mkJ(B.a); r.b = mkJ(B.b);
   for (const x of an.roadX) if (x.cls === 'junction') S.junctions.push({ x: x.x, y: x.y, on: [x.road, r.id], name: junctionName(x.x, x.y, avoid) });
   r.xo = an.roadX.filter((x) => x.cls === 'over').map((x) => [+x.x.toFixed(3), +x.y.toFixed(3), +x.ang.toFixed(3)]);
-  r.risk = makeRegister(an, B.contract, B.gi, { std: B.std });
+  r.risk = makeRegister(an, B.contract, B.gi, { std: B.std, mine: true });
   const sug = B.est ? B.est.sug : { car: 4, lorry: 8 };
   r.tollCar = sug.car; r.tollLorry = sug.lorry;
+  if (parliament().capNew) { r.tollCap = Math.max(1, sug.car); toast(`Parliament has capped tolls on the new road at ${fmtD(r.tollCap)} for cars.`, 'info'); }
   prepRoad(r); r.limit = designSpeed(r); S.roads.push(r); refreshLinks();
   toast(`Bill submitted to Parliament for the ${roadName(r)}. Construction starts in ${rk.actM} months.`, 'good');
   setMode(null); selectRoad(r.id);
@@ -3220,16 +3767,17 @@ function computeBypassEstimate() {
   hyp.tollCar = car; hyp.tollLorry = Math.round(car * 1.8);
   const v = assign(hyp).road.preview || { cars: 0, lorries: 0 };
   B.est = { car, lorry: hyp.tollLorry, cars: v.cars, lorries: v.lorries, cd, bt, yearInc: (v.cars * car + v.lorries * hyp.tollLorry) / 240 * 365 };
-  B.rk = an.valid ? riskAssess(an, B.contract, B.gi, { std: B.std }) : null;
+  B.rk = an.valid ? riskAssess(an, B.contract, B.gi, { std: B.std, mine: true }) : null;
 }
 function confirmBypass() {
   const B = UI.build, an = B.an;
   if (!an.valid) return toast('There is no room for a bypass here.', 'bad');
-  const rk = riskAssess(an, B.contract, B.gi, { std: B.std });
+  const rk = riskAssess(an, B.contract, B.gi, { std: B.std, mine: true });
   if (!spend(rk.upfront)) return;
+  sfx('stamp');
   const r = makeRoad({ kind: 'bypass', a: B.bypass, b: B.bypass, R: an.R, len: an.len, std: B.std, status: 'act', sm: rk.actM, smTotal: rk.actM,
     buildMonths: an.months, cost: rk.upfront, tollCar: B.est.car, tollLorry: B.est.lorry, bill: billSnapshot(an, rk) });
-  r.risk = makeRegister(an, B.contract, B.gi, { std: B.std });
+  r.risk = makeRegister(an, B.contract, B.gi, { std: B.std, mine: true });
   prepRoad(r); r.limit = designSpeed(r); S.roads.push(r);
   toast(`Bill submitted for the ${roadName(r)}. Construction starts in ${rk.actM} months.`, 'good');
   setMode(null); selectRoad(r.id);
@@ -3288,20 +3836,22 @@ function updateOverlayUI() {
   $('#btnOverlay').classList.toggle('on', UI.overlay);
   const lg = $('#overlayLegend');
   if (!UI.overlay) { lg.classList.add('hidden'); return; }
-  lg.innerHTML = `<b>Build cost per km</b>${COST_STEPS.filter((s, i) => [0, 3, 4, 5, 7, 8].includes(i)).map(([m, c]) => `<span style="--c:${c}">£${(m * CONFIG.baseCostPerKm / 1000).toFixed(1).replace('.0', '')}k</span>`).join('')}<span style="--c:#2f84c4">Estuary</span>`;
+  lg.innerHTML = `<b>Build cost per km</b>${COST_STEPS.filter((s, i) => [0, 3, 4, 5, 7, 8].includes(i)).map(([m, c]) => `<span style="--c:${c}">£${(m * bcpk() / 1000).toFixed(1).replace('.0', '')}k</span>`).join('')}<span style="--c:#2f84c4">Estuary</span>`;
   lg.classList.remove('hidden');
 }
 
 function toast(msg, type = '', onTap = null) {
+  sfx(type === 'bad' ? 'bad' : type === 'good' ? 'good' : 'telegram');
   const box = $('#toasts'), el = document.createElement('div');
-  el.className = 'toast ' + type + (onTap ? ' tap' : ''); el.textContent = msg;
+  el.className = 'toast ' + type + (onTap ? ' tap' : ''); const sp = document.createElement('span'); sp.textContent = msg; el.appendChild(sp);
   if (onTap) el.addEventListener('click', () => { onTap(); el.remove(); });
   box.appendChild(el);
   while (box.children.length > 2) box.firstChild.remove();
   setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 320); }, onTap ? 6000 : 4200);
 }
 function showModal(title, html, btns) {
-  $('#modalCard').innerHTML = `<h3>${title}</h3>${html}<div class="btns">${(btns || []).map((b) => `<button class="btn ${b.pri ? 'pri' : ''}" data-act="${b.act}" ${b.v != null ? `data-v="${b.v}"` : ''}>${b.label}</button>`).join('')}</div>`;
+  const lh = `<div class="lh"><b>${esc(S && S.coName ? S.coName : 'Bridge Tycoon')}</b><span>${S ? fmtDate(S.m) : ''}</span></div>`;
+  $('#modalCard').innerHTML = `${lh}<h3>${title}</h3>${html}<div class="btns">${(btns || []).map((b) => `<button class="btn ${b.pri ? 'pri' : ''}" data-act="${b.act}" ${b.v != null ? `data-v="${b.v}"` : ''}>${b.label}</button>`).join('')}</div>`;
   $('#modal').classList.remove('hidden');
 }
 function closeModal() { $('#modal').classList.add('hidden'); }
@@ -3369,19 +3919,34 @@ function statusText(r) {
 // ---- bill of quantities ----
 function fmtQty(q, unit) { return unit === 'km' ? (q < 10 ? q.toFixed(1) : Math.round(q)) + ' km' : q + ' ×'; }
 function billHTML(snap, opts = {}) {
-  const b = snap.bill, line = (it) => {
-    const qty = it.unit === 'km' ? (it.rate != null ? `${fmtQty(it.qty, 'km')} × ${fmtMoney(it.rate)}` : fmtQty(it.qty, 'km')) : it.qty > 1 ? `${it.qty} × ${fmtMoney(it.rate)}` : '';
-    const sw = it.k ? `<i class="sw" style="background:${groundColour(it.k)}"></i>` : '';
-    return `<div class="bq"><div class="bqn">${sw}${esc(it.name)}${it.what ? `<small>${esc(it.what)}</small>` : ''}${qty ? `<small>${qty}</small>` : ''}</div><div class="bqa">${fmtMoney(it.amount)}${it.extra > 0.5 ? `<small class="warnt">+${fmtMoney(it.extra)}</small>` : '<small>&nbsp;</small>'}</div></div>`;
-  };
-  let h = `<div class="bqh"><span>Item</span><span>Amount<small>extra over flat</small></span></div>`;
-  if (b.ground.length) h += `<div class="bqg">Ground</div>` + b.ground.map(line).join('');
-  if (b.crossings.length) h += `<div class="bqg">Crossings</div>` + b.crossings.map(line).join('');
-  if (b.junctions && b.junctions.length) h += `<div class="bqg">Junctions</div>` + b.junctions.map(line).join('');
-  if (b.fees.length) h += `<div class="bqg">Fees</div>` + b.fees.map(line).join('');
-  h += `<div class="bq tot"><div class="bqn">${snap.high ? 'Estimate' : 'Total'}</div><div class="bqa">${fmtMoney(snap.total)}</div></div>`;
-  if (snap.high && snap.high > snap.total + 250) h += `<div class="bq"><div class="bqn">Could reach, if the risks go against you</div><div class="bqa warnt">${fmtMoney(snap.high)}</div></div>`;
-  if (!opts.noNote) h += `<div class="note">The same length on flat farmland would cost <b style="color:var(--cream)">${fmtMoney(snap.flatEquiv)}</b>. Difficult ground and crossings add <b class="warnt">${fmtMoney(snap.extraOver)}</b>.</div>`;
+  const b = snap.bill, num = (v) => Math.round(v).toLocaleString('en-GB');
+  const secs = [['A', 'Ground', b.ground || []], ['B', 'Crossings', b.crossings || []], ['C', 'Junctions', b.junctions || []], ['D', 'Fees and margins', b.fees || []]];
+  let h = `<table class="boq"><colgroup><col style="width:22px"><col><col style="width:30px"><col style="width:24px"><col style="width:44px"><col style="width:54px"></colgroup><thead><tr><th>No.</th><th>Description</th><th>Qty</th><th>Unit</th><th>Rate</th><th>£</th></tr></thead><tbody>`;
+  const sums = [];
+  for (const [L, title, items] of secs) {
+    if (!items.length) continue;
+    h += `<tr class="bsec"><td colspan="6">${L} · ${title}</td></tr>`;
+    let sub = 0;
+    items.forEach((it, i) => {
+      const km = it.unit === 'km', has = it.qty != null && it.qty !== '';
+      const qty = km ? (it.qty < 10 ? it.qty.toFixed(1) : Math.round(it.qty)) : has ? it.qty : 1;
+      const unit = km ? 'km' : has ? 'nr' : 'sum';
+      const rate = it.rate != null ? num(it.rate) : km ? num(it.amount / Math.max(0.01, it.qty)) : num(it.amount);
+      const sym = it.cls ? symFor(it.cls) : it.k ? `<i class="sw" style="background:${groundColour(it.k)}"></i>` : '';
+      const over = it.k && it.extra > 0.5 ? `<small>+${fmtMoney(it.extra)} over flat</small>` : '';
+      h += `<tr><td>${L}${i + 1}</td><td>${sym}${esc(it.name)}${it.what ? `<small>${esc(it.what)}</small>` : ''}${over}</td><td>${qty}</td><td>${unit}</td><td>${rate}</td><td>${num(it.amount)}</td></tr>`;
+      sub += it.amount;
+    });
+    h += `<tr class="bcar"><td></td><td colspan="4">Carried to summary</td><td>${num(sub)}</td></tr>`;
+    sums.push([L, title, sub]);
+  }
+  h += `</tbody></table><div class="boqsum"><h5>Summary</h5>` + sums.map(([L, t, v]) => `<div><span>${L} · ${t}</span><b>${fmtMoney(v)}</b></div>`).join('');
+  const diff = snap.total - sums.reduce((s, x) => s + x[2], 0);
+  if (Math.abs(diff) >= 1) h += `<div><span>Rounding</span><b>${fmtMoney(diff)}</b></div>`;
+  h += `<div class="tot"><span>${snap.high ? 'Estimate' : 'Total'}</span><b>${fmtMoney(snap.total)}</b></div>`;
+  if (snap.high && snap.high > snap.total + 250) h += `<div class="hi"><span>Could reach, if the risks go against you</span><b>${fmtMoney(snap.high)}</b></div>`;
+  h += `</div>`;
+  if (!opts.noNote && snap.flatEquiv != null) h += `<div class="note">The same length on flat farmland would cost ${fmtMoney(snap.flatEquiv)}. Difficult ground and crossings add <b class="warnt">${fmtMoney(snap.extraOver)}</b>.</div>`;
   return h;
 }
 function groundBar(an) {
@@ -3390,7 +3955,7 @@ function groundBar(an) {
   if (an.waterKm > 0.05) bar += `<i style="width:${an.waterKm / total * 100}%;background:${groundColour('water')}"></i>`;
   return `<div class="terrbar">${bar}</div>`;
 }
-function costLegend() { return `<div class="legend">${COST_STEPS.filter((s, i) => [0, 3, 4, 5, 7, 8].includes(i)).map(([m, c]) => `<span style="--c:${c}">£${(m * CONFIG.baseCostPerKm / 1000).toFixed(1).replace('.0', '')}k/km</span>`).join('')}<span style="--c:#2f84c4">water</span></div>`; }
+function costLegend() { return `<div class="legend">${COST_STEPS.filter((s, i) => [0, 3, 4, 5, 7, 8].includes(i)).map(([m, c]) => `<span style="--c:${c}">£${(m * bcpk() / 1000).toFixed(1).replace('.0', '')}k/km</span>`).join('')}<span style="--c:#2f84c4">water</span></div>`; }
 function choiceBlock(an, B) {
   const C = CONFIG.cross, sq = Math.sqrt(STANDARDS[B.std].costMult), money = (v) => fmtMoney(Math.round(v * sq / 10) * 10);
   const nRail = an.crossings.filter((c) => c.type === 'rail').length, nNav = an.crossings.filter((c) => c.type !== 'rail' && c.navigable).length;
@@ -3464,6 +4029,8 @@ function panelRoad(r) {
   else {
     h += row('Cars', stepper('toll', r.id, 'car', fmtD(r.tollCar))) + row('Lorries', stepper('toll', r.id, 'lorry', fmtD(r.tollLorry)));
     if (r.contract && r.contract.cap) h += `<div class="note">Concession cap: ${fmtD(r.contract.cap)} for cars, ${fmtD(r.contract.cap * 2)} for lorries.</div>`;
+    if (r.tollCap) h += `<div class="note">Parliament capped this road's car toll at ${fmtD(r.tollCap)} when it was approved.</div>`;
+    if (r.comCap && S.committee) h += `<div class="note warnt">The Select Committee caps the car toll at ${fmtD(r.comCap)} until ${fmtDate(S.committee.until)}.</div>`;
   }
   if (UI.forecast && UI.forecast.id === r.id) h += `<div class="note">At these settings traffic should settle at about <b style="color:var(--cream)">${fmtNum(UI.forecast.veh)}</b> vehicles a day, about ${fmtMoney(UI.forecast.inc)} a month.</div>`;
   if (multi && !(r.contract && r.contract.type === 'shadow')) {
@@ -3490,7 +4057,7 @@ function panelRoad(r) {
   h += btn(`Resurface now <small>${fmtMoney(rs)}</small>`, 'resurface', { id: r.id }, 'full', r.cond > 97);
   h += `</div>`;
   const busy = r.status === 'works';
-  const cs = costStd(r), cl = costLanes(r), cli = Math.round(r.len * CONFIG.lightingPerKm), cb = Math.round(r.len * CONFIG.barriersPerKm);
+  const cs = costStd(r), cl = costLanes(r), cli = Math.round(r.len * CONFIG.lightingPerKm * costIdx()), cb = Math.round(r.len * CONFIG.barriersPerKm * costIdx());
   h += `<div class="sec"><h4>Upgrades</h4><div class="btns">`;
   h += btn(cs == null ? 'Top standard' : `To ${STANDARDS[r.std + 1].short} <small>${fmtMoney(cs)}</small>`, 'upStd', { id: r.id }, '', cs == null || busy);
   h += btn(cl == null ? 'Max lanes' : `Add lanes <small>${fmtMoney(cl)}</small>`, 'upLanes', { id: r.id }, '', cl == null || busy);
@@ -3503,7 +4070,7 @@ function panelRoad(r) {
     h += `<div class="sec" id="secServices"><h4>Services</h4>`;
     for (const k in SERVICES) {
       const s = SERVICES[k], has = r.services[k];
-      h += `<div class="row"><span><b>${s.name}</b><br><small>${s.desc}</small></span>${has ? btn('Remove', 'svcDel', { id: r.id, k }, 'bad') : btn(`Build <small>${fmtMoney(s.cost)}</small>`, 'svcAdd', { id: r.id, k })}</div>`;
+      h += `<div class="row"><span><b>${s.name}</b><br><small>${s.desc}</small></span>${has ? btn('Remove', 'svcDel', { id: r.id, k }, 'bad') : btn(`Build <small>${fmtMoney(svcCost(k))}</small>`, 'svcAdd', { id: r.id, k })}</div>`;
     }
     h += `</div>`;
   }
@@ -3516,10 +4083,11 @@ function panelRoad(r) {
   }
   return h;
 }
-function costStd(r) { if (r.std >= 3) return null; return Math.round(r.len * CONFIG.baseCostPerKm * r._an.avgT * (STANDARDS[r.std + 1].costMult - STANDARDS[r.std].costMult) * (0.5 + 0.5 * r.lanes) * CONFIG.stdUpgradeFactor * (r.kind === 'bypass' ? CONFIG.bypassCostFactor : 1) / 50) * 50; }
-function costLanes(r) { if (r.lanes >= 3) return null; return Math.round(r.len * CONFIG.baseCostPerKm * r._an.avgT * STANDARDS[r.std].costMult * CONFIG.laneUpgradeFactor * (r.kind === 'bypass' ? CONFIG.bypassCostFactor : 1) / 50) * 50; }
-function costResurface(r, cond = r.cond) { return Math.round(r.len * CONFIG.baseCostPerKm * CONFIG.resurfaceFactor * STANDARDS[r.std].costMult * (0.5 + 0.5 * r.lanes) * (1 - cond / 100) * 1.5 / 10) * 10 + 50; }
-function costCauseway(r) { return Math.round(r._an.floodKm * CONFIG.causewayPerKm * STANDARDS[r.std].costMult * (0.5 + 0.5 * r.lanes) / 50) * 50; }
+function svcCost(k) { return Math.round(SERVICES[k].cost * costIdx() / 10) * 10; }
+function costStd(r) { if (r.std >= 3) return null; return Math.round(r.len * bcpk() * r._an.avgT * (STANDARDS[r.std + 1].costMult - STANDARDS[r.std].costMult) * (0.5 + 0.5 * r.lanes) * CONFIG.stdUpgradeFactor * (r.kind === 'bypass' ? CONFIG.bypassCostFactor : 1) / 50) * 50; }
+function costLanes(r) { if (r.lanes >= 3) return null; return Math.round(r.len * bcpk() * r._an.avgT * STANDARDS[r.std].costMult * CONFIG.laneUpgradeFactor * (r.kind === 'bypass' ? CONFIG.bypassCostFactor : 1) / 50) * 50; }
+function costResurface(r, cond = r.cond) { return Math.round(r.len * bcpk() * CONFIG.resurfaceFactor * STANDARDS[r.std].costMult * (0.5 + 0.5 * r.lanes) * (1 - cond / 100) * 1.5 / 10) * 10 + 50; }
+function costCauseway(r) { return Math.round(r._an.floodKm * CONFIG.causewayPerKm * costIdx() * STANDARDS[r.std].costMult * (0.5 + 0.5 * r.lanes) / 50) * 50; }
 
 const COUNTRY = { E: 'England', S: 'Scotland', W: 'Wales', N: 'Northern Ireland', M: 'Isle of Man' };
 function panelTown(i) {
@@ -3596,6 +4164,7 @@ function panelContracts() {
   let h = `<div class="ph">Government contracts</div><div class="sub">Bid for trunk roads the government wants built</div>`;
   if (!S.tenders.length) h += `<div class="card note">No tenders open right now. The government issues new ones every year or so.</div>`;
   for (const t of S.tenders) {
+    if (t.type === 'relet') { h += reletCard(t); continue; }
     const A = S.towns[t.a].name, B = S.towns[t.b].name, need = tenderNeed(t);
     const unit = t.step < 1 ? fmtD(t.bid) + '/vehicle' : fmtMoney(t.bid);
     const terms = t.type === 'concession' ? `You fund the build, keep tolls (car toll capped at ${fmtD(t.cap)}) for ${t.term} years, then hand the road back. Bid the <b>grant</b> you want from the government. Lower bids win.`
@@ -3619,15 +4188,25 @@ function panelContracts() {
   }
   return h;
 }
+function reletCard(t) {
+  const r = S.roads.find((x) => x.id === t.road); if (!r) return '';
+  let h = `<div class="card ${UI.highlight === t.id ? 'hl' : ''}"><div class="row"><b>${esc(roadName(r))}</b><span class="tag">${CTYPE.relet}</span></div>`;
+  h += row('Held by', `<i class="cosw" style="background:${isMine(r) ? 'var(--accent)' : ownerCol(r)}"></i>${esc(ownerName(r))}`) + row('Concession ends', fmtDate(t.expires)) + row('Traffic', fmtNum(t.vol) + ' a day') + row('Profit', fmtMoney(Math.max(0, r.pm || 0) * 12) + ' a year');
+  h += `<div class="note">The government lets the road for another ${t.term} years to whoever pays the biggest premium, adjusted for reputation. Sealed bids are opened when the concession ends.${isMine(r) ? ' Lose it and the road goes to the winner.' : ''}</div>`;
+  if (t.myBid) h += `<div class="note goodt">Your sealed bid of ${fmtMoney(t.myBid)} is in. Keep that much cash ready.</div>`;
+  h += row('Premium offered', stepper('bidStep', t.id, 'x', fmtMoney(t.bid))) + `<div class="note">A fair premium is about ${fmtMoney(t.fair)}.</div>`;
+  h += `<div class="btns">${btn('Show on map', 'showTender', { id: t.id })}${btn(t.myBid ? 'Change bid' : 'Lodge bid', 'submitBid', { id: t.id }, 'pri', S.cash < t.bid)}</div></div>`;
+  return h;
+}
 function loanLimit() { return CONFIG.loanBaseLimit + Math.round(S.roads.filter(isMine).reduce((a, r) => a + r.cost, 0) * 0.8 * (0.5 + S.rep / 100) / 10000) * 10000; }
 function panelFinances() {
   const last = S.history[S.history.length - 1] || { inc: 0, exp: 0, int: 0 };
   const lim = loanLimit();
-  let h = `<div class="ph">Finances</div><div class="sub">${fmtDate(S.m)}</div>`;
+  let h = `<div class="ph">Finances</div><div class="sub">${esc(myName())} · ${fmtDate(S.m)}</div>`;
   h += row('Cash', fmtMoney(S.cash), S.cash < 0 ? 'badt' : '') + row('Last month income', fmtMoney(last.inc), 'goodt') + row('Last month running costs', fmtMoney(last.exp), 'badt');
   h += row('Income over 12 months', fmtMoney(rolling12()));
-  h += `<canvas id="chart"></canvas><div class="legend"><span style="--c:#7cc47f">Monthly income</span><span style="--c:#ec6a55">Running costs</span></div>`;
-  h += `<div class="sec"><h4>Bank loan</h4>` + row('Borrowed', fmtMoney(S.loan)) + row('Interest', `${(CONFIG.loanRate * 100).toFixed(0)}% a year · ${fmtMoney(S.loan * CONFIG.loanRate / 12)}/mo`) + row('Credit limit', fmtMoney(lim));
+  h += `<canvas id="chart"></canvas><div class="legend"><span style="--c:#2e5e3e">Monthly income</span><span style="--c:#a3291f">Running costs</span></div>`;
+  h += `<div class="sec"><h4>Bank loan</h4>` + row('Borrowed', fmtMoney(S.loan)) + row('Interest', `${(loanRateNow() * 100).toFixed(0)}% a year · ${fmtMoney(S.loan * loanRateNow() / 12)}/mo`, S.rep < 30 ? 'badt' : '') + row('Credit limit', fmtMoney(lim));
   h += `<div class="btns">${btn(`Borrow ${fmtMoney(CONFIG.loanStep)}`, 'borrow', {}, 'pri', S.loan + CONFIG.loanStep > lim)}${btn(`Repay ${fmtMoney(CONFIG.loanStep)}`, 'repay', {}, '', S.loan < CONFIG.loanStep || S.cash < CONFIG.loanStep)}</div></div>`;
   const roads = S.roads.filter((r) => isMine(r) && r.status !== 'act' && r.status !== 'build').sort((a, b) => (b.inc + b.svc - b.run) - (a.inc + a.svc - a.run));
   h += `<div class="sec"><h4>Your roads</h4>`;
@@ -3639,6 +4218,9 @@ function panelFinances() {
     if (S.flags.dividends) h += row('Dividends received', fmtMoney(S.flags.dividends), 'goodt');
     h += `</div>`;
   }
+  const P = parliament();
+  h += `<div class="sec"><h4>Parliamentary mood</h4><div class="mood">${MOOD.map((m, i) => `<span class="${i === P.level ? 'on' : ''} m${i}">${m}</span>`).join('')}</div>`;
+  h += `<div class="note">${P.why.length ? P.why.map(esc).join(' ') : 'Parliament is not concerned about you.'} ${P.level >= 2 ? `New Bills take 3 months longer, fees are doubled, tolls on new roads are capped${P.refuse ? `, and there is a ${Math.round(P.refuse * 100)}% chance a Bill is thrown out` : ''}.` : `It turns wary when you own ${Math.round(DIF().wary * 100)}% of the toll roads or toll income, and sets up a Select Committee at ${Math.round(DIF().committee * 100)}%.`}</div></div>`;
   if (S.bankrupt) h += `<div class="card badt">In debt for ${S.bankrupt} month${S.bankrupt > 1 ? 's' : ''}. After ${CONFIG.bankruptMonths} the company goes bust.</div>`;
   return h;
 }
@@ -3647,15 +4229,15 @@ function drawChart() {
   const w = c.clientWidth, hh = c.clientHeight, d = Math.min(2, window.devicePixelRatio || 1);
   c.width = w * d; c.height = hh * d; const g = c.getContext('2d'); g.scale(d, d);
   const H2 = S.history.slice(-24);
-  if (!H2.length) { g.fillStyle = '#a3b3c0'; g.font = '12px system-ui'; g.fillText('History builds up month by month.', 4, hh / 2); return; }
+  if (!H2.length) { g.fillStyle = '#4a4034'; g.font = 'italic 12px Caslon,Georgia,serif'; g.fillText('History builds up month by month.', 4, hh / 2); return; }
   const max = Math.max(1, ...H2.map((x) => Math.max(x.inc, x.exp)));
   const bw = w / 24, x0 = (24 - H2.length) * bw;
   H2.forEach((x, i) => {
     const X = x0 + i * bw + 1, ih = x.inc / max * (hh - 14), eh = x.exp / max * (hh - 14);
-    g.fillStyle = '#7cc47f'; g.fillRect(X, hh - 12 - ih, bw / 2 - 1, ih);
-    g.fillStyle = '#ec6a55'; g.fillRect(X + bw / 2 - 1, hh - 12 - eh, bw / 2 - 1, eh);
+    g.fillStyle = '#2e5e3e'; g.fillRect(X, hh - 12 - ih, bw / 2 - 1, ih);
+    g.fillStyle = '#a3291f'; g.fillRect(X + bw / 2 - 1, hh - 12 - eh, bw / 2 - 1, eh);
   });
-  g.fillStyle = '#a3b3c0'; g.font = '10px system-ui'; g.fillText(fmtDate(H2[0].m), x0, hh - 1); g.textAlign = 'right'; g.fillText(fmtDate(H2[H2.length - 1].m), w, hh - 1);
+  g.fillStyle = '#4a4034'; g.font = 'italic 10px Caslon,Georgia,serif'; g.fillText(fmtDate(H2[0].m), x0, hh - 1); g.textAlign = 'right'; g.fillText(fmtDate(H2[H2.length - 1].m), w, hh - 1);
 }
 function panelGoals() {
   const done = GOALS.filter((g) => S.goals[g.id]).length;
@@ -3665,15 +4247,15 @@ function panelGoals() {
   return h;
 }
 function panelMenu() {
-  return `<div class="ph">Menu</div><div class="sub">Bridge Tycoon · version 3 · United Kingdom</div>
-  <div class="btns" style="flex-direction:column">${btn('Building costs', 'help', {}, 'full')}${btn('Jump to region', 'regions', {}, 'full')}${btn('Save game', 'saveNow', {}, 'full')}${btn('How to play', 'tutorial', {}, 'full')}${btn('New game', 'askNewGame', {}, 'full bad')}</div>
+  return `<div class="ph">Menu</div><div class="sub">${esc(myName())} · Bridge Tycoon version 4 · ${DIF().name}</div>
+  <div class="btns" style="flex-direction:column">${btn(`Sound: ${SND.on ? 'on' : 'off'}`, 'soundToggle', {}, 'full')}${btn('Rename company', 'rename', {}, 'full')}${btn('Building costs', 'help', {}, 'full')}${btn('Jump to region', 'regions', {}, 'full')}${btn('Save game', 'saveNow', {}, 'full')}${btn('How to play', 'tutorial', {}, 'full')}${btn('New game', 'askNewGame', {}, 'full bad')}</div>
   <div class="sec"><h4>Tips</h4><div class="note">Hold a finger on the map to survey the ground. The £ map button shades the whole country by build cost. Long routes between big towns earn the most, but town land, bog, hills and estuaries are expensive and risky. Start a road on one of your own roads to make a branch. Keep cash back for overruns. Watch the rivals in Companies: an aggressive rival will undercut a road that competes with theirs. The game saves every January and when you leave.</div></div>`;
 }
 function panelHelp() {
   const sm = (v) => fmtMoney(v);
-  let h = `<div class="ph">Building costs</div><div class="sub">1905 prices for a macadam road, one lane each way</div>`;
+  let h = `<div class="ph">Building costs</div><div class="sub">${yearOf(S.m)} prices for a macadam road, one lane each way. Building costs are now ${Math.round(costIdx() * 100)}% of 1905 prices.</div>`;
   h += `<div class="sec"><h4>Ground, per km</h4>` + GROUND.map((g) => {
-    const r = groundRate(g.k), ex = r - CONFIG.baseCostPerKm;
+    const r = groundRate(g.k), ex = r - bcpk();
     return `<div class="bq"><div class="bqn"><i class="sw" style="background:${groundColour(g.k)}"></i>${g.name}<small>${g.why}.${g.side ? ' ' + g.side : ''}</small></div><div class="bqa">${sm(r)}<small class="${ex ? 'warnt' : ''}">${ex ? '+' + sm(ex) : '×1.0'}</small></div></div>`;
   }).join('') + `<div class="note">Road standards multiply ground costs: ${STANDARDS.map((s) => `${s.short} ×${s.costMult}`).join(', ')}.</div></div>`;
   const C = CONFIG.cross, crow = (n, v, note) => `<div class="bq"><div class="bqn">${n}${note ? `<small>${note}</small>` : ''}</div><div class="bqa">${v}</div></div>`;
@@ -3702,20 +4284,47 @@ function panelHelp() {
     Object.values(RISKS).map((x) => crow(x.name, x.ground ? 'ground' : '', x.why)).join('') +
     Object.values(CONFIG.contracts).map((c) => crow(`${c.name} contract`, `+${Math.round(c.markup * 100)}%`, c.note)).join('') +
     crow('Ground investigation', `${Math.round(CONFIG.giFrac * 1000) / 10}% of ground cost`, `${CONFIG.giMonths} months. Cuts the chance and cost of ground risks`) + `</div>`;
-  h += `<div class="sec"><h4>Rival companies</h4><div class="note">Rivals build roads near home, bid for tenders, set tolls, and maintain or neglect their roads. Toll income goes to whoever owns each road. Company value is yearly profit × ${CONFIG.valMultMin} to ${CONFIG.valMultMax} (higher with a good reputation), adjusted for concessions ending and catch-up maintenance, plus cash, less debt. Shares come in 10% blocks and each block costs more than the last. With ${CONFIG.controlBlocks * 10}% you control the company and can merge it. A full takeover costs value plus a premium. Due diligence takes a month and reveals hidden debts and the true condition of the roads. When a rival goes bust its roads are auctioned.</div></div>`;
+  h += `<div class="sec"><h4>Building costs over time</h4>` + CONFIG.costIndex.filter((x) => x[0] <= 1950).map(([y, v]) => crow(String(y), Math.round(v * 100) + '%', '')).join('') + `<div class="note">Building costs follow prices: steady until 1914, roughly doubling by 1920, then easing. Tolls do not rise on their own, so expensive years squeeze new roads.</div></div>`;
+  const D = DIF();
+  h += `<div class="sec"><h4>Parliament</h4><div class="note">Parliament watches how much of the toll road network you own. On ${D.name} it turns wary at ${Math.round(D.wary * 100)}% of the open toll roads or toll income: new Bills take three months longer, fees double, tolls on new roads are capped, and a Bill can be thrown out (you lose the fees, the rest is refunded). At ${Math.round(D.committee * 100)}% a Select Committee caps the tolls on all your roads for ten years. A reputation below 30 also makes Parliament wary, refuses more Bills and raises your loan interest by 2%. The gauge is in Finances.</div></div>`;
+  h += `<div class="sec"><h4>The government's roads</h4>` + GOV_EVENTS.map((e) => crow(String(e.y), '', e.t)).join('') + `<div class="note">Councils improve the free roads beside busy toll roads, more often as the years go on.</div></div>`;
+  h += `<div class="sec"><h4>Rival companies</h4><div class="note">Rivals build roads near home, bid for tenders, set tolls, and maintain or neglect their roads. Toll income goes to whoever owns each road. Company value is yearly profit × ${CONFIG.valMultMin} to ${CONFIG.valMultMax} (higher with a good reputation), adjusted for concessions ending and catch-up maintenance, plus cash, less debt. Shares come in 10% blocks and each block costs more than the last. With ${CONFIG.controlBlocks * 10}% you control the company and can merge it. A full takeover costs value plus a premium. Due diligence takes a month and reveals hidden debts and the true condition of the roads. When a rival goes bust its roads are auctioned. Profitable rivals raise new share capital every few years, larger ones build two roads at once, and aggressive ones may build a road alongside one of your best earners. A strong rival may take over a weak one, announced three months ahead so you can step in first. When a concession ends the government re-lets it by sealed tender: the biggest premium wins, so you can lose a road, or win one.</div></div>`;
+  h += `<div class="sec"><h4>Difficulty and sound</h4><div class="note">${DIFFICULTY.map((x) => `<b>${x.name}</b>: ${x.desc}`).join(' ')} This game is on ${D.name}. Interface sounds can be turned off in the menu.</div></div>`;
   return h;
 }
 function panelRegions() {
   return `<div class="ph">Jump to region</div><div class="regions">${M.regions.map((r, i) => btn(r.name, 'jump', { v: i })).join('')}</div>`;
 }
+// ---- naming your company ----
+const NAME_A = ['Albion', 'Britannia', 'Imperial', 'Crown', 'Pioneer', 'Kingsway', 'Meridian', 'Union', 'Royal Oak', 'Excelsior', 'Unicorn', 'Pennant', 'Comet', 'Standard', 'Phoenix', 'Paragon'];
+const NAME_B = ['Motor Roads Ltd', 'Road and Bridge Company', 'Highways Ltd', 'Toll Roads Company', 'Turnpike Company', 'Roads and Bridges Ltd', 'Motorway Company'];
+function suggestName() { return pick(NAME_A) + ' ' + pick(NAME_B); }
+function cleanName(v) { return String(v || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 32); }
+function myName() { return (S && S.coName) || 'Your company'; }
+function namePicker(mode) {   // 'new' before a new game, 'rename' from the menu, 'later' for older saves
+  const cur = mode === 'rename' && S && S.coName ? S.coName : suggestName();
+  showModal(mode === 'rename' ? 'Rename your company' : 'Name your company',
+    `<input id="coNameIn" class="namein" maxlength="32" value="${esc(cur)}" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="Company name"><p id="nameErr" class="badt" style="min-height:1em;margin:4px 0"></p><div class="btns" style="margin-top:0">${btn('Suggest another', 'nameSuggest')}</div><p class="note" style="margin-top:8px">${mode === 'new' ? 'Rivals, tender results and auctions will use this name. ' : ''}You can change it later from the menu.</p>`,
+    mode === 'new' ? [{ label: 'Cancel', act: 'cancelNew' }, { label: 'Next', act: 'nameNext', pri: true }] : [{ label: mode === 'later' ? 'Later' : 'Cancel', act: 'closeModal' }, { label: 'Save name', act: 'nameSave', pri: true }]);
+  const el = $('#coNameIn');
+  el.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); (mode === 'new' ? ACTIONS.nameNext : ACTIONS.nameSave)(); } });
+  setTimeout(() => { try { el.focus({ preventScroll: true }); el.select(); } catch (e) {} }, 60);
+}
+function readName() {
+  const el = $('#coNameIn'), v = cleanName(el && el.value), err = $('#nameErr');
+  const bad = !v ? 'Type a name for your company.' : COMPANIES.some((c) => c.name.toLowerCase() === v.toLowerCase()) ? 'That name belongs to a rival.' : '';
+  if (bad && err) err.textContent = bad;
+  return bad ? null : v;
+}
 function regionPicker() {
-  showModal('Where does your company start?', `<p class="note">Pick a home region. Early government tenders come from there, but you can build anywhere in the UK.</p><div class="regions">${M.regions.map((r, i) => btn(r.name, 'pickRegion', { v: i }, i === 0 ? 'pri' : '')).join('')}</div>`, [{ label: 'Cancel', act: 'cancelNew' }]);
+  const d = UI.pendingDiff == null ? 1 : UI.pendingDiff;
+  showModal(`Where does ${esc(UI.pendingName || 'your company')} start?`, `<div class="chq">Difficulty</div><div class="seg">${DIFFICULTY.map((x, i) => `<button class="${i === d ? 'on' : ''}" data-act="pickDiff" data-v="${i}"><b>${x.name}</b></button>`).join('')}</div><p class="note">${DIFFICULTY[d].desc}</p><div class="chq">Home region</div><p class="note">Early government tenders come from there, but you can build anywhere in the UK.</p><div class="regions">${M.regions.map((r, i) => btn(r.name, 'pickRegion', { v: i }, i === 0 ? 'pri' : '')).join('')}</div>`, [{ label: 'Cancel', act: 'cancelNew' }]);
 }
 
 function updateGoalsUI() {
   if (!S) return;
   const done = GOALS.filter((g) => S.goals[g.id]).length;
-  $('#btnGoals').innerHTML = svg(ICON.trophy) + `<span>${done}/${GOALS.length}</span>`;
+  $('#btnGoals').innerHTML = ENGR.goals + `<span>${done}/${GOALS.length}</span>`;
   const next = GOALS.find((g) => !S.goals[g.id]);
   const chip = $('#goalChip');
   if (next) { chip.innerHTML = `<b>Goal</b>${next.text}`; chip.classList.remove('hidden'); } else chip.classList.add('hidden');
@@ -3728,6 +4337,9 @@ function updateHUD(dt) {
   const last = S.history[S.history.length - 1];
   if (last) { const n = last.inc - last.exp; set('cashDelta', (n >= 0 ? '+' : '') + fmtMoney(n) + '/mo', n >= 0 ? 'pos' : 'neg'); } else set('cashDelta', '');
   set('date', fmtDate(S.m)); set('rep', Math.round(S.rep), S.rep < 35 ? 'neg' : S.rep > 70 ? 'pos' : ''); set('loan', fmtMoney(S.loan));
+  set('mast', S.coName || '');
+  const ang = Math.round((S.rep - 50) * 1.6);
+  if (UI.lastHud.needle !== ang) { UI.lastHud.needle = ang; const n = document.getElementById('repNeedle'); if (n) n.setAttribute('transform', `rotate(${ang} 15 16)`); }
 }
 
 /* ============================== ACTIONS ============================= */
@@ -3770,12 +4382,12 @@ const ACTIONS = {
   choice: (d) => { UI.build.choices[d.k] = d.v; updatePreview(); },
   bypassStd: (d) => { UI.build.std = +d.v; UI.build.an = analyseBypass(UI.build.bypass, UI.build.std); computeBypassEstimate(); renderPanel(true); },
   buildRisk: (d) => { const B = UI.build; if (d.k === 'contract') B.contract = d.v; else B.gi = d.v === '1'; updatePreview(); },
-  bypassRisk: (d) => { const B = UI.build; if (d.k === 'contract') B.contract = d.v; else B.gi = d.v === '1'; B.rk = riskAssess(B.an, B.contract, B.gi, { std: B.std }); renderPanel(true); },
+  bypassRisk: (d) => { const B = UI.build; if (d.k === 'contract') B.contract = d.v; else B.gi = d.v === '1'; B.rk = riskAssess(B.an, B.contract, B.gi, { std: B.std, mine: true }); renderPanel(true); },
   planBypass: (d) => { setMode('bypass'); bypassPreview(+d.v); },
   selRoad: (d) => { const r = findRoad(d.id); if (r) { selectRoad(r.id); const p = pointAt(r._pts, r._cum, r._cum[r._cum.length - 1] / 2); panTo(p[0], p[1]); } },
   toll: (d) => {
     const r = findRoad(d.id); if (!r || !isMine(r)) return;
-    const cap = r.contract && r.contract.cap ? (d.k === 'car' ? r.contract.cap : r.contract.cap * 2) : 96;
+    const cap = tollCapOf(r, d.k !== 'car');
     if (d.k === 'car') r.tollCar = clamp(r.tollCar + +d.d, 0, cap); else r.tollLorry = clamp(r.tollLorry + +d.d, 0, cap);
     if (isOpen(r)) forecast(r); renderPanel(true);
   },
@@ -3784,19 +4396,19 @@ const ACTIONS = {
   resurface: (d) => { const r = findRoad(d.id); if (!r) return; const c = costResurface(r); if (spend(c)) { r.cond = 100; toast(`The ${roadName(r)} has been resurfaced.`, 'good'); renderPanel(true); } },
   upStd: (d) => { const r = findRoad(d.id), c = costStd(r); if (c == null || !spend(c)) return; const wasDesign = r.limit === designSpeed(r); r.std++; r.cost += c; r.status = 'works'; r.sm = CONFIG.worksMonths; prepRoad(r); if (wasDesign) r.limit = designSpeed(r); toast(`Upgrading the ${roadName(r)} to ${STANDARDS[r.std].name}.`, 'good'); renderPanel(true); },
   upLanes: (d) => { const r = findRoad(d.id), c = costLanes(r); if (c == null || !spend(c)) return; r.lanes++; r.cost += c; r.status = 'works'; r.sm = CONFIG.worksMonths; toast(`Widening the ${roadName(r)} to ${r.lanes * 2} lanes.`, 'good'); renderPanel(true); },
-  upLight: (d) => { const r = findRoad(d.id), c = Math.round(r.len * CONFIG.lightingPerKm); if (!spend(c)) return; r.lighting = true; r.cost += c; renderPanel(true); },
-  upBarrier: (d) => { const r = findRoad(d.id), c = Math.round(r.len * CONFIG.barriersPerKm); if (!spend(c)) return; r.barriers = true; r.cost += c; renderPanel(true); },
+  upLight: (d) => { const r = findRoad(d.id), c = Math.round(r.len * CONFIG.lightingPerKm * costIdx()); if (!spend(c)) return; r.lighting = true; r.cost += c; renderPanel(true); },
+  upBarrier: (d) => { const r = findRoad(d.id), c = Math.round(r.len * CONFIG.barriersPerKm * costIdx()); if (!spend(c)) return; r.barriers = true; r.cost += c; renderPanel(true); },
   upCauseway: (d) => { const r = findRoad(d.id), c = costCauseway(r); if (!spend(c)) return; r.causeway = true; r.cost += c; toast(`The ${roadName(r)} now runs on a raised causeway over the floodplain.`, 'good'); renderPanel(true); },
   realign: (d) => startRealign(d.id),
-  svcAdd: (d) => { const r = findRoad(d.id), s = SERVICES[d.k]; if (!spend(s.cost)) return; r.services[d.k] = true; r.cost += s.cost; toast(`${s.name} opened on the ${roadName(r)}.`, 'good'); checkGoals(); renderPanel(true); },
+  svcAdd: (d) => { const r = findRoad(d.id), s = SERVICES[d.k], c = svcCost(d.k); if (!spend(c)) return; r.services[d.k] = true; r.cost += c; toast(`${s.name} opened on the ${roadName(r)}.`, 'good'); checkGoals(); renderPanel(true); },
   svcDel: (d) => { const r = findRoad(d.id); delete r.services[d.k]; renderPanel(true); },
-  bidStep: (d) => { const t = S.tenders.find((x) => x.id === d.id); if (!t) return; const mx = t.type === 'concession' ? t.cost : t.type === 'dandb' ? t.cost * 3 : 48; t.bid = clamp(+(t.bid + t.step * d.d * (t.step < 1 ? 1 : 2)).toFixed(2), 0, mx); renderPanel(true); },
+  bidStep: (d) => { const t = S.tenders.find((x) => x.id === d.id); if (!t) return; const mx = t.type === 'relet' ? t.fair * 4 : t.type === 'concession' ? t.cost : t.type === 'dandb' ? t.cost * 3 : 48; t.bid = clamp(+(t.bid + t.step * d.d * (t.step < 1 ? 1 : 2)).toFixed(2), 0, mx); renderPanel(true); },
   showTender: (d) => { const t = S.tenders.find((x) => x.id === d.id); if (!t) return; UI.highlight = t.id; const A = S.towns[t.a], B = S.towns[t.b]; panTo((A.x + B.x) / 2, (A.y + B.y) / 2, Math.max(cam.z, (H - VT - VB) / (Math.hypot(A.x - B.x, A.y - B.y) * 1.6))); renderPanel(true); },
   submitBid: (d) => submitBid(d.id),
   coOpen: (d) => openPanel('company', d.id),
   coBuy: (d) => { const co = coById(d.id); if (co) buyBlock(co); },
   coSell: (d) => { const co = coById(d.id); if (co) sellBlock(co); },
-  coDD: (d) => { const co = coById(d.id); if (!co || co.ddAt != null) return; const c = ddCost(co); if (!spend(c)) return; co.ddAt = S.m + 1; toast(`Accountants are going through ${coInfo(co).name}'s books. They report next month.`, 'info'); renderPanel(true); },
+  coDD: (d) => { const co = coById(d.id); if (!co || co.ddAt != null) return; const c = ddCost(co); if (!spend(c)) return; sfx('stamp'); co.ddAt = S.m + 1; toast(`Accountants are going through ${coInfo(co).name}'s books. They report next month.`, 'info'); renderPanel(true); },
   coTakeover: (d) => { const co = coById(d.id); if (!co) return; const p = takeoverPrice(co);
     showModal(`Take over ${coInfo(co).name}?`, `<p>You pay <b>${fmtMoney(p)}</b> for the ${100 - co.blocks * 10}% you do not own. Its ${roadsOf(co).length} roads, ${fmtMoney(co.cash)} cash and ${fmtMoney(co.debt)} of debt become yours.</p>${ddKnown(co) ? '' : '<p class="warnt">You have not done due diligence. There may be hidden debts, and the roads may be worse than reported.</p>'}`, [{ label: 'Cancel', act: 'closeModal' }, { label: `Pay ${fmtMoney(p)}`, act: 'coTakeoverYes', v: co.id, pri: true }]); },
   coTakeoverYes: (d) => { const co = coById(d.v); closeModal(); if (!co || co.gone) return; const p = takeoverPrice(co); if (!spend(p)) return; absorb(co, 'takeover'); closePanel(); },
@@ -3818,28 +4430,37 @@ const ACTIONS = {
   tutNext: (d) => showTutorial(+d.v),
   tutDone: () => { closeModal(); S.tutorialDone = true; UI.running = true; },
   askNewGame: () => showModal('Start a new game?', '<p>Your current company will be lost.</p>', [{ label: 'Cancel', act: 'closeModal' }, { label: 'New game', act: 'newGame', pri: true }]),
-  newGame: () => { closeModal(); closePanel(); regionPicker(); },
-  pickRegion: (d) => { closeModal(); startNewGame(+d.v); },
+  newGame: () => { closeModal(); closePanel(); namePicker('new'); },
+  nameSuggest: () => { const el = $('#coNameIn'); if (el) { el.value = suggestName(); $('#nameErr').textContent = ''; } },
+  nameNext: () => { const v = readName(); if (!v) return; UI.pendingName = v; closeModal(); regionPicker(); },
+  nameSave: () => { const v = readName(); if (!v) return; S.coName = v; closeModal(); saveGame(); toast(`Company renamed: ${v}`, 'good'); if (UI.panel) renderPanel(true); updateGoalsUI(); },
+  rename: () => namePicker('rename'),
+  soundToggle: () => { setSound(!SND.on); renderPanel(true); },
+  nameLater: () => { closeModal(); namePicker('later'); },
+  pickDiff: (d) => { UI.pendingDiff = +d.v; regionPicker(); },
+  pickRegion: (d) => { closeModal(); startNewGame(+d.v, UI.pendingName, UI.pendingDiff == null ? 1 : UI.pendingDiff); },
   cancelNew: () => { closeModal(); if (!UI.running) renderStart(); },
   continueGame: () => continueGame(),
-  startNew: () => (hasSave() ? showModal('Start a new game?', '<p>This replaces your saved game.</p>', [{ label: 'Cancel', act: 'closeModal' }, { label: 'New game', act: 'newGame', pri: true }]) : regionPicker()),
+  startNew: () => (hasSave() ? showModal('Start a new game?', '<p>This replaces your saved game.</p>', [{ label: 'Cancel', act: 'closeModal' }, { label: 'New game', act: 'newGame', pri: true }]) : namePicker('new')),
 };
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]'); if (!el) return;
-  const f = ACTIONS[el.dataset.act]; if (f) { e.preventDefault(); f(el.dataset, el); }
+  const f = ACTIONS[el.dataset.act]; if (f) { e.preventDefault(); if (!el.disabled) sfx(OWN_SOUND.has(el.dataset.act) ? 'none' : 'tap'); f(el.dataset, el); }
 });
+// actions that make their own sound
+const OWN_SOUND = new Set(['confirmBuild', 'confirmBypass', 'submitBid', 'coBuy', 'coTakeoverYes', 'coMergeYes', 'roadBuyYes', 'aucBid', 'offerYes', 'coDD', 'soundToggle']);
 function updateSpeedUI() { document.querySelectorAll('#speeds button').forEach((b) => b.classList.toggle('on', +b.dataset.v === UI.speed)); }
 
 function showTutorial(i) {
   UI.running = false;
   const [t, body] = TUTORIAL[i], last = i === TUTORIAL.length - 1;
-  showModal(t, `<div class="steps">Step ${i + 1} of ${TUTORIAL.length}</div><p>${body}</p>`,
+  showModal(t, `<div class="steps">Step ${i + 1} of ${TUTORIAL.length}</div><p>${body.replace('Your company', '<b>' + esc(myName()) + '</b>')}</p>`,
     [{ label: 'Skip', act: 'tutDone' }, last ? { label: 'Start playing', act: 'tutDone', pri: true } : { label: 'Next', act: 'tutNext', v: i + 1, pri: true }]);
 }
 function gameOver() {
   S.over = true; UI.running = false; clearSave();
   const n = S.roads.filter(isMine).length;
-  showModal('Bankrupt', `<p>After a year in debt, the receivers have taken over your company in ${fmtDate(S.m)}.</p><p>You owned ${n} road${n === 1 ? '' : 's'} and carried ${fmtNum(S.lifetimeVeh)} vehicles.</p>`, [{ label: 'New game', act: 'newGame', pri: true }]);
+  showModal('Bankrupt', `<p>After a year in debt, the receivers have taken over ${esc(myName())} in ${fmtDate(S.m)}.</p><p>You owned ${n} road${n === 1 ? '' : 's'} and carried ${fmtNum(S.lifetimeVeh)} vehicles.</p>`, [{ label: 'New game', act: 'newGame', pri: true }]);
 }
 
 /* ================================ BOOT ============================== */
@@ -3848,16 +4469,22 @@ function initState(s) {
   if (!S.junctions) S.junctions = [];
   if (!S.auctions) S.auctions = [];
   if (!S.offers) S.offers = [];
+  if (!S.mergers) S.mergers = [];
+  if (S.diff == null) S.diff = 1;
+  // older saves: count past government events as already announced
+  for (const e of GOV_EVENTS) if (yearOf(S.m) > e.y && !S.flags['gov_' + e.k]) S.flags['gov_' + e.k] = true;
   rebuildFreeEdges();
   for (const r of S.roads) { if (r.openFrac == null) r.openFrac = 1; if (!r.choices) r.choices = {}; if (r.owner === undefined) r.owner = null; prepRoad(r); }
   refreshLinks();
   if (!S.companies) setupCompanies();     // new games, and version 2 saves carried over
   UI.cashShown = S.cash; UI.lastHud = {}; UI.coins = []; UI.marks = []; UI.floats = [];
+  applyEra(false);
   updateGoalsUI(); updateBadge(); updateCoBadge();
 }
-function startNewGame(region = 0) {
-  initState(newGameState(region));
-  settleTraffic();
+function startNewGame(region = 0, name = '', diff = 1) {
+  initState(newGameState(region, diff));
+  S.coName = cleanName(name) || suggestName(); UI.pendingName = null;
+  settleTraffic(); primeProfits();
   $('#start').classList.add('hidden');
   regionView(region);
   saveGame();
@@ -3867,12 +4494,13 @@ function continueGame() {
   const s = loadGame(); if (!s) return regionPicker();
   const migrated = !!s.migrated && !s.companies;
   initState(s); delete S.migrated;
-  if (migrated) settleTraffic(); else UI.base = assign();
+  if (migrated) { settleTraffic(); primeProfits(); } else UI.base = assign();
   $('#start').classList.add('hidden'); UI.running = true;
   const mine = S.roads.find(isMine);
   if (mine) { const p = roadMid(mine); panTo(p[0], p[1], Math.max(cam.minZ, (H - VT - VB) / 140)); } else regionView(S.region || 0);
-  if (migrated) { saveGame(); showModal('Welcome to version 3', '<p>Your company has carried over. Five rival companies now run roads of their own, plans show construction risk, and you can branch new roads off your own.</p><p class="note">Tap <b>Companies</b> to see the rivals.</p>', [{ label: 'Carry on', act: 'closeModal', pri: true }]); }
-  else toast(`Welcome back. It is ${fmtDate(S.m)}.`, 'info');
+  if (migrated) { saveGame(); showModal('Welcome to version 4', '<p>Your company has carried over. Five rival companies now run roads of their own and fight back, plans show construction risk, you can branch new roads off your own, and Parliament keeps an eye on anyone who grows too big.</p><p class="note">Tap <b>Companies</b> to see the rivals, and <b>Finances</b> for the Parliamentary mood. The game is set to Normal difficulty.</p>', [{ label: 'Name my company', act: 'nameLater', pri: true }]); }
+  else if (!S.coName) namePicker('later');
+  else toast(`Welcome back to ${S.coName}. It is ${fmtDate(S.m)}.`, 'info');
 }
 function renderStart() {
   $('#startBtns').innerHTML = (hasSave() ? btn('Continue', 'continueGame', {}, 'pri') : '') + btn('New game', 'startNew', {}, hasSave() ? '' : 'pri');
@@ -3893,9 +4521,11 @@ function frame(now) {
 }
 
 function boot() {
-  $('#btnMenu').innerHTML = svg(ICON.menu);
-  $('#btnOverlay').innerHTML = svg(ICON.costmap) + '<span>£</span>';
-  for (const k of ['build', 'bypass', 'services', 'contracts', 'finances', 'companies']) $('#tb' + k[0].toUpperCase() + k.slice(1) + ' i').outerHTML = svg(ICON[k]);
+  buildEngravings(); applyTextures();
+  $('#btnMenu').innerHTML = ENGR.menu;
+  $('#btnOverlay').innerHTML = ENGR.costmap + '<span>£</span>';
+  for (const k of ['build', 'bypass', 'services', 'contracts', 'finances', 'companies']) $('#tb' + k[0].toUpperCase() + k.slice(1) + ' i').outerHTML = ENGR[k];
+  $('#cartouche').innerHTML = ENGR.cartouche; $('#rose').innerHTML = ENGR.rose;
   GRID = M.buildGrid();
   prepLines();
   buildFreeBase();
@@ -3913,7 +4543,7 @@ function boot() {
   }
 }
 // small hook for testing in the browser console
-window.BT = { get S() { return S; }, CONFIG, riskAssess, coValue, roadValue, companiesTick, rivalConsiderBuild, goBust, absorb, buyBlock, buyRoad, placeAuctionBid, acceptOffer, rivalOffer, coById, tempJunctions, refreshLinks, endAt, buildTap, confirmBuild, analyseBuild, panelCompanies, panelCompany, panelRivalRoad, migrateV2, partToll, roadCrossingsOn, settleTraffic, hypRoad, suggestTolls, initState, newGameState, rebuildFreeEdges, FE: () => FE, FREE_BASE: () => FREE_BASE, roadTime, feTime, prepRoad, makeRoad, monthTick, assign, analyseRoute, analyseBypass, ACTIONS, UI, cam, w2s, s2w, roadName, riskOf, centreDelay, centreBase, spawnTender, saveGame, loadGame, groundAt, designSpeed, checkHistoric, M, tiles: () => tiles };
+window.BT = { get S() { return S; }, CONFIG, myName, suggestName, riskAssess, coValue, roadValue, companiesTick, rivalConsiderBuild, goBust, absorb, buyBlock, buyRoad, placeAuctionBid, acceptOffer, rivalOffer, coById, tempJunctions, refreshLinks, endAt, buildTap, confirmBuild, analyseBuild, panelCompanies, panelCompany, panelRivalRoad, migrateV2, partToll, roadCrossingsOn, settleTraffic, hypRoad, suggestTolls, initState, newGameState, rebuildFreeEdges, FE: () => FE, FREE_BASE: () => FREE_BASE, roadTime, feTime, prepRoad, makeRoad, monthTick, assign, analyseRoute, analyseBypass, ACTIONS, UI, cam, w2s, s2w, roadName, riskOf, centreDelay, centreBase, spawnTender, saveGame, loadGame, groundAt, designSpeed, checkHistoric, M, tiles: () => tiles };
 boot();
 </script>
 </body>

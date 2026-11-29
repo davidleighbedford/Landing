@@ -1,7 +1,7 @@
 {
   "name": "Bridge Tycoon",
   "short_name": "Bridge Tycoon",
-  "description": "Build toll roads and bridges across the United Kingdom from 1905, against rival road companies.",
+  "description": "Build toll roads and bridges across the United Kingdom from 1905, against rival companies and a watchful Parliament.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "fullscreen",
@@ -10,8 +10,8 @@
     "standalone"
   ],
   "orientation": "landscape",
-  "background_color": "#16212c",
-  "theme_color": "#16212c",
+  "background_color": "#f6efdc",
+  "theme_color": "#f6efdc",
   "categories": [
     "games",
     "simulation"

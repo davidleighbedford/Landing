@@ -1,6 +1,6 @@
 // Bridge Tycoon service worker: lets the game install and run offline.
 // Bump VERSION whenever you upload new files so phones pick up the update.
-const VERSION = 'bridge-tycoon-v3';
+const VERSION = 'bridge-tycoon-v4';
 const ASSETS = [
   './',
   './index.html',
@@ -11,6 +11,11 @@ const ASSETS = [
   './icon-512.png',
   './icon-maskable-512.png',
   './apple-touch-icon.png',
+  './fonts/libre-caslon-text-latin-400-normal.woff2',
+  './fonts/libre-caslon-text-latin-700-normal.woff2',
+  './fonts/libre-caslon-text-latin-400-italic.woff2',
+  './fonts/oswald-latin-500-normal.woff2',
+  './fonts/courier-prime-latin-400-normal.woff2',
 ];
 
 self.addEventListener('install', (e) => {
