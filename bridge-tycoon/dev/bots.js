@@ -15,7 +15,7 @@ window.runBot = function (strategy, seed, diff, months, opts) {
   BT.seedRandom(seed * 7919 + 13);
   localStorage.clear();
   if (opts.state) { BT.initState(JSON.parse(opts.state)); BT.UI.base = assign(); BT.seedRandom(seed * 104729 + 7); }   // carry on from a saved moment (the bridge test branches here)
-  else { BT.initState(BT.newGameState(opts.region || 0, diff)); BT.S.coName = 'Bot Roads Ltd'; BT.S.v5 = 1; BT.S.v5p = 4;
+  else { BT.initState(BT.newGameState(opts.region || 0, diff)); BT.S.coName = 'Bot Roads Ltd'; BT.S.v5 = 1; BT.S.v5p = 5;
   BT.settleTraffic(); primeProfits(); }
   const S = BT.S, T = S.towns, reg = BT.M.regions[opts.region || 0];
   const P = {
@@ -25,6 +25,7 @@ window.runBot = function (strategy, seed, diff, months, opts) {
     fair:       { build: true, every: 1, par: 3, payback: 15, borrow: 0.75, toll: 0.95, maint: 'best', safety: 'some', review: 3, cafes: true },
     gouger:     { build: true, every: 1, par: 3, payback: 15, borrow: 1.0, toll: 1.5, maint: 'min', safety: 'none' },
     splurge:    { build: true, every: 1, par: 3, payback: 15, borrow: 1.0, toll: 1.0, maint: 'good', safety: 'none', stopAt: 156 },
+    reader:     { build: true, every: 1, par: 2, payback: 99, borrow: 0.75, toll: 1.0, maint: 'good', safety: 'none', reader: true },
   }[strategy];
   if (!P) return null;   // page.evaluate calls the function once when the script loads
   const mine = () => S.roads.filter((r) => !r.owner);
@@ -51,7 +52,8 @@ window.runBot = function (strategy, seed, diff, months, opts) {
   function tryBuild() {
     if (typeof monopolyBlocked === 'function' && monopolyBlocked(null)) return;
     let best = null;
-    for (const [i, j] of candidates()) {
+    const cl = P.reader ? (S.report ? S.report.items.filter((it) => it.kind === 'road' && !it.done && !linked(it.i, it.j)).map((it) => [it.i, it.j]) : []) : candidates();
+    for (const [i, j] of cl) {
       const pts = [[T[i].x, T[i].y], [T[j].x, T[j].y]], an = BT.analyseRoute(pts, stdNow(), {});
       if (!an.valid) continue;
       const rk = BT.riskAssess(an, 'target', false, { mine: true, std: stdNow() });
@@ -61,6 +63,7 @@ window.runBot = function (strategy, seed, diff, months, opts) {
       const v = BT.assign(hyp).road.preview || { cars: 0, lorries: 0 };
       hyp.cars = v.cars; hyp.lorries = v.lorries; const m = roadMonthly(hyp), net = (m.inc + m.svc - m.run) * 12;
       const pay = rk.upfront / Math.max(1, net);
+      if (P.reader) { best = { i, j, pts, an, rk, sg, pay, std: stdNow() }; break; }   // trusts the report's order
       if (pay < P.payback && (!best || pay < best.pay)) best = { i, j, pts, an, rk, sg, pay, std: stdNow() };
     }
     if (!best) return;
@@ -77,6 +80,8 @@ window.runBot = function (strategy, seed, diff, months, opts) {
     if (P.maint === 'min') { r.maint = false; if (r.cond < 15) { const c = costResurface(r); if (S.cash > c) { S.cash -= c; r.cond = 100; } } }
     else { r.maint = true; }
     if (m % 12 === 2 && P.maint !== 'min' && r.kind === 'road' && r.status === 'open' && r.std < expStd() && (r.vol || 0) > 800) { const c = costStd(r); if (c != null && S.cash > c * 2) { S.cash -= c; r.std++; if (STANDARDS[r.std].minLanes) r.lanes = Math.max(r.lanes, STANDARDS[r.std].minLanes); r.cost += c; prepRoad(r); r.limit = designSpeed(r); } }
+    if (P.review && m % 12 === 2 && r.kind === 'road' && r.status === 'open' && r.lanes >= maxLanes(r) && (r.vol || 0) / roadCap(r) > 1 && r.std < STANDARDS.length - 1) {   // full and still jammed: a higher standard (a good player's congestion relief)
+      const c = costStd(r); if (c != null && S.cash + Math.max(0, limit() - S.loan) * 0.5 > c * 1.2) { while (S.cash < c * 1.1 && S.loan + 10000 * K() <= limit()) { S.loan += 10000 * K(); S.cash += 10000 * K(); } if (S.cash > c) { S.cash -= c; r.std++; if (STANDARDS[r.std].minLanes) r.lanes = Math.max(r.lanes, STANDARDS[r.std].minLanes); r.cost += c; prepRoad(r); r.limit = BT.designSpeed(r); stats.relief = (stats.relief || 0) + 1; } } }
     if (P.review && m % P.review === 0 && r.lanes < maxLanes(r) && r.vol / roadCap(r) > 0.95 && S.cash > costLanes(r) * 1.5) { S.cash -= costLanes(r); r.lanes++; r.cost += costLanes(r); }
     if (m % 12 === 0 && P.safety !== 'none') {
       const k = BT.riskOf(r);
@@ -98,7 +103,7 @@ window.runBot = function (strategy, seed, diff, months, opts) {
   const coAlive = () => S.companies.filter((c) => !c.gone && !c.bust);
   const wasBust = new Set(), wasRescued = new Map();
   stats.events = [];
-  if (!window.__botToast) { window.__botToast = true; const ot = window.toast; window.toast = function (msg, type, onTap) { if (window.__botEvents && /gone bust|taken over|has taken over|collapse|written off|nationalis|Select Committee/.test(msg)) window.__botEvents.push(fmtDate(BT.S.m) + ' ' + msg); return ot(msg, type, onTap); }; }
+  if (!window.__botToast) { window.__botToast = true; const ot = window.toast; window.toast = function (msg, type, onTap) { if (window.__botEvents && /gone bust|taken over|has taken over|collapse|written off|nationalis|Select Committee|Monopolies Commission has ordered/.test(msg)) window.__botEvents.push(fmtDate(BT.S.m) + ' ' + msg); return ot(msg, type, onTap); }; }
   window.__botEvents = stats.events;
   for (let m = 0; m < months; m++) {
     const building = !(P.stopAt && m >= P.stopAt);
@@ -124,7 +129,14 @@ window.runBot = function (strategy, seed, diff, months, opts) {
       if (P.borrow >= 1 && building) while (S.loan + (10000 * K()) <= limit() && S.cash < (400000 * K())) { S.loan += (10000 * K()); S.cash += (10000 * K()); }   // borrows to the limit
       S.offers = [];
     }
+    if (opts.report != null && m % 24 === 0) {   // commission a report and act on what it says (not new roads: tryBuild takes those)
+      const L = REPORT_LEVELS[opts.report];
+      if (S.cash > reportCost(L) * 3 || P.reader) { commissionReport(opts.report); stats.reports = (stats.reports || 0) + 1; stats.reportSpend = (stats.reportSpend || 0) + reportCost(L);
+        S.report.items.forEach((it, k) => { if (['tariff', 'lanes', 'std', 'resurface', 'bridge'].includes(it.kind)) repAct(k); else if (it.kind === 'safety') { const r = S.roads.find((q) => q.id === it.id); if (r && !r.barriers && S.cash > r.len * CONFIG.barriersPerKm * costIdx() * 2) { S.cash -= Math.round(r.len * CONFIG.barriersPerKm * costIdx()); r.barriers = true; } } }); }
+    }
+    if (opts.float && !S.listed && canFloat() && yearOf(S.m) >= (opts.floatYear || 0)) { floatCo(opts.float); stats.floatAt = yearOf(S.m); stats.floatCash = S.listed ? floatCash(opts.float) : 0; }
     BT.monthTick();
+    if (S.bid) { stats.bids = (stats.bids || 0) + 1; bidResolve(opts.bid !== 'accept'); }
     if (S.wtLetter) {   // heavier lorries: strengthen busy roads, weight-limit quiet ones (or opts.wt for the bridge test)
       for (const x of S.wtLetter.roads) { const r = S.roads.find((q) => q.id === x.id); if (!r) continue; const pol = opts.wt || (P.maint === 'min' ? 'risk' : 'smart');
         x.ch = pol === 'smart' ? (r.lorries > 100 || S.cash > strengthenCost(r) * 3 ? 'strengthen' : 'limit') : pol; }
@@ -169,6 +181,8 @@ window.runBot = function (strategy, seed, diff, months, opts) {
     opinion: S.rep, stance: S.gov, level: stanceLevel(S.gov), champion: !!S.champion, committee: !!S.committee, capped: S.roads.some((r) => !r.owner && (r.tollCap || r.comCap)),
     party: partyNow().name, committees: stats.committees, nationalised: stats.nationalised,
     rivals: S.companies.map((c) => ({ id: c.id, alive: !c.gone && !c.bust, roads: roadsOf(c).length, rep: Math.round(c.rep), gov: Math.round(c.gov), champion: !!c.champion, rating: typeof ratingOf === 'function' ? ratingOf(c) : null })),
+    relief: stats.relief || 0, divests: S.divests || 0, rivalDivests: stats.rivalDivests || 0,
+    reports: stats.reports || 0, reportSpend: stats.reportSpend || 0, listed: S.listed ? { frac: S.listed.frac, price: sharePrice(), price0: S.listed.price0, at: stats.floatAt, raised: stats.floatCash, lastDiv: S.listed.lastDiv || 0 } : null, bids: stats.bids || 0, takenOver: !!S.over && !!S.listed,
     built: stats.built, sold: stats.sold || 0, tenderWon: stats.tenderWon, tenderLost: stats.tenderLost, invites: stats.invites,
     rating: typeof ratingOf === 'function' ? ratingOf(null) : null, ratingLow: stats.low != null ? RATINGS[stats.low] + ' in ' + stats.lowAt : null, notch: typeof notchOf === 'function' ? notchOf(null) : null, lowNotch: stats.low,
     spreads: stats.rates ? Object.fromEntries(Object.entries(stats.rates).map(([k, v]) => [k, +(v.reduce((a, x) => a + x, 0) / v.length * 100).toFixed(2)])) : null, peakDebt: stats.peakDebt || 0,

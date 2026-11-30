@@ -13,8 +13,8 @@ record exactly where work stopped.
 | 2 | Credit rating: measures, bands, Bank Rate plus spread, borrowing limit, bonds, minimum rating for contracts, rivals on the same system. Also, at David's request: a road register and a fix for tender roads whose panels broke | **Done**, 30 Nov 2026 |
 | 3 | Screen and tariff: full-screen Office (paused) for the books, slimmer floating bar, full screen; company tariff (share of time saved, follows prices each January, real rises capped at 5% a year, own-price lock per road), maintenance standard and automatic resurfacing, local discounts and season tickets (moved from Phase 4) | **Done** with Phase 4, 30 Nov 2026 |
 | 4 | Technology through time to 2030: money and prices to 2030 (decimal 1971), dated bridge and tunnel types, motorway standard, safety kit by year with "bring up to standard", vehicles and traffic mix, petrol and charging, eras 1965 and 1995 | **Done** with Phase 3, 30 Nov 2026 |
-| 5 | **Done**, 30 Nov 2026. Adds terrain (contours, cuttings, tunnels and viaducts) and the elastic control. Heavier lorries: each rise in the weight limit sends one letter listing bridges at risk; strengthen, weight-limit or accept the risk | To do |
-| 6 | Stock exchange listing (float once, share price from value and grade) and hostile bids as notices; final balance on Easy, Normal and Hard over 1905 to 1935 and 1905 to 1975 | To do |
+| 5 | Terrain (contours, cuttings, tunnels and viaducts) and the elastic control. Heavier lorries: each rise in the weight limit sends one letter listing bridges at risk; strengthen, weight-limit or accept the risk | **Done**, 30 Nov 2026 |
+| 6 | Stock exchange listing (float once, share price from value and grade) and hostile bids as notices; final balance on Easy, Normal and Hard over 1905 to 1935 and 1905 to 1975. Also, at David's request: in-house reports (pay for advice, better the more you spend), Previous and Next on a road's page, a smaller elastic control, and the game opening in landscape | **Done**, 30 Nov 2026 |
 
 Plan revised 30 Nov 2026 at David's request: the network grows large by 2030, so pricing and upkeep must work
 company-wide before technology lengthens the game. **Rule for every phase:** history changes the world by itself,
@@ -227,10 +227,70 @@ Commit: "Bridge Tycoon v5 phase 5: terrain, heavier lorries and the elastic cont
   the risk costs 2.3 times as much, and a weight limit costs far more in lost lorry tolls. PASS. David asked for the bridge tuning, then issue, on
   30 Nov 2026; the long-run misses above go to Phase 6's final balance. The choice matters most to a company short of cash, which may defer with a risk.
 
+### Phase 6, 30 Nov 2026
+Commit: "Bridge Tycoon v5 phase 6: reports, the Stock Exchange and final balance". Brief: the roadmap's Phase 6
+line plus David's requests of 30 Nov 2026 (landscape, click paths, a smaller elastic control, in-house reports).
+
+- **Opening in landscape.** The homepage no longer says "best played on a phone held sideways". Starting or
+  continuing a game on a touch screen goes full screen and locks landscape where the browser allows (Android
+  Chrome, the installed app); iPhones keep the "turn your phone" card, as Safari cannot lock orientation.
+- **Click paths.** Reviewed: building is Build, two taps, Confirm; tolls are on the road's own page; the Office
+  holds the books. The one back-and-forth was reviewing roads one after another (open, Back to Roads, open the
+  next). A road's page now has Previous and Next, in the register's sort order, or through the flagged roads when
+  opened from Needs attention; Back to Roads stays. On narrow phones the floating bar drops its words beside an
+  open panel so it no longer runs under it.
+- **Elastic control** is smaller (78 by 18 px, 14 px handle) and sits on its own line under the figure.
+- **Reports** (Office, new tab). Three levels, priced from your worth: a quick note (0.2%, a clerk picks a few
+  routes from a long list more or less at random, rough figures, may miss things), a full report (0.6%, the eight
+  best routes near your network, figures within about 20%, leaves out roads well beyond your means) and a
+  thorough study (1.5%, sixteen routes, sound figures, only roads you could fund even if the build overran).
+  Suggestions: new roads (Plan it opens the plan on the map), the tariff, widening, a higher standard, safety,
+  resurfacing, weak bridges and loss-makers to sell, each with a button. Items count as done only when the work
+  happens. A report is marked out of date after two years.
+- **Stock Exchange** (Finances). Float once, with three open roads: sell 25%, 49% or 60%. Price: your worth times
+  0.65 to 0.95 by credit grade, plus a premium for fast-growing profits (up to 1.6 times). Investors own that share
+  of each year's profit and 30% of it is paid out each January; the dividend is passed if cash is short or the
+  grade is BB or worse, and the share price suffers for a year. Share price from worth, grade, opinion and growth.
+- **Hostile bids**, only when more than half is outside: a bidder offers 30% over the market, half the time
+  when the shares look cheap (under 90% of worth), otherwise rarely. A pausing letter offers Accept (the game
+  ends, taken over) or Fight (fees of 3% of worth; success from 45%, more with good opinion and grade).
+- **Monopolies Commission** (from 1948): any company above 70% of toll traffic for three years running must sell
+  roads (not its two busiest) at a fair valuation to smaller companies, or to newly floated ones, until it is
+  near 60%. You get a letter listing the sales.
+- **Balance.** Aggressive rivals only attack a player with three or more open roads (fledglings were being
+  strangled on Hard). Hard: committees come sooner (opinion thresholds +6), rivals take ten years to reach full
+  building pace, attack chance 0.25 (was 0.4). Easy: rivals build a little faster (0.22) and raise money as on
+  Normal (0.07); a public outcry (opinion under 36) forces a committee even under a friendly government. All
+  difficulties: a company with opinion under 20 loses government stance (public outcry). The fair test bot now
+  upgrades jammed roads that are already at full width to the next standard (a good player's congestion relief).
+
+**Tests, 30 Nov 2026** (dev/health-p6*.md, p6-reports.txt):
+- 1905 to 1935, Normal, seeds 1 to 6, all six bots: 10 of 10, the first set where no splurge bot goes bust.
+- Holdout seeds 7 to 12, Normal: 10 of 10. But over 30 years the gouger out-earns the fair bot here (1.7 against
+  1.0 times the top rival; Phase 5 had 0.75 against 0.33): once capped it charges the suggested toll, as the fair
+  bot does, and skimps on upkeep. Over 70 years gougers go bust or shrink.
+- 1905 to 1975, Normal: 9 of 9. Fair bot 3.1 times the top rival (was 4.3); nobody above 70% (was 13 years).
+- Easy, 1905 to 1935: 10 of 10. Easy, 1905 to 1975: 8 of 9; the fair bot ends 5.0 times the top rival (band 1.5 to 4).
+- Hard, 1905 to 1935: 9 of 10 (splurge seed 2 ends CCC). Hard, 1905 to 1975: 9 of 9; the cautious bot leads
+  (1.9 times), and the fair bot, which borrows to expand, goes bust in two of three.
+- 1905 to 2030, fair bot: seed 2 ends 2.8 times the top rival at opinion 55 (target above 60, known since Phase 4);
+  seed 1 goes bust in 1937 (as in its 70-year run).
+- Reports (dev/p6.py reports: a bot that acts only on what reports say, seeds 1 to 6, 30 years): median worth
+  £2.2m with quick notes, £3.3m with full reports, £5.6m with thorough studies, for £39k, £84k and £234k of
+  reports. Spending more gives better advice; means are noisy because a bot that trusts a report can stall.
+- Stock Exchange (dev/p6.py stock and stock2): floating cost the fair and aggressive bots worth (fair: median
+  £3.0m to £4.7m against £5.5m unlisted, 40 years), because neither was short of money and dividends grow with
+  profits. A gouger floating 60% was bid for and taken over in four runs of four; a well-run company never was.
+- Hands-off (seeds 2 and 3): the tariff company ends 1975 at opinion 61 and 62, AAA, no worn roads; frozen 21 and
+  42 with 26 and 20 worn. Seed 1 went bust while growing.
+- Sweep after 25 and 82 years, with reports, plans from reports, road stepping, a float and a bid: no errors.
+- David accepted the misses above and asked to publish, 30 Nov 2026.
+
 ## Next
 
-Phase 6: stock exchange listing and hostile bids, then final balance on Easy, Normal and Hard. Consider
-congestion relief for the fair giant (motorway widening) in the balance.
+All six phases are done. Open for David: the misses above (Easy over 70 years, the gouger over 30 years on
+holdout seeds, opinion by 2030). A tighter Select Committee cap (85% of the suggested toll, not 100%) is the
+likely fix for the gouger; Easy rivals could raise money faster still.
 
 ## Known issues
 
@@ -306,10 +366,10 @@ Performance: standing adds about 0.05 ms to a 33 ms month tick on a 61-road game
 ## Notes for later phases
 
 **Files.** Source lives in parts and is joined by build.sh:
-`p1 v1_utils p2 p3 p6 p7 p8 p11 p12 p13 p14 p15 p9 p10 p4 p5`, wrapped in head2.html with style4.css spliced into its
+`p1 v1_utils p2 p3 p6 p7 p8 p11 p12 p13 p14 p15 p16 p17 p9 p10 p4 p5`, wrapped in head2.html with style4.css spliced into its
 `<style>` block. p11.js is Standing (Phase 1), p12.js credit and bonds (Phase 2), p13.js the road register,
 p14.js prices, the tariff, the Office, full screen and sliders (Phase 3), p15.js technology to 2030 (Phase 4),
-p16.js terrain, earthworks and heavier lorries (Phase 5). map-uk.js now exports bng() for the peaks. CONFIG stays at the top
+p16.js terrain, earthworks and heavier lorries (Phase 5), p17.js reports, the Stock Exchange, hostile bids and the Monopolies Commission (Phase 6). map-uk.js now exports bng() for the peaks. CONFIG stays at the top
 of p1.js. Keep the noindex meta when copying index.html to the site, and bump VERSION in sw.js.
 
 **Saves.** Still key `bridgeTycoon.save.v3` with `v: 3`. New fields are filled in by `standingInit()` in

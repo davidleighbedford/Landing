@@ -1,0 +1,6 @@
+seed 1 tariff: 1946 1 roads, opinion 74, tolls 0.45 of time saved, real profit 326 -> 1946: opinion 74, tolls 0.45, min condition 72%, worn 0, behind on kit 0, real profit 326, CCC BUST []
+seed 1 frozen: 1946 1 roads, opinion 74, tolls 0.45 of time saved, real profit 326 -> 1946: opinion 74, tolls 0.45, min condition 72%, worn 0, behind on kit 0, real profit 326, CCC BUST []
+seed 2 tariff: 1960 33 roads, opinion 68, tolls 0.51 of time saved, real profit 832345 -> 1975: opinion 61, tolls 0.47, min condition 52%, worn 0, behind on kit 1, real profit 2913812, AAA []
+seed 2 frozen: 1960 33 roads, opinion 68, tolls 0.3 of time saved, real profit 832345 -> 1975: opinion 21, tolls 0.22, min condition 10%, worn 26, behind on kit 31, real profit -170224, BB COMMITTEE []
+seed 3 tariff: 1960 27 roads, opinion 78, tolls 0.5 of time saved, real profit 741740 -> 1975: opinion 62, tolls 0.36, min condition 50%, worn 0, behind on kit 1, real profit 2683968, AAA []
+seed 3 frozen: 1960 27 roads, opinion 78, tolls 0.29 of time saved, real profit 741740 -> 1973: opinion 42, tolls 0.36, min condition 11%, worn 20, behind on kit 26, real profit -309124, CCC []

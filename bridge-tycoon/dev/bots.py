@@ -74,6 +74,8 @@ def table(R, a):
         if r['capped']: notes.append('tolls capped')
         if r['nationalised']: notes.append('nationalised: ' + ', '.join(f"{n['k']} (opinion {n['rep']})" for n in r['nationalised']))
         if r.get('rating'): notes.append('rating ' + r['rating'] + (f" (low {r['ratingLow']})" if r.get('ratingLow') else ''))
+        if r.get('divests'): notes.append(f"ordered to sell roads {r['divests']}×")
+        if r.get('relief'): notes.append(f"{r['relief']} jammed roads upgraded")
         if r['errors']: notes.append('ERRORS ' + '; '.join(r['errors']))
         ratio = f"{r['ratio']:.1f}×" if r['ratio'] is not None else '–'
         price = f"{r['priceAvg']:.2f} ({r['priceMin']:.2f}–{r['priceMax']:.2f})" if r['priceAvg'] else '–'

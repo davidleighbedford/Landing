@@ -1,0 +1,24 @@
+reader 3 {"report": 0} value 4123826 roads 26 over False listed None bids 0 err []
+reader 1 {"report": 0} value 77528 roads 1 over False listed None bids 0 err []
+reader 2 {"report": 0} value 7981006 roads 29 over False listed None bids 0 err []
+reader 4 {"report": 0} value 11607563 roads 29 over False listed None bids 0 err []
+reader 6 {"report": 0} value 188244 roads 2 over False listed None bids 0 err []
+reader 5 {"report": 0} value 120809 roads 8 over False listed None bids 0 err []
+reader 1 {"report": 1} value 1040067 roads 7 over False listed None bids 0 err []
+reader 3 {"report": 1} value 6420962 roads 22 over False listed None bids 0 err []
+reader 2 {"report": 1} value 6065976 roads 29 over False listed None bids 0 err []
+reader 5 {"report": 1} value 1140959 roads 5 over False listed None bids 0 err []
+reader 4 {"report": 1} value 406564 roads 6 over False listed None bids 0 err []
+reader 6 {"report": 1} value 5475582 roads 28 over False listed None bids 0 err []
+reader 2 {"report": 2} value 5590236 roads 27 over False listed None bids 0 err []
+reader 1 {"report": 2} value 6154242 roads 29 over False listed None bids 0 err []
+reader 3 {"report": 2} value 6893138 roads 26 over False listed None bids 0 err []
+reader 5 {"report": 2} value 305292 roads 7 over False listed None bids 0 err []
+reader 4 {"report": 2} value 5615211 roads 30 over False listed None bids 0 err []
+reader 6 {"report": 2} value 259379 roads 4 over False listed None bids 0 err []
+
+| Setting | Mean value £k | Median £k | Roads | Bust or taken over | Report spend £k | Opinion |
+|---|---|---|---|---|---|---|
+| {"report": 0} | 4016 | 2156 | 15.8 | 0/6 | 39 | 60 |
+| {"report": 1} | 3425 | 3308 | 16.2 | 0/6 | 84 | 61 |
+| {"report": 2} | 4136 | 5603 | 20.5 | 0/6 | 234 | 62 |
