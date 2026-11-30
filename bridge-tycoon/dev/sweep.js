@@ -38,6 +38,15 @@ window.runSweep = function () {
   tryDo('office', () => { BT.ACTIONS.office(); for (const [k] of OFFICE_TABS) { BT.ACTIONS.officeTab({ v: k }); check('office ' + k); } if (BT.UI.speed !== 0) throw new Error('office did not pause'); BT.ACTIONS.closePanel(); });
   tryDo('tariff', () => { openPanel('roads'); BT.ACTIONS.tarLv({ d: 1 }); BT.ACTIONS.tarLv({ d: -1 }); BT.ACTIONS.tarLorry({ v: '2.2' }); BT.ACTIONS.tarLorry({ v: '1.8' }); BT.ACTIONS.tarLocal({ v: '1' }); BT.ACTIONS.tarSeason({ v: '1' }); BT.ACTIONS.tarMaint({ v: '1' }); BT.ACTIONS.tarResurf({ v: '50' }); BT.ACTIONS.kitAuto({ v: '1' }); BT.ACTIONS.kitAll(); BT.ACTIONS.tarAll(); check('tariff'); });
   tryDo('road tolls', () => { const r = S.roads.find((x) => !x.owner && x.status === 'open' && !(x.contract && x.contract.type === 'shadow')); if (!r) return; selectRoad(r.id); BT.ACTIONS.toll({ id: r.id, k: 'car', d: 1 }); if (!r.own) throw new Error('toll press did not set own price'); BT.ACTIONS.tollMode({ id: r.id, v: 'tariff' }); BT.ACTIONS.kitRoad({ id: r.id }); check('road ' + r.id); });
+  for (const t of ['contracts', 'finances', 'companies']) tryDo('sliders ' + t, () => {
+    openPanel(t);
+    for (const el of [...document.querySelectorAll('#panelBody input[data-slide]')]) {
+      for (const v of [el.max, el.min]) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); }
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    check('sliders ' + t);
+  });
+  tryDo('loan slider', () => { openPanel('finances'); BT.ACTIONS.loanStep({ d: 1 }); const l0 = S.loan; BT.ACTIONS.borrow(); if (S.loan < l0) throw new Error('borrow lowered the loan'); BT.ACTIONS.repay(); });
   tryDo('tariff tick', () => { const m = S.m; tariffTick(); techTick(); });
   for (const co of activeCos()) tryDo('dd ' + co.id, () => { BT.ACTIONS.coDD({ id: co.id }); });
   tryDo('month after buttons', () => { for (let k = 0; k < 3; k++) BT.monthTick(); });

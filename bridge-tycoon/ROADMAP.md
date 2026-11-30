@@ -11,9 +11,9 @@ record exactly where work stopped.
 |---|---|---|
 | 1 | Pausing contract notices, public opinion, government stance, elections, newspapers, Standing panel | **Done**, 29 Nov 2026 |
 | 2 | Credit rating: measures, bands, Bank Rate plus spread, borrowing limit, bonds, minimum rating for contracts, rivals on the same system. Also, at David's request: a road register and a fix for tender roads whose panels broke | **Done**, 30 Nov 2026 |
-| 3 | Screen and tariff: full-screen Office (paused) for the books, slimmer floating bar, full screen; company tariff (share of time saved, follows prices each January, real rises capped at 5% a year, own-price lock per road), maintenance standard and automatic resurfacing, local discounts and season tickets (moved from Phase 4) | Built and tested together with Phase 4, 30 Nov 2026. Test build only, at /bridge-tycoon-test/, waiting for David's go-ahead |
-| 4 | Technology through time to 2030: money and prices to 2030 (decimal 1971), dated bridge and tunnel types, motorway standard, safety kit by year with "bring up to standard", vehicles and traffic mix, petrol and charging, eras 1965 and 1995 | Built with Phase 3, see above |
-| 5 | Heavier lorries: each rise in the weight limit sends one letter listing bridges at risk; strengthen, weight-limit or accept the risk | To do |
+| 3 | Screen and tariff: full-screen Office (paused) for the books, slimmer floating bar, full screen; company tariff (share of time saved, follows prices each January, real rises capped at 5% a year, own-price lock per road), maintenance standard and automatic resurfacing, local discounts and season tickets (moved from Phase 4) | **Done** with Phase 4, 30 Nov 2026 |
+| 4 | Technology through time to 2030: money and prices to 2030 (decimal 1971), dated bridge and tunnel types, motorway standard, safety kit by year with "bring up to standard", vehicles and traffic mix, petrol and charging, eras 1965 and 1995 | **Done** with Phase 3, 30 Nov 2026 |
+| 5 | Next. Heavier lorries: each rise in the weight limit sends one letter listing bridges at risk; strengthen, weight-limit or accept the risk | To do |
 | 6 | Stock exchange listing (float once, share price from value and grade) and hostile bids as notices; final balance on Easy, Normal and Hard over 1905 to 1935 and 1905 to 1975 | To do |
 
 Plan revised 30 Nov 2026 at David's request: the network grows large by 2030, so pricing and upkeep must work
@@ -126,8 +126,14 @@ Commit: "Bridge Tycoon v5 phase 2: credit grades, road register and fixes" (see 
 - **Welcome letters**: version 4 saves get the version 5 letter (now mentioning roads and credit); Phase 1
   saves get a short "road register and credit grade" letter (S.v5p = 2).
 
-### Phases 3 and 4, built 30 Nov 2026 (test build, not yet issued)
-Test build at leighbedford.com/bridge-tycoon-test/ (noindex, its own save: it copies the live save the first time).
+### Phases 3 and 4, 30 Nov 2026
+Commit: "Bridge Tycoon v5 phases 3 and 4: the Office, company tariff, sliders and technology to 2030". A test build
+went up first at /bridge-tycoon-test/; David tried it and asked for sliders, then for the phases to be issued
+with the two minor test misses below recorded as known issues. The test build has been removed.
+
+- **Sliders** (David's request): tender bids, re-let premiums, auction bids, bank loans (one amount with Borrow
+  and Repay) and bond issues have a slider for a rough figure, with + and − kept for fine-tuning (p14.js:
+  slideRow, SLIDES; the figure updates while dragging and the page redraws on release).
 
 - **The Office.** Roads, Contracts, Finances, Companies and Standing open full screen as tabs, with the game
   paused while it is open (p14.js: enterOffice, leaveOffice, officeBarHTML). Tapping a road there opens its page
@@ -175,10 +181,18 @@ Test build at leighbedford.com/bridge-tycoon-test/ (noindex, its own save: it co
 
 ## Next
 
-Issue phases 3 and 4 once David has tried the test build, and decide whether the splurge outliers and the
-2030 fair-giant opinion of 60 are acceptable or need more tuning. Then Phase 5 (heavier lorries).
+Phase 5: heavier lorries. Each rise in the lorry weight limit (1983 38 tonnes, 1999 to 2001 up to 44 tonnes,
+loosely) sends one letter listing your bridges at risk; strengthen, weight-limit or accept the risk. Keep to the
+rule: one new decision. Run the full suite (30-year, holdout, 1975, 2030, hands-off, sweep, saves).
 
 ## Known issues
+
+- Phases 3 and 4 (accepted by David as minor): one splurge bot in six goes bust in each seed set (main seed 5
+  picks weak roads and is CCC by 1918; holdout seed 9 is caught by the 1920 Bank Rate spike); in 1905 to 2030
+  runs the fair giant ends at opinion 60 against "above 60", because the bot does not widen its roads into
+  motorways as traffic grows. A good player can; consider making congestion relief part of Phase 6 balance.
+- Seed 3 is a hard start for several bots (an early price war on the first road). Price wars now stop at half
+  the rival's own toll.
 
 - Easy lets a gouger off lightly (one Easy run ended at opinion 38, before Phase 2). Phase 5 balances Easy and Hard.
 - 50-year runs (to 1955) with Phase 2: all targets met except one fair giant ending at opinion 58, because
@@ -245,8 +259,9 @@ Performance: standing adds about 0.05 ms to a 33 ms month tick on a 61-road game
 ## Notes for later phases
 
 **Files.** Source lives in parts and is joined by build.sh:
-`p1 v1_utils p2 p3 p6 p7 p8 p11 p12 p13 p9 p10 p4 p5`, wrapped in head2.html with style4.css spliced into its
-`<style>` block. p11.js is Standing (Phase 1), p12.js credit and bonds (Phase 2), p13.js the road register. CONFIG stays at the top
+`p1 v1_utils p2 p3 p6 p7 p8 p11 p12 p13 p14 p15 p9 p10 p4 p5`, wrapped in head2.html with style4.css spliced into its
+`<style>` block. p11.js is Standing (Phase 1), p12.js credit and bonds (Phase 2), p13.js the road register,
+p14.js prices, the tariff, the Office, full screen and sliders (Phase 3), p15.js technology to 2030 (Phase 4). CONFIG stays at the top
 of p1.js. Keep the noindex meta when copying index.html to the site, and bump VERSION in sw.js.
 
 **Saves.** Still key `bridgeTycoon.save.v3` with `v: 3`. New fields are filled in by `standingInit()` in
@@ -284,5 +299,14 @@ committeeOpinion 38, outcryOpinion 30, liftOpinion 42, reformOpinion 46 (inquiry
 Nationalisation: natStance 25, natSpare 35, natPrice 0.7, natChance 0.0025. Credit: loanBaseLimit 50000,
 coBaseLimit 10000, bondMin 50000, bondYears 20, bondCall 0.03, bigContract 60000, valMultMin 7, valMultMax 11.
 
-**Phase 3 reminders.** Extend GOVTS beyond 2024 with a rule for results; extend costIndex and Bank Rate; add
+**Phases 3 and 4.** State: S.tariff {lv, lorry, local, season, maint, resurf, kit}; roads r.own, r.maintOwn,
+r.tB and r.tBi (January base for the 5% rise cap), r.kit {lines, cats, phones, cctv, cams}, r.shield; contracts
+c.cix and Parliament caps r.tcix (price index at signing); S.xg (elections after 2024), S.refloatAt,
+S.tRefReal. Money: costIdx() builds, tollIdx()/runIdx()/timeIdx() for tolls, running costs and time (flat to
+1935). Rivals reprice freely to their style's share of the suggested toll (Phase 2 behaviour); only the
+player's January tariff repricing is capped. Bots re-apply their tariff in full at each review, as a player can.
+dev/handsoff.py is the 50-road check. Phase 5 should add its lorry-weight letters with notice() and a single
+choice per bridge.
+
+**Phase 3 reminders (done).** Extend GOVTS beyond 2024 with a rule for results; extend costIndex and Bank Rate; add
 eras 1965 and 1995 to ERAS in p10.js; run market health over 1905 to 1975 too.
