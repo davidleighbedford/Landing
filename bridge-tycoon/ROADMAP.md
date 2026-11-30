@@ -286,11 +286,54 @@ line plus David's requests of 30 Nov 2026 (landscape, click paths, a smaller ela
 - Sweep after 25 and 82 years, with reports, plans from reports, road stepping, a float and a bid: no errors.
 - David accepted the misses above and asked to publish, 30 Nov 2026.
 
+### Phase 6.1, 30 Nov 2026
+Commit: "Bridge Tycoon v5.7: junction tolls by distance, fairer competition, fewer interruptions". Brief: David's
+requests of 30 Nov 2026 after Phase 6 (junction roads carrying little traffic; tolls by the share of road driven;
+act on the accepted misses; rivals building on the same route; fewer notifications and contracts).
+
+- **Junction roads.** A road ending at a junction was priced against a guessed free trip from the junction (a
+  winding lane at 1905 speeds), which overstated its saving and set tolls too high. It is now priced from the
+  journeys it serves: from its town, along it and the road it joins, to that road's end towns. Each saves the
+  free-road time (today's speeds) less the time this way, and the road takes its share by distance driven.
+  Drivers already paid the road they join pro rata. The tariff, the fairness check in opinion and the road's
+  page use the same figure. Test: a 12 km branch to Wigan went from a 9d toll and 1,334 vehicles a day to 1d and
+  3,325; a Mersey branch that really does save time kept a high toll.
+- **Same-route competition.** Rivals (challengers to a dominant firm, and aggressive rivals) now build alongside
+  an existing toll road only where it fails its users: tolls over 70% of the time saved, traffic above capacity,
+  or a surface under 40%. The telegram says which. Rivals also now take a jammed road that is already at full
+  width up a standard, as a good player would.
+- **Fewer interruptions.** Government tenders every 18 to 30 months (was 8 to 16): contract letters halve.
+  Routine news about others goes to a Business news list on the Office's Companies page, not a telegram: rival
+  roads started and opened, capital raised, takeovers, rival committees and credit, tenders you did not bid for,
+  end of winter or slump, road reopenings, Bank Rate when you have no loan. Bypass suggestions at most every two
+  years, for towns your roads serve. One test game: telegrams 17 a year to 10, contract letters 29 to 14 in 30 years.
+- **The accepted misses.** Select Committees cap tolls at 85% of the suggested toll (was 100%). The Monopolies
+  Commission acts at 50% of traffic, not 70%, for a company with opinion under 25. Motorways can widen to five lanes
+  each way from 2006 (all-lane running). Easy rivals start a little richer (0.85) and raise money a little faster
+  (0.085); Hard rivals raise money a little slower (0.085).
+
+**Tests, 30 Nov 2026** (dev/health-p61*.md):
+- Also found and fixed: a road being widened ran at the 15 mph works limit, and pricing used that speed, so a
+  road under works in January was repriced on the tariff to about 1d and could then only climb back 5% a year.
+  Rivals read it as overpriced too. Pricing now uses the road's normal speed (a worn-out surface still counts).
+  Hard rivals now take fifteen years to reach full building pace (was ten).
+- 1905 to 1935, Normal, seeds 1 to 6, all bots: 10 of 10. Fair 1.7 against gouger 1.3 times the top rival.
+- Holdout seeds 7 to 12: 10 of 10. Fair 1.8, gouger 0.7 (was 1.0 against 1.7 in Phase 6).
+- 1905 to 1975, Normal: 9 of 9. 1905 to 2030: all met; the fair giant ends at opinion 60 and 62 (was 55).
+- Easy, 1905 to 1935: 10 of 10. Hard, 1905 to 1935 (six seeds): 10 of 10, the gouger goes bust or nearly.
+- Hard, 1905 to 1975: 9 of 9 (cautious 3.0 times the top rival).
+- Easy, 1905 to 1975: 8 of 9. Over six seeds the cautious bot ends 6.3 times the top rival (target 1.5 to 4;
+  seeds range 0 to 11.8), the fair bot 2.3 and the gouger 0.6. Easy rivals are weaker by design and in some
+  games stay small, so a careful player runs away with it.
+- Hands-off (seed 2): the tariff company ends 1975 at opinion 67, AAA, no worn roads; frozen 38 with 24 worn.
+- Sweep after 25 and 82 years: no errors. Telegrams in one test game: 17 a year down to 10.
+- David accepted the Easy 1905 to 1975 miss and asked to publish, 30 Nov 2026.
+
 ## Next
 
-All six phases are done. Open for David: the misses above (Easy over 70 years, the gouger over 30 years on
-holdout seeds, opinion by 2030). A tighter Select Committee cap (85% of the suggested toll, not 100%) is the
-likely fix for the gouger; Easy rivals could raise money faster still.
+All six phases are done, with Phase 6.1 fixes. Open: Easy over 70 years lets a careful player run far ahead
+when rivals stay small (accepted). The bots never build junction roads, bypasses or buy roads, so a human can
+do better than any of them.
 
 ## Known issues
 

@@ -564,7 +564,7 @@ const CONFIG = {
   opinionSpeed: 0.06, stanceSpeed: 0.06,         // share of the gap to the target closed each month
   opinionTollWeight: 1.5,                         // at opinion 0 drivers feel tolls are two and a half times what they are
   memoryKeep: 0.993, goodwill: 0.35,             // past conduct: share of the memory kept each month (about twelve years); goodwill counts for a third
-  committeeOpinion: 38, outcryOpinion: 30, committeeCap: 1.0, liftOpinion: 42, reformOpinion: 46,        // a Watchful government sets up a Select Committee below this opinion; caps at the suggested toll
+  committeeOpinion: 38, outcryOpinion: 30, committeeCap: 0.85, liftOpinion: 42, reformOpinion: 46,        // a Watchful government sets up a Select Committee below this opinion; caps at 85% of the suggested toll
   agentFee: 40, agentBoost: 4,                    // Parliamentary agent: 1905 pounds a month, stance points
   inviteStance: 72, inviteChance: 0.35,           // contracts offered without a tender
   grantStance: 65, crossingGrant: 0.2,            // grant on the water section of a great crossing
@@ -574,7 +574,7 @@ const CONFIG = {
   // competition: tender edge for others above 50% of traffic; no takeovers above 60%; challengers stir from 45% and are in full cry by 60%
 
   // ---- CONTRACTS ----
-  tenderFirst: 6, tenderEveryMin: 8, tenderEveryMax: 16, tenderExpiry: 6, maxTenders: 2, tenderLocalYears: 15,
+  tenderFirst: 6, tenderEveryMin: 18, tenderEveryMax: 30, tenderExpiry: 6, maxTenders: 2, tenderLocalYears: 15,
 };
 
 const STANDARDS = [
@@ -644,9 +644,9 @@ const STYLE = {
 const FIRMS = COMPANIES;
 // Difficulty scales the rivals and how readily the government turns against a company in poor standing.
 const DIFFICULTY = [
-  { name: 'Easy',   desc: 'Slower, poorer rivals. The government gives you the benefit of the doubt.', rivalCash: 0.75, build: 0.22, picks: 1, war: 0.85, raise: 0.07, attack: 0.1,  calm: 40, watch: 28, hostile: 18, govBias: 5,  refuse: 0.1, comOp: 0, outcryOp: 6, ramp: 0 },   // Easy: a friendly government, but a public outcry still forces a committee
+  { name: 'Easy',   desc: 'Slower, poorer rivals. The government gives you the benefit of the doubt.', rivalCash: 0.85, build: 0.22, picks: 1, war: 0.85, raise: 0.085, attack: 0.1,  calm: 40, watch: 28, hostile: 18, govBias: 5,  refuse: 0.1, comOp: 0, outcryOp: 6, ramp: 0 },   // Easy: a friendly government, but a public outcry still forces a committee
   { name: 'Normal', desc: 'Rivals expand, raise money and fight back.',                               rivalCash: 1,    build: 0.3,  picks: 2, war: 0.75, raise: 0.07, attack: 0.25, calm: 45, watch: 33, hostile: 22, govBias: 0,  refuse: 0.15, comOp: 0, ramp: 0 },
-  { name: 'Hard',   desc: 'Rich, hungry rivals and a suspicious government.',                         rivalCash: 1.3,  build: 0.38, picks: 2, war: 0.65, raise: 0.1,  attack: 0.25,  calm: 50, watch: 38, hostile: 26, govBias: -4, refuse: 0.2, comOp: 6, ramp: 120 },   // Hard: a committee comes sooner; rivals take ten years to reach full stride
+  { name: 'Hard',   desc: 'Rich, hungry rivals and a suspicious government.',                         rivalCash: 1.3,  build: 0.38, picks: 2, war: 0.65, raise: 0.085, attack: 0.25,  calm: 50, watch: 38, hostile: 26, govBias: -4, refuse: 0.2, comOp: 6, ramp: 180 },   // Hard: a committee comes sooner; rivals take fifteen years to reach full stride
 ];
 const DIF = () => DIFFICULTY[typeof S !== 'undefined' && S && S.diff != null ? S.diff : 1];
 
@@ -1217,6 +1217,9 @@ function effLimit(r) {
   if (r.cond < 35) l = Math.min(l, 20);
   return l;
 }
+// The speed a road normally runs at, for pricing: temporary works and bridge strengthening don't count,
+// so a road being widened in January keeps its tolls. A worn-out surface does count.
+function planLimit(r) { return r.cond < 35 ? Math.min(r.limit, 20) : r.limit; }
 function roadCap(r) { return Math.min(STANDARDS[r.std].capPerLane * 2 * r.lanes, r._an ? r._an.capLimit : Infinity); }
 function bpr(x) { const c = Math.min(x, CONFIG.bprCap); return 1 + 0.15 * c * c * c * c; }
 function feTime(e, c) {
@@ -1404,11 +1407,43 @@ function freeTimeNodes(a, b) {
   const p = nodeXY(a), q = nodeXY(b);
   return dist(p, q) * CONFIG.freeWinding * 1.1 / (CONFIG.freeCarMph * 1.609) * 60 + 6;
 }
+// A road that ends at a junction has no free road of its own to compare with. Its saving comes from the
+// journeys it really serves: from the town at one end, along this road and the road it joins, on to that
+// road's end towns. Each journey saves the free-road time less the time this way (now, at today's speeds),
+// and this road earns its share in proportion to the distance driven on it. Weighted by demand.
+function endOptions(r, n) {
+  const N = S.towns.length;
+  if (n < N) return [{ t: n, km: 0, min: 0 }];
+  const j = S.junctions[n - N], out = []; if (!j || !j.on) return out;
+  for (const id of j.on) {
+    const p = id === r.id ? null : S.roads.find((x) => x.id === id); if (!p || p.kind !== 'road' || !p._pts || !p._cum) continue;
+    const L = p._cum[p._cum.length - 1], s = nearestOnLine(p._pts, j.x, j.y).s, lim = planLimit(p), dl = p._an ? p._an.delay : 0;
+    for (const [end, f] of [[p.a, s / L], [p.b, 1 - s / L]]) if (end < N && f > 0.01) out.push({ t: end, km: p.len * f, min: p.len * f / (lim * 1.609) * 60 + dl * f + CONFIG.junctionTurnMin });
+  }
+  return out;
+}
+function junctionSaving(r, rtFree) {
+  const A = endOptions(r, r.a), B = endOptions(r, r.b); let s = 0, w = 0;
+  for (const a of A) for (const b of B) {
+    if (a.t === b.t) continue;
+    const ft = freeTimeBetween(a.t, b.t); if (!isFinite(ft)) continue;
+    const d = demand(a.t, b.t), share = r.len / Math.max(0.1, r.len + a.km + b.km);
+    s += d * Math.max(0, ft - (rtFree + a.min + b.min)) * share; w += d;
+  }
+  return w > 0 ? s / w : 0;
+}
+// The free-road time a road is measured against: the free roads between its towns, or for a road ending at a junction, its share of the journeys it serves.
+function freeTimeFor(r, rtFree) {
+  const N = S.towns.length;
+  if (r.a < N && r.b < N) return freeTimeNodes(r.a, r.b);
+  if (rtFree == null) rtFree = r.len / (planLimit(r) * 1.609) * 60 + (r._an ? r._an.delay : 0);
+  return rtFree + junctionSaving(r, rtFree);
+}
 // Half of what the time saved is worth to a car driver, with your road flowing freely.
 // Jams on your road do not lower it: they count against reliability instead.
 function suggestTolls(hyp, lv = 0.5) {
-  const ft = freeTimeNodes(hyp.a, hyp.b), rt = roadTime(hyp, 0), lim = effLimit(hyp);
-  const rtFree = hyp.len / (lim * 1.609) * 60 + (hyp._an ? hyp._an.delay : 0);
+  const rt = roadTime(hyp, 0), lim = planLimit(hyp);
+  const rtFree = hyp.len / (lim * 1.609) * 60 + (hyp._an ? hyp._an.delay : 0), ft = freeTimeFor(hyp, rtFree);
   const saving = Math.max(0, Math.min(ft - rtFree, 240));
   const car = clamp(niceToll(saving * vot(0) * lv), 1, maxToll(false));
   return { car, lorry: clamp(niceToll(car * 1.8), 1, maxToll(true)), saving, ft, rt };
@@ -1460,7 +1495,7 @@ function monthTick() {
   for (const r of [...S.roads]) {
     const mine = isMine(r);
     r.openFrac = 1 - Math.min(1, r.closed || 0);
-    if (r.closed > 0) { r.closed = Math.max(0, r.closed - 1); if (r.closed === 0 && mine) toast(`The ${roadName(r)} has reopened.`, 'info'); }
+    if (r.closed > 0) { r.closed = Math.max(0, r.closed - 1); if (r.closed === 0 && mine) wire(`The ${roadName(r)} has reopened.`); }
     if (r.status === 'act') {
       riskTick(r, 'act');
       if (r.sm <= 1 && mine && actRefused(r)) continue;
@@ -1477,7 +1512,7 @@ function monthTick() {
 
   // 2. events and weather
   const ev = S.events, mon = S.m % 12;   // 0 = January
-  ['winter', 'boom', 'recession'].forEach((k) => { if (ev[k] > 0) { ev[k]--; if (!ev[k]) toast(k === 'winter' ? 'The harsh winter is over.' : k === 'boom' ? 'The trade boom has eased off.' : 'Trade has recovered.', 'info'); } });
+  ['winter', 'boom', 'recession'].forEach((k) => { if (ev[k] > 0) { ev[k]--; if (!ev[k]) wire(k === 'winter' ? 'The harsh winter is over.' : k === 'boom' ? 'The trade boom has eased off.' : 'Trade has recovered.'); } });
   if (mon === 11 && rand() < CONFIG.winterChance) { ev.winter = 3; toast('A harsh winter has set in. Expect more accidents, faster wear, snow on high ground and building work stopped in the hills for three months.', 'bad'); }
   if (!ev.boom && rand() < 0.015) { ev.boom = 12; toast('Trade boom! The mills and docks are busy and lorry traffic is up for a year.', 'good'); }
   if (!ev.recession && S.m > 24 && rand() < 0.012) { ev.recession = 12; toast('Trade has slumped. Traffic will be down for a year.', 'bad'); }
@@ -1569,8 +1604,8 @@ function monthTick() {
   for (let i = 0; i < S.towns.length; i++) {
     if (S.roads.some((r) => r.kind === 'bypass' && r.a === i)) continue;
     const ratio = centreDelay(i) / centreBase(i);
-    if (ratio > 1.35 && S.towns[i].thru > 600 && (S.prompt[i] || 0) <= S.m) {
-      S.prompt[i] = S.m + 36;
+    if (ratio > 1.35 && S.towns[i].thru > 600 && (S.prompt[i] || 0) <= S.m && (S.promptAt == null || S.promptAt <= S.m - 24) && S.roads.some((r) => isMine(r) && (r.a === i || r.b === i))) {
+      S.prompt[i] = S.m + 120; S.promptAt = S.m;   // one suggestion every two years at most, for towns your roads serve
       const ti = i;
       toast(`Traffic is crawling through ${S.towns[i].name}. A bypass could pay.`, 'info', () => { setMode('bypass'); bypassPreview(ti); });
     }
@@ -1687,7 +1722,7 @@ function contractsTick() {
   for (const t of [...S.tenders]) if (t.type !== 'relet' && !t.invite && S.m >= t.expires) {
     S.tenders = S.tenders.filter((x) => x !== t);
     const bids = rivalBids(t), win = bids[0];
-    if (win) { awardTender(t, coById(win.co), win.bid); const f = win.name; toast(`The ${S.towns[t.a].name}–${S.towns[t.b].name} tender closed and went to ${f}${f.endsWith('.') ? '' : '.'}`, 'info'); }
+    if (win) { awardTender(t, coById(win.co), win.bid); const f = win.name, msg = `The ${S.towns[t.a].name}–${S.towns[t.b].name} tender closed and went to ${f}${f.endsWith('.') ? '' : '.'}`; if (t.myBid || t.myTried) toast(msg, 'info'); else wire(msg); }
   }
   for (const r of [...S.roads]) if (r.contract && r.contract.type !== 'dandb' && r.status === 'open' && S.m >= r.contract.end && !r.reletOpen) handOver(r, false);
   if (S.m >= S.nextTender) {
@@ -1735,7 +1770,7 @@ function spawnTender() {
     const inv = inviteTarget(t);
     if (inv && inv !== 'me') {   // a rival the government trusts gets it without a tender
       const co = coById(inv); awardTender(t, co, t.fair);
-      press(`${coInfo(co).name} is given the ${A.name}–${B.name} road without a tender.`);
+      wire(`${coInfo(co).name} is given the ${A.name}–${B.name} road without a tender.`);
       return;
     }
     S.tenders.push(t);
@@ -2156,7 +2191,7 @@ function companiesTick() {
     if (jan) { payDividend(co); raiseCapital(co, leader()); }
   });
   const act = activeCos(), L = leader(), chal = act.filter((c) => c.id !== L.id);
-  const ramp = DIF().ramp ? Math.min(1, 0.4 + 0.6 * S.m / DIF().ramp) : 1;   // on Hard the rivals take a few years to reach full stride
+  const ramp = DIF().ramp ? Math.min(1, 0.3 + 0.7 * S.m / DIF().ramp) : 1;   // on Hard the rivals take a few years to reach full stride
   for (let k = 0; k < DIF().picks; k++) if (act.length && rand() < DIF().build * ramp) rivalConsiderBuild(pick(act));
   // when one company dominates, investors back the challengers and they build more
   if (L.press > 0 && chal.length) for (let k = 0; k < 2; k++) if (rand() < DIF().build * L.press) rivalConsiderBuild(pick(chal), true);
@@ -2231,8 +2266,8 @@ function rivalTry(co, i, j, pts, attack) {
   r.risk = makeRegister(an, 'target', false, { std });
   S.roads.push(r); commitCredit(co.id, r);
   co.cash -= rk.upfront; co.built++;
-  if (attack) toast(`${info.name} is building its own ${roadName(r)} alongside yours, to take your traffic.`, 'bad', () => { selectRoad(r.id); const p = roadMid(r); panTo(p[0], p[1]); });
-  else toast(`${info.name} has started on a new ${roadName(r)}.`, 'info', () => { selectRoad(r.id); const p = roadMid(r); panTo(p[0], p[1]); });
+  if (attack) toast(`${info.name} is building its own ${roadName(r)} alongside yours, ${GAP_WHY[attack] || 'to take your traffic'}.`, 'bad', () => { selectRoad(r.id); const p = roadMid(r); panTo(p[0], p[1]); });
+  else wire(`${info.name} has started on a new ${roadName(r)}.`);
   return 'built';
 }
 // A route that runs beside an existing road, bowed out so the two are separate.
@@ -2240,6 +2275,16 @@ function parallelRoute(i, j, side) {
   const A = S.towns[i], B = S.towns[j], dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy), off = side * between(0.06, 0.1) * L;
   return [[A.x, A.y], [+((A.x * 2 + B.x) / 3 - dy / L * off).toFixed(3), +((A.y * 2 + B.y) / 3 + dx / L * off).toFixed(3)], [+((A.x + B.x * 2) / 3 - dy / L * off).toFixed(3), +((A.y + B.y * 2) / 3 + dx / L * off).toFixed(3)], [B.x, B.y]];
 }
+// Competition on the same route: a rival builds alongside an existing toll road only where that road is failing
+// the people who use it. Tolls well above what the time saved is worth, traffic jammed, or the surface worn out.
+function routeGap(r) {
+  if (r.kind !== 'road' || r.status !== 'open' || (r.contract && r.contract.type === 'shadow')) return null;
+  if (valueRatio(r) > 0.7) return 'tolls';
+  if ((r.vol || 0) / roadCap(r) > 1.05) return 'jams';
+  if (r.cond < 40) return 'repair';
+  return null;
+}
+const GAP_WHY = { tolls: 'where drivers say your tolls are too high', jams: 'where your traffic is jammed', repair: 'where your surface is worn out' };
 // Once in a while a rival looks for a new road. Aggressive ones sometimes go after your best road,
 // and any rival may go after the best roads of a company that carries most of the traffic.
 function rivalConsiderBuild(co, challenge) {
@@ -2247,15 +2292,15 @@ function rivalConsiderBuild(co, challenge) {
   if (roads.length >= maxRoads(co) + (challenge ? 4 : 0) || roads.filter((r) => r.status === 'act' || r.status === 'build').length >= maxBuilding(co)) return;
   if (co.cash - 3000 * costIdx() + creditRoom(co) < 5000 * costIdx() || co.pm < 0 || monopolyBlocked(co.id)) return;
   if (L.press > 0.3 && L.id !== co.id && !(L.me && controls(co.id)) && rand() < 0.5 * L.press) {
-    const targets = S.roads.filter((r) => (L.me ? isMine(r) : r.owner === L.id) && r.kind === 'road' && r.status === 'open' && isTownNode(r.a) && isTownNode(r.b) && (r.pm || 0) > 100 &&
+    const targets = S.roads.filter((r) => (L.me ? isMine(r) : r.owner === L.id) && r.kind === 'road' && r.status === 'open' && isTownNode(r.a) && isTownNode(r.b) && (r.pm || 0) > 100 && routeGap(r) &&
       !S.roads.some((q) => q !== r && q.kind === 'road' && ((q.a === r.a && q.b === r.b) || (q.a === r.b && q.b === r.a)))).sort((a, b) => b.pm - a.pm);
-    if (targets.length) { const t = targets[Math.floor(rand() * Math.min(3, targets.length))]; if (rivalTry(co, t.a, t.b, parallelRoute(t.a, t.b, rand() < 0.5 ? 1 : -1), L.me) !== 'skip') return; }
+    if (targets.length) { const t = targets[Math.floor(rand() * Math.min(3, targets.length))]; if (rivalTry(co, t.a, t.b, parallelRoute(t.a, t.b, rand() < 0.5 ? 1 : -1), L.me ? routeGap(t) : false) !== 'skip') return; }
   }
   // aggressive rivals go after a player who has become a threat, not a fledgling with a road or two
   if (info.style === 'aggressive' && !controls(co.id) && S.roads.filter((r) => isMine(r) && r.status === 'open').length >= 3 && rand() < DIF().attack) {
-    const T = S.towns, targets = S.roads.filter((r) => isMine(r) && r.kind === 'road' && r.status === 'open' && isTownNode(r.a) && isTownNode(r.b) && (r.pm || 0) > 100 &&
+    const T = S.towns, targets = S.roads.filter((r) => isMine(r) && r.kind === 'road' && r.status === 'open' && isTownNode(r.a) && isTownNode(r.b) && (r.pm || 0) > 100 && routeGap(r) &&
       !S.roads.some((q) => q.owner && q.kind === 'road' && ((q.a === r.a && q.b === r.b) || (q.a === r.b && q.b === r.a)))).sort((a, b) => b.pm - a.pm);
-    if (targets.length) { const t = targets[0]; if (rivalTry(co, t.a, t.b, parallelRoute(t.a, t.b, rand() < 0.5 ? 1 : -1), true) !== 'skip') return; }
+    if (targets.length) { const t = targets[0]; if (rivalTry(co, t.a, t.b, parallelRoute(t.a, t.b, rand() < 0.5 ? 1 : -1), routeGap(t)) !== 'skip') return; }
   }
   const anchors = [co.home, ...roads.flatMap((r) => [r.a, r.b]).filter(isTownNode)];
   const reach = 90 + Math.min(200, S.m * 0.6), T = S.towns, cands = [];
@@ -2277,7 +2322,7 @@ function raiseCapital(co, L) {
   amt = Math.round(amt / 500) * 500;
   if (amt < 5000) return;
   co.cash += amt; co.raisedAt = S.m; co.raised = (co.raised || 0) + amt;
-  toast(`${coInfo(co).name} has raised ${fmtMoney(amt)} from new shareholders to build more roads.`, 'info', () => openPanel('company', co.id));
+  wire(`${coInfo(co).name} has raised ${fmtMoney(amt)} from new shareholders to build more roads.`);
 }
 // ---- mergers between rivals ----
 function considerMerger() {
@@ -2297,15 +2342,15 @@ function mergersTick() {
     if (S.m < g.at) continue;
     S.mergers = S.mergers.filter((x) => x !== g);
     const b = coById(g.buyer), t = coById(g.target);
-    if (activeCos().length <= 3) { if (b && t && !t.gone) toast(`${coInfo(b).name} has dropped its bid for ${coInfo(t).name}.`, 'info'); continue; }   // keep at least three rivals
-    if (!b || !t || b.gone || b.bust || t.gone || t.bust) { if (t && t.gone && !t.goneTo) toast(`${coInfo(b).name}'s bid for ${coInfo(t).name} has lapsed.`, 'info'); continue; }
+    if (activeCos().length <= 3) { if (b && t && !t.gone) wire(`${coInfo(b).name} has dropped its bid for ${coInfo(t).name}.`); continue; }   // keep at least three rivals
+    if (!b || !t || b.gone || b.bust || t.gone || t.bust) { if (t && t.gone && !t.goneTo) wire(`${coInfo(b).name}'s bid for ${coInfo(t).name} has lapsed.`); continue; }
     for (const r of roadsOf(t)) r.owner = b.id;
     b.cash += t.cash - g.price; b.debt += t.debt + t.hidden;
     if (t.blocks) { const pay = Math.round(g.price * t.blocks / CONFIG.shareBlocks); S.cash += pay; toast(`Your ${t.blocks * 10}% of ${coInfo(t).name} was bought out for ${fmtMoney(pay)}.`, 'good'); }
     t.gone = true; t.goneTo = b.id; t.goneAt = S.m; t.blocks = 0; S.lastMerger = S.m;
     S.offers = S.offers.filter((o) => o.co !== t.id);
     refreshLinks();
-    toast(`${coInfo(b).name} has taken over ${coInfo(t).name}. Its roads now carry ${coInfo(b).short} colours.`, 'bad', () => openPanel('company', b.id));
+    wire(`${coInfo(b).name} has taken over ${coInfo(t).name}. Its roads now carry ${coInfo(b).short} colours.`);
   }
 }
 // ---- concessions re-let by tender ----
@@ -2344,7 +2389,7 @@ function resolveRelet(t) {
 }
 function rivalRoadOpened(r) {
   const co = coById(r.owner);
-  if (co) toast(`${coInfo(co).name} has opened its ${roadName(r)}.`, 'info', () => selectRoad(r.id));
+  if (co) wire(`${coInfo(co).name} has opened its ${roadName(r)}.`);
 }
 function rivalAccident(r) {
   const co = coById(r.owner), cost = Math.round(CONFIG.accidentCost * runIdx() * accSev() * between(0.7, 1.3));
@@ -2354,8 +2399,8 @@ function rivalAccident(r) {
 function rivalHandOver(r, dandb) {
   const co = coById(r.owner);
   toTrunk(r);
-  if (dandb && co) { co.cash += r.contract.fee; shock(co.id, 2); record(co.id, r.risk && r.risk.pen ? 1 : 4); toast(`${coInfo(co).name} has finished the ${roadName(r)} for the government. It is now a free trunk road.`, 'info'); }
-  else if (co) { record(co.id, r.cond < 70 ? -5 : 3); toast(`The concession on ${coInfo(co).name}'s ${roadName(r)} has ended. It is now a free trunk road.`, 'info'); }
+  if (dandb && co) { co.cash += r.contract.fee; shock(co.id, 2); record(co.id, r.risk && r.risk.pen ? 1 : 4); wire(`${coInfo(co).name} has finished the ${roadName(r)} for the government. It is now a free trunk road.`, 'info'); }
+  else if (co) { record(co.id, r.cond < 70 ? -5 : 3); wire(`The concession on ${coInfo(co).name}'s ${roadName(r)} has ended. It is now a free trunk road.`); }
 }
 // ---- tenders ----
 function rivalBids(t) {
@@ -2385,7 +2430,7 @@ function distressSale(co) {
   co.soldAt = S.m; worst.owner = 'rcv';
   S.auctions.push({ id: 'a' + S.nextId++, road: worst.id, from: co.id, value: v, reserve: Math.max(500, Math.round(v * 0.7 / 250) * 250), bid: Math.max(500, Math.round(v * 0.7 / 250) * 250), expires: S.m + CONFIG.auctionMonths, distress: true });
   co.cash += Math.round(v * 0.5 / 50) * 50; co.debt += Math.round(v * 0.5 / 50) * 50;   // the bank advances half against the sale
-  news(`${coInfo(co).name} is short of cash and has put its ${roadName(worst)} up for auction.`, () => openPanel('companies'));
+  wire(`${coInfo(co).name} is short of cash and has put its ${roadName(worst)} up for auction.`);
   return true;
 }
 // With few rivals left, the banks prefer a rescue: part of the debt is written off and the weakest road is sold.
@@ -2625,7 +2670,7 @@ function leagueHTML() {
 function panelCompanies() {
   const all = S.roads.filter((r) => r.kind === 'road' && (r.status === 'open' || r.status === 'works'));
   const mine = all.filter(isMine).length;
-  let h = `<div class="ph">Companies</div><div class="sub">You own ${mine} of the ${all.length} open toll roads in Britain</div>` + leagueHTML();
+  let h = `<div class="ph">Companies</div><div class="sub">You own ${mine} of the ${all.length} open toll roads in Britain</div>` + leagueHTML() + wireHTML();
   for (const o of S.offers) {
     const r = S.roads.find((x) => x.id === o.road), co = coById(o.co); if (!r || !co) continue;
     h += `<div class="card hl"><div class="row"><b>Offer for your ${roadName(r)}</b></div><div class="note">${coSwatch(co)}${esc(coInfo(co).name)} offers <b>${fmtMoney(o.price)}</b>. Lapses ${fmtDate(o.expires)}.</div><div class="btns">${btn('Details', 'offerShow', { v: o.id })}${btn('Decline', 'offerNo', { v: o.id })}${btn(`Sell ${fmtMoney(o.price)}`, 'offerYes', { v: o.id }, 'pri')}</div></div>`;
@@ -2867,8 +2912,8 @@ function liveRoads(id) { return S.roads.filter((r) => (id ? r.owner === id : !r.
 // Minutes a car driver saves by using the road when it is flowing freely, against the free road or the
 // town centre as they are now. Jams on the toll road itself count under reliability instead.
 function roadSaving(r) {
-  const lim = effLimit(r), ff = r.kind === 'bypass' ? Math.PI * r.R * CONFIG.bypassTransitFactor / (lim * 1.609) * 60 : r.len / (lim * 1.609) * 60 + (r._an ? r._an.delay : 0);
-  let s = (r.kind === 'bypass' ? centreDelay(r.a) : freeTimeNodes(r.a, r.b)) - ff;
+  const lim = planLimit(r), ff = r.kind === 'bypass' ? Math.PI * r.R * CONFIG.bypassTransitFactor / (lim * 1.609) * 60 : r.len / (lim * 1.609) * 60 + (r._an ? r._an.delay : 0);
+  let s = (r.kind === 'bypass' ? centreDelay(r.a) : freeTimeFor(r, ff)) - ff;
   if (!isFinite(s)) s = r.len * 2;
   return clamp(s, 0, 240);
 }
@@ -2991,7 +3036,7 @@ function standingTick() {
     const was = !!e.champion; e.champion = championCheck(e, o, sh);
     if (e.champion !== was) {
       if (!id) { press(e.champion ? `${myName()} hailed as a national champion of the roads` : `${myName()} is no longer the government's favourite road company`); if (e.champion) sfx('good'); }
-      else if (e.champion) press(`${entName(id)} hailed as a national champion of the roads`);
+      else if (e.champion) wire(`${entName(id)} hailed as a national champion of the roads`);
     }
     const s = stanceParts(id, o, sh); e._sp = s;
     e.gov = clamp(e.gov + (s.target - e.gov) * CONFIG.stanceSpeed, 0, 100);
@@ -3037,10 +3082,10 @@ function setCommittee(id, why) {
     if (r.tollCar > r.comCap) { lines.push(`${roadName(r)}: ${fmtD(r.tollCar)} to ${fmtD(r.comCap)}`); r.tollCar = r.comCap; r.tollLorry = Math.min(r.tollLorry, r.comCap * 2); }
   }
   record(id, -3);
-  if (id) return press(`Select Committee to examine ${entName(id)}'s tolls. Its tolls are capped.`);
+  if (id) return wire(`Select Committee to examine ${entName(id)}'s tolls. Its tolls are capped.`);
   if (!S.committee) S.committee = e.committee;
   const reason = why === 'opinion' ? 'Members have had a stream of complaints from drivers about your tolls and roads.' : 'The government has lost patience with how you run your roads.';
-  letter('Select Committee on Toll Roads', `<p>${reason} A Select Committee has inquired, and for up to ten years your tolls may not exceed the suggested toll, about half of what drivers save in time. While it sits the newspapers are full of it.</p>${lines.length ? `<p class="note">${lines.slice(0, 6).map(esc).join('<br>')}${lines.length > 6 ? '<br>and others' : ''}</p>` : ''}<p class="note">Win back public opinion and government stance and the caps can be lifted after two years. If opinion is still poor after ten, they are renewed.</p>`, [{ label: 'Understood', act: 'closeModal', pri: true }], 'Select Committee caps your tolls.');
+  letter('Select Committee on Toll Roads', `<p>${reason} A Select Committee has inquired, and for up to ten years your tolls may not exceed 85% of the suggested toll, a little under half of what drivers save in time. While it sits the newspapers are full of it.</p>${lines.length ? `<p class="note">${lines.slice(0, 6).map(esc).join('<br>')}${lines.length > 6 ? '<br>and others' : ''}</p>` : ''}<p class="note">Win back public opinion and government stance and the caps can be lifted after two years. If opinion is still poor after ten, they are renewed.</p>`, [{ label: 'Understood', act: 'closeModal', pri: true }], 'Select Committee caps your tolls.');
   sfx('bad');
 }
 function liftCommittee(id) {
@@ -3059,7 +3104,7 @@ function committeesTick() {
         if (e.rep >= CONFIG.liftOpinion) { liftCommittee(id); continue; }
         e.committee.until = S.m + 60;   // not reformed: the caps are renewed, and it is in the papers again
         e.mem = clamp((e.mem || 0) - 4, -20, 0);
-        if (id) press(`The Select Committee renews its caps on ${entName(id)}'s tolls for five years.`);
+        if (id) wire(`The Select Committee renews its caps on ${entName(id)}'s tolls for five years.`);
         else toast('The Select Committee has renewed its caps on your tolls for five more years. Win back public opinion to have them lifted.', 'bad', () => openPanel('standing'));
       }
       for (const r of liveRoads(id)) if (r.kind === 'road' && (r.comCap == null || S.m % 12 === 0) && !(r.contract && r.contract.type === 'shadow')) {   // new roads are capped too, and caps follow the suggested toll
@@ -3430,7 +3475,7 @@ function noteLate(id) { const e = entOf(id); if (e) { e.trk = e.trk || { neg: []
 function creditTick() {
   const br = bankRate();
   if (S.lastBR != null && Math.abs(br - S.lastBR) >= 0.0099) {
-    if (Math.abs(br - S.lastBR) >= 0.015 || br >= 0.07 || br <= 0.02) news(`Bank Rate ${br > S.lastBR ? 'rises' : 'falls'} to ${pct1(br)}. ${S.loan > 0 ? `Your bank loan now costs ${pct1(rateFor(null))} a year.` : ''}`, () => openPanel('finances'));
+    if (Math.abs(br - S.lastBR) >= 0.015 || br >= 0.07 || br <= 0.02) { const t = `Bank Rate ${br > S.lastBR ? 'rises' : 'falls'} to ${pct1(br)}.`; if (S.loan > 0) news(`${t} Your bank loan now costs ${pct1(rateFor(null))} a year.`, () => openPanel('finances')); else wire(t); }
   }
   S.lastBR = br;
   for (const [id, e] of standingEnts()) {
@@ -3450,7 +3495,7 @@ function creditTick() {
       if (!id) {
         const up = C.n > was;
         toast(`${up ? 'Good news: the bank has raised' : 'The bank has cut'} your ${creditWord()} from ${RATINGS[was]} to ${RATINGS[C.n]}. Your bank loan now costs ${pct1(rateFor(null))} a year${up ? '' : ` and the bank will lend up to ${fmtMoney(creditLimit(null, B))} in all`}.`, up ? 'good' : 'bad', () => openPanel('finances'));
-      } else if (C.n <= 1 && was > 1) news(`${coInfo(e).name}'s ${creditWord()} falls to ${RATINGS[C.n]}. Its bankers are worried.`, () => openPanel('company', id));
+      } else if (C.n <= 1 && was > 1) wire(`${coInfo(e).name}'s ${creditWord()} falls to ${RATINGS[C.n]}. Its bankers are worried.`, () => openPanel('company', id));
     } else if (!id && out < 0 && C.out >= 0 && !C.warned && C.n > 0) {
       C.warned = true;
       toast(`The bank warns that your ${creditWord()} could fall to ${RATINGS[C.n - 1]} within a year unless you borrow less or earn more.`, 'bad', () => openPanel('finances'));
@@ -3946,7 +3991,7 @@ function crossTech(kind) {
 }
 const transporterOffered = () => TECH_EXIST || yNow() < 1940;
 const shieldsNow = () => yNow() >= 1995;                                    // cable-stayed bridges with wind shields
-function maxLanes(r) { return r.std === 4 ? 4 : 3; }   // motorways can be widened to four lanes each way
+function maxLanes(r) { return r.std === 4 ? (yNow() >= 2006 ? 5 : 4) : 3; }   // motorways can be widened to four lanes each way, five with all-lane running
 function stdAvail(i) { return (STANDARDS[i].from || 0) <= yNow(); }
 // what a well-run road of the day is expected to be: rivals bring old roads up to this
 function expStd() { const y = yNow(); return y >= 1990 ? 4 : y >= 1975 ? 3 : y >= 1960 ? 2 : y >= 1945 ? 1 : 0; }
@@ -4028,6 +4073,7 @@ const TECH = [
   { y: 1990, k: 'cctv', t: 'CCTV and lane signals let control rooms spot and manage incidents.' },
   { y: 1995, k: 'shields', t: 'Cable-stayed bridges with wind shields: new long bridges no longer close in gales.' },
   { y: 2000, k: 'cams', t: 'Average speed cameras keep traffic to the limit.' },
+  { y: 2006, k: 'alr', t: 'All-lane running: busy motorways can be widened to five lanes each way.' },
   { y: 2012, k: 'charge', t: 'Electric cars arrive. Fit rapid chargers at your petrol stations, or lose their trade as drivers switch.' },
 ];
 const GOV_LATE = [
@@ -4072,7 +4118,9 @@ function techTick() {
       const miss = KIT.filter((it) => kitFor(r, it) && !kitHas(r, it) && it.from + KIT_EXPECT + late <= y);
       if (miss.length) { const c = kitCost(r, miss); if (co.cash - c > CONFIG.coReserve * costIdx()) { co.cash -= c; fitKit(r, miss); } }
       // old roads brought up to the standard of the day
-      if (r.std < expStd() && st !== 'cheapskate' && r.kind === 'road' && (r.vol || 0) > 800) {
+      // and, like a good player, a jammed road already at full width goes up a standard
+      const jammed = r.lanes >= maxLanes(r) && (r.vol || 0) / roadCap(r) > 1.05 && r.std < STANDARDS.length - 1;
+      if ((r.std < expStd() || jammed) && st !== 'cheapskate' && r.kind === 'road' && (r.vol || 0) > 800) {
         const c = costStd(r), res = CONFIG.coReserve * costIdx();
         if (c != null && co.cash + creditRoom(co) * 0.5 - c > res) {
           const need = Math.max(0, c + res - co.cash); co.debt += need; co.cash += need - c;
@@ -4589,8 +4637,8 @@ const STOCK_ACTIONS = {
 // ---- the Monopolies Commission (from 1948): a company above 70% of toll traffic three years running must sell roads ----
 function divestCheck() {
   if (S.m % 12 !== 6 || yearOf(S.m) < CONFIG.monopolyFrom) return;
-  const L = leader(), k = L.me ? 'me' : L.id;
-  if (!k || L.share <= 0.7) { S.over70 = null; return; }
+  const L = leader(), k = L.me ? 'me' : L.id, e = k ? entOf(L.id) : null, cap = e && e.rep < 25 ? 0.5 : 0.7;   // a company the public detests is broken up from half the traffic
+  if (!k || L.share <= cap) { S.over70 = null; return; }
   if (!S.over70 || S.over70.k !== k) S.over70 = { k, n: 0 };
   if (++S.over70.n < 3) return;
   S.over70 = null;
@@ -4599,8 +4647,8 @@ function divestCheck() {
   const own = live.filter((r) => (r.owner || 'me') === k && r.owner !== 'rcv' && !(r.contract && r.contract.type === 'dandb')).sort((a, b) => vk(b) - vk(a));
   const sold = [], seller = k === 'me' ? null : coById(k);
   for (const r of own.slice(2)) {   // the two busiest roads stay: the Commission breaks up the network, not the core
-    if (have <= 0.6 * tot) break;
-    if (have - vk(r) < 0.5 * tot) continue;
+    if (have <= (cap - 0.1) * tot) break;
+    if (have - vk(r) < (cap - 0.2) * tot) continue;
     const price = roadValue(r, true).value;
     const buyers = activeCos().filter((c) => c.id !== k && c.cash + creditRoom(c) >= price).sort((a, b) => (trafficShares()[a.id] || 0) - (trafficShares()[b.id] || 0));
     let co = buyers[0];
@@ -4611,7 +4659,7 @@ function divestCheck() {
   }
   if (!sold.length) return;
   const who = seller ? coInfo(seller).name : myName();
-  if (!seller) letter('The Monopolies Commission orders a sale', `<p>${esc(myName())} has carried over 70% of the country's toll traffic for three years. The Commission has ordered the sale of ${sold.length} road${sold.length > 1 ? 's' : ''} at a fair valuation:</p><table>${sold.map(([r, co, p]) => `<tr><td>${esc(roadName(r))}</td><td>to ${esc(coInfo(co).short)}</td><td>${fmtMoney(p)}</td></tr>`).join('')}</table><p class="note">Your two busiest roads stay with you. Staying under 70% avoids another order.</p>`, [{ label: 'Carry on', act: 'closeModal', pri: true }], `The Monopolies Commission has made you sell ${sold.length} roads.`);
+  if (!seller) letter('The Monopolies Commission orders a sale', `<p>${esc(myName())} has carried over ${Math.round(cap * 100)}% of the country's toll traffic for three years${cap < 0.7 ? ', and the public will not stand for it' : ''}. The Commission has ordered the sale of ${sold.length} road${sold.length > 1 ? 's' : ''} at a fair valuation:</p><table>${sold.map(([r, co, p]) => `<tr><td>${esc(roadName(r))}</td><td>to ${esc(coInfo(co).short)}</td><td>${fmtMoney(p)}</td></tr>`).join('')}</table><p class="note">Your two busiest roads stay with you. Staying under ${Math.round(cap * 100)}% avoids another order.</p>`, [{ label: 'Carry on', act: 'closeModal', pri: true }], `The Monopolies Commission has made you sell ${sold.length} roads.`);
   else news(`The Monopolies Commission has ordered ${who} to sell ${sold.length} road${sold.length > 1 ? 's' : ''} to smaller companies.`);
   S.divests = (S.divests || 0) + 1;
 }
@@ -4619,6 +4667,13 @@ function refloatFor(co, cash) {
   Object.assign(co, { gone: false, bust: false, cash: Math.round(cash / 500) * 500, debt: 0, blocks: 0, bustM: 0, pm: 0, rep: 55, gov: null, rec: 0, mem: 0, good: 0, committee: null, champion: false, wars: {}, raisedAt: S.m, refloated: S.m, ddAt: null, dd: null, trk: { neg: [], late: [] }, crCommit: null, op12: 0, int12: 0 });
   delete co.goneTo; delete co.goneAt; delete co.bustAt; delete co.natAt; delete co.rescuedAt;
   if (co.cr) co.cr = { s: 3, n: 3, h: [], out: 0, warned: false };
+}
+
+// ---- business news: routine news about other companies is listed in the Office, not sent as a telegram ----
+function wire(t) { if (!S || !t) return; S.wire = S.wire || []; S.wire.unshift({ m: S.m, t }); if (S.wire.length > 24) S.wire.length = 24; }
+function wireHTML() {
+  const W = (S.wire || []).slice(0, 10); if (!W.length) return '';
+  return `<div class="sec"><h4>Business news</h4>${W.map((w) => `<div class="press"><small>${fmtDate(w.m)}</small>${esc(w.t)}</div>`).join('')}</div>`;
 }
 
 /* =============================== SOUND ============================== */
@@ -6141,7 +6196,7 @@ function panelRoad(r) {
     h += registerHTML(r);
   }
   if (r.status !== 'act' && r.status !== 'build') {
-    const ft = byp ? centreDelay(r.a) : freeTimeNodes(r.a, r.b);
+    const ft = byp ? centreDelay(r.a) : freeTimeFor(r);
     const yt = byp ? bypassTime(r, 0) : roadTime(r, 0);
     h += `<div class="sec"><h4>Traffic and money</h4>`;
     h += row('Vehicles a day', `${fmtNum(r.cars + r.lorries)} <small>incl. ${fmtNum(r.lorries)} lorries</small>`);
@@ -6168,6 +6223,7 @@ function panelRoad(r) {
     if (r.status !== 'act' && r.status !== 'build') { const vr = valueRatio(r), sv = roadSaving(r); h += row('Toll against time saved', `${Math.round(vr * 100)}% <small>of ${fmtD(Math.max(2, sv * vot(0)))}</small>`, vr > 0.8 ? 'badt' : vr > 0.6 ? 'warnt' : 'goodt') + `<div class="note">Drivers save about ${fmtTime(sv)}, worth ${fmtD(sv * vot(0))} to them. Tolls under half of that feel fair and lift public opinion; over 60% they start to rankle. Big rises sour it for a year or so.</div>`; }
   }
   if (UI.forecast && UI.forecast.id === r.id) h += `<div class="note">At these settings traffic should settle at about <b style="color:var(--cream)">${fmtNum(UI.forecast.veh)}</b> vehicles a day, about ${fmtMoney(UI.forecast.inc)} a month.</div>`;
+  if (r.kind === 'road' && (r.a >= S.towns.length || r.b >= S.towns.length)) h += `<div class="note">This road ends at a junction. Its time saving, and so its tariff toll, comes from the journeys it serves on to the towns along the road it joins, shared by the distance driven on each.</div>`;
   if (multi && !(r.contract && r.contract.type === 'shadow')) {
     h += `<div class="note">One toll for the full length. Drivers joining or leaving at a junction pay pro rata, minimum 1d.</div>`;
     h += `<div class="sect"><div class="srow hd"><span>Section</span><span>Car</span><span>Traffic</span></div>` + r._links.map((L) => `<div class="srow"><span>${esc(nodeName(L.a))} to ${esc(nodeName(L.b))}<small>${fmtKm(r.len * L.frac)}</small></span><span>${fmtD(partToll(r.tollCar, L.frac))}</span><span>${r.lv && r.lv[L.k] != null && isOpen(r) ? fmtNum(r.lv[L.k]) : '–'}</span></div>`).join('') + `</div>`;
@@ -6438,9 +6494,9 @@ function panelHelp() {
     crow('Public opinion', '', 'Safety, tolls against time saved, recent price rises, condition, closures and congestion, and local effects such as bypasses, cafés, lamps, demolition and long works. Accidents knock it, great openings lift it. It sets how readily drivers use your roads, services income, and how often landowners object and navvies strike.') +
     crow('Government stance', '', 'The party in power, your delivery record on government contracts, fair dealing on tolls and safety, public opinion (more so in the year before an election) and a Parliamentary agent if you retain one. Size counts against you only when tolls are high or roads unsafe.') +
     crow(`Calm, ${D.calm} or more`, '', 'Bills go through normally. At 70 or more they pass a month faster and great crossings earn a grant.') +
-    crow(`Watchful, ${D.watch} to ${D.calm}`, '', `No penalties, but a Select Committee follows if public opinion falls below ${CONFIG.committeeOpinion}. Below ${CONFIG.outcryOpinion} a public outcry forces one whatever the government thinks.`) +
+    crow(`Watchful, ${D.watch} to ${D.calm}`, '', `No penalties, but a Select Committee follows if public opinion falls below ${CONFIG.committeeOpinion + (D.comOp || 0)}. Below ${CONFIG.outcryOpinion + (D.outcryOp != null ? D.outcryOp : D.comOp || 0)} a public outcry forces one whatever the government thinks.`) +
     crow(`Wary, ${D.hostile} to ${D.watch}`, '', `New Bills take three months longer, fees double, tolls on new roads are capped, and ${Math.round(D.refuse * 100)}% of Bills are thrown out.`) +
-    crow(`Hostile, under ${D.hostile}`, '', 'As Wary, twice the refusals, and a Select Committee caps your tolls. Caps last ten years, are renewed if public opinion is still poor, and can be lifted after two if you reform.') +
+    crow(`Hostile, under ${D.hostile}`, '', `As Wary, twice the refusals, and a Select Committee caps your tolls at ${Math.round(CONFIG.committeeCap * 100)}% of the suggested toll. Caps last ten years, are renewed if public opinion is still poor, and can be lifted after two if you reform.`) +
     crow('National champion', '', 'A big company that is safe, fair and popular. Its Bills are never thrown out and it is safe from nationalisation.') +
     crow('Nationalisation', '', `A government with a majority that favours public roads may give a company with stance under ${CONFIG.natStance} two years' notice. It pays ${Math.round(CONFIG.natPrice * 100)}% of value. Get above ${CONFIG.natSpare}, or outlast the government, and it is dropped.`) +
     `<div class="note">Governments change at elections on loosely historical dates. New contracts pause the game when they are announced; you can switch that to telegrams in the menu.</div></div>`;
@@ -6457,6 +6513,7 @@ function panelHelp() {
     crow('Upkeep standard', '', 'Routine maintenance on or off for every road, automatic resurfacing below a set condition, and new safety kit fitted when it becomes expected.') + `</div>`;
   h += `<div class="sec"><h4>Reports and the Stock Exchange</h4>` + REPORT_LEVELS.map((L) => crow(L.name, fmtMoney(reportCost(L)), `${L.note} Up to ${L.upto} suggestions.`)).join('') +
     crow('Floating', '', 'Once, with three open roads: sell 25%, 49% or 60% of the company for cash (a poor credit grade sells cheaply). Investors then own that share of each year\'s profit and 30% of it is paid to them each January, unless cash is short or the grade is BB or worse. A company with fast-growing profits gets a better price.') +
+    crow('Monopolies Commission', '', 'From 1948, a company carrying over 70% of the country\'s toll traffic for three years running must sell roads to smaller companies, at a fair price, keeping its two busiest. For a company with public opinion under 25 the limit is 50%.') +
     crow('Hostile bids', '', 'Only when more than half the shares are outside: a rival may bid for them, most often when the share price is low against the company\'s worth (a passed dividend, a poor grade, low opinion). Accepting hands over control and ends your game; fighting costs fees of 3% of your worth and succeeds more often with good opinion and a good credit grade.') + `</div>`;
   h += `<div class="sec"><h4>Technology through time</h4>` + TECH.map((e) => crow(String(e.y), '', e.t)).join('') + `<div class="note">Prices rise with the times: building costs are ${Math.round(costIdx() * 100)}% of 1905's, and a driver's time is worth ${Math.round(timeIdx() * 100)}%. Traffic grows fastest in the post-war boom and slows after 1990. Free roads and cars get faster from the late 1930s, so old, slow toll roads lose traffic unless upgraded.</div></div>`;
   h += `<div class="sec"><h4>The government's roads</h4>` + GOV_EVENTS.map((e) => crow(String(e.y), '', e.t)).join('') + `<div class="note">Councils improve the free roads beside busy toll roads, more often as the years go on.</div></div>`;
