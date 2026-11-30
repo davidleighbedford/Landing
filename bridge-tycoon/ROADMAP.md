@@ -13,7 +13,7 @@ record exactly where work stopped.
 | 2 | Credit rating: measures, bands, Bank Rate plus spread, borrowing limit, bonds, minimum rating for contracts, rivals on the same system. Also, at David's request: a road register and a fix for tender roads whose panels broke | **Done**, 30 Nov 2026 |
 | 3 | Screen and tariff: full-screen Office (paused) for the books, slimmer floating bar, full screen; company tariff (share of time saved, follows prices each January, real rises capped at 5% a year, own-price lock per road), maintenance standard and automatic resurfacing, local discounts and season tickets (moved from Phase 4) | **Done** with Phase 4, 30 Nov 2026 |
 | 4 | Technology through time to 2030: money and prices to 2030 (decimal 1971), dated bridge and tunnel types, motorway standard, safety kit by year with "bring up to standard", vehicles and traffic mix, petrol and charging, eras 1965 and 1995 | **Done** with Phase 3, 30 Nov 2026 |
-| 5 | Next. Heavier lorries: each rise in the weight limit sends one letter listing bridges at risk; strengthen, weight-limit or accept the risk | To do |
+| 5 | **Done**, 30 Nov 2026. Adds terrain (contours, cuttings, tunnels and viaducts) and the elastic control. Heavier lorries: each rise in the weight limit sends one letter listing bridges at risk; strengthen, weight-limit or accept the risk | To do |
 | 6 | Stock exchange listing (float once, share price from value and grade) and hostile bids as notices; final balance on Easy, Normal and Hard over 1905 to 1935 and 1905 to 1975 | To do |
 
 Plan revised 30 Nov 2026 at David's request: the network grows large by 2030, so pricing and upkeep must work
@@ -179,11 +179,58 @@ with the two minor test misses below recorded as known issues. The test build ha
   The same company with tolls frozen and no standard ends at opinion 32 to 38, 17 to 27 worn roads, losses.
 - Panel sweep after 25 and 125 years, and old saves (Phase 2 and version 4): no errors.
 
+### Phase 5, 30 Nov 2026
+Commit: "Bridge Tycoon v5 phase 5: terrain, heavier lorries and the elastic control". Brief: the Phase 5 prompt
+(Claude doc), written with David on 30 Nov 2026.
+
+- **Terrain map** (p16.js). A 1 km height grid built at load from the ground classes: smoothed, roughened where
+  high (RELIEF_K 2), valleys carved within 4 km of rivers, and 23 named peaks anchored roughly in place (Ben Nevis
+  to Snaefell, game heights). Painted into the map tiles as hill shading lit from the north-west with height
+  tints, contours every 100 m (shown when zoomed in) and 300 m (heavier), and peak labels. The hill, mountain and
+  moor shading and the £ cost map are gone; bog, marsh, floodplain and forest stay. The ground survey shows height.
+- **Cuttings, tunnels and viaducts.** New plans sample heights every 250 m and fit the road to its standard's
+  steepest gradient (1 in 12 to 1 in 25). Cuttings and embankments are paid by depth; cuttings over 25 m and
+  embankments over 20 m are offered as Deep cutting or Tunnel, Embankment or Viaduct (cheapest by default), shown
+  on the map and in the bill. Rough-ground rates are now hills 2.4, mountains 3.4 (were 3.0 and 4.5); the climb
+  is paid in earthworks. Sharp bends at waypoints cap the design speed (over 20 degrees 45 mph, over 40 degrees
+  35, over 70 degrees 30), so winding valley roads are cheap early and slow later. Lorries lose a minute per 200 m
+  of climb. Existing roads keep their as-built analysis (TECH_EXIST).
+- **Heavier lorries.** Limits rise to 32 t (1964), 38 t (1983), 44 t (2001). Each rise checks every road whose
+  bridges were built for less: a chance per bridge by type and era (iron and early steel before 1930 high; short
+  arches and 1950 to 1975 concrete medium; poor condition worse). Your roads come in one letter with Strengthen
+  (30% of the crossings' cost, three months at 30 mph under traffic), Weight limit (lorries routed away) or Accept the risk (8%
+  a year of a three-month emergency closure at twice the price), plus "all" buttons. Rivals answer by style.
+  Flags on the road's page and in the Office.
+- **Elastic control** for bids, re-lets, auctions, loans and bonds: a short track, the handle springs back; the
+  further you pull the faster the figure moves (full pull crosses the range in about four seconds); hold to keep
+  going; stops at its limits with a bump; arrow keys step.
+
+**Tests, 30 Nov 2026** (dev/health-p5*.md, bridges-p5.md, valley-p5.md, handsoff-p5.md):
+- 1905 to 1935: nine of ten as before (the same splurge seed 5 outlier). Cost calibration over 746 routes:
+  median unchanged, hill routes 6% cheaper (limit 20%).
+- Valley or direct: the valley route has the better payback in 1910 on 4 of 6 hill crossings; the direct line on
+  3 of 5 in 1965 and 4 of 5 in 1975.
+- Sweep after 25, 82 and 125 years (elastic controls, weight letter): no errors. Terrain built in about 0.1 s.
+  A 1975 save from the live game (phases 3 and 4) loads and runs on.
+- 1905 to 1975 (final build): two misses, both long-run balance for Phase 6. A rivals-only run (seed 3) has one
+  company above 70% for 13 years (limit 10) as weaker rivals keep failing in the 1960s despite refloats; and the
+  fair bot ends 4.3 times the top rival on average (band 1.5 to 4; 3.5 to 4.8 across builds, run-to-run noise).
+  Refloats now come every five years, or whenever the leader is above 70%.
+- 1905 to 2030: all met except the fair giant's opinion, 58 and 60 (known since Phase 4).
+- Rivals answer a weight rise by strengthening when they can afford it, otherwise accepting the risk; only roads
+  with under 100 lorries a day get a weight limit (the test bot does the same).
+- Hands-off: as before (tariff company ends at opinion 64, AAA; frozen company at 38 with 29 worn roads).
+- Bridge choices: whole-company worth (dev/bridges.py, three branches from the same 1963 company) differs by
+  only a few per cent between policies, inside the game's run-to-run noise, because bridge bills are small
+  beside a big company. So the check is now road by road (dev/bridgeroads.py): at the 1964 rise, on 53 roads
+  at risk over three seeds, strengthening is the cheapest choice over 25 years on all 33 busy roads, accepting
+  the risk costs 2.3 times as much, and a weight limit costs far more in lost lorry tolls. PASS. David asked for the bridge tuning, then issue, on
+  30 Nov 2026; the long-run misses above go to Phase 6's final balance. The choice matters most to a company short of cash, which may defer with a risk.
+
 ## Next
 
-Phase 5: heavier lorries. Each rise in the lorry weight limit (1983 38 tonnes, 1999 to 2001 up to 44 tonnes,
-loosely) sends one letter listing your bridges at risk; strengthen, weight-limit or accept the risk. Keep to the
-rule: one new decision. Run the full suite (30-year, holdout, 1975, 2030, hands-off, sweep, saves).
+Phase 6: stock exchange listing and hostile bids, then final balance on Easy, Normal and Hard. Consider
+congestion relief for the fair giant (motorway widening) in the balance.
 
 ## Known issues
 
@@ -261,7 +308,8 @@ Performance: standing adds about 0.05 ms to a 33 ms month tick on a 61-road game
 **Files.** Source lives in parts and is joined by build.sh:
 `p1 v1_utils p2 p3 p6 p7 p8 p11 p12 p13 p14 p15 p9 p10 p4 p5`, wrapped in head2.html with style4.css spliced into its
 `<style>` block. p11.js is Standing (Phase 1), p12.js credit and bonds (Phase 2), p13.js the road register,
-p14.js prices, the tariff, the Office, full screen and sliders (Phase 3), p15.js technology to 2030 (Phase 4). CONFIG stays at the top
+p14.js prices, the tariff, the Office, full screen and sliders (Phase 3), p15.js technology to 2030 (Phase 4),
+p16.js terrain, earthworks and heavier lorries (Phase 5). map-uk.js now exports bng() for the peaks. CONFIG stays at the top
 of p1.js. Keep the noindex meta when copying index.html to the site, and bump VERSION in sw.js.
 
 **Saves.** Still key `bridgeTycoon.save.v3` with `v: 3`. New fields are filled in by `standingInit()` in

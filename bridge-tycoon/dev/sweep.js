@@ -38,16 +38,20 @@ window.runSweep = function () {
   tryDo('office', () => { BT.ACTIONS.office(); for (const [k] of OFFICE_TABS) { BT.ACTIONS.officeTab({ v: k }); check('office ' + k); } if (BT.UI.speed !== 0) throw new Error('office did not pause'); BT.ACTIONS.closePanel(); });
   tryDo('tariff', () => { openPanel('roads'); BT.ACTIONS.tarLv({ d: 1 }); BT.ACTIONS.tarLv({ d: -1 }); BT.ACTIONS.tarLorry({ v: '2.2' }); BT.ACTIONS.tarLorry({ v: '1.8' }); BT.ACTIONS.tarLocal({ v: '1' }); BT.ACTIONS.tarSeason({ v: '1' }); BT.ACTIONS.tarMaint({ v: '1' }); BT.ACTIONS.tarResurf({ v: '50' }); BT.ACTIONS.kitAuto({ v: '1' }); BT.ACTIONS.kitAll(); BT.ACTIONS.tarAll(); check('tariff'); });
   tryDo('road tolls', () => { const r = S.roads.find((x) => !x.owner && x.status === 'open' && !(x.contract && x.contract.type === 'shadow')); if (!r) return; selectRoad(r.id); BT.ACTIONS.toll({ id: r.id, k: 'car', d: 1 }); if (!r.own) throw new Error('toll press did not set own price'); BT.ACTIONS.tollMode({ id: r.id, v: 'tariff' }); BT.ACTIONS.kitRoad({ id: r.id }); check('road ' + r.id); });
-  for (const t of ['contracts', 'finances', 'companies']) tryDo('sliders ' + t, () => {
+  for (const t of ['contracts', 'finances', 'companies']) tryDo('elastic ' + t, () => {
     openPanel(t);
-    for (const el of [...document.querySelectorAll('#panelBody input[data-slide]')]) {
-      for (const v of [el.max, el.min]) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); }
-      el.dispatchEvent(new Event('change', { bubbles: true }));
+    for (const el of [...document.querySelectorAll('#panelBody .elastic')]) {
+      const v0 = +el.dataset.val; ELASTIC.hold(el, 1, 3000); const v1 = +el.dataset.val;
+      if (v1 < v0 || v1 > +el.dataset.max) throw new Error('elastic up went wrong ' + el.dataset.el);
+      ELASTIC.hold(el, -1, 60000); if (+el.dataset.val !== +el.dataset.min) throw new Error('elastic did not stop at its minimum ' + el.dataset.el);
+      ELASTIC.release(el);
     }
-    check('sliders ' + t);
+    const e2 = document.querySelector('#panelBody .elastic i'); if (e2 && !/translateX\(0px\)|^$/.test(e2.style.transform)) throw new Error('handle did not spring back');
+    check('elastic ' + t);
   });
   tryDo('loan slider', () => { openPanel('finances'); BT.ACTIONS.loanStep({ d: 1 }); const l0 = S.loan; BT.ACTIONS.borrow(); if (S.loan < l0) throw new Error('borrow lowered the loan'); BT.ACTIONS.repay(); });
-  tryDo('tariff tick', () => { const m = S.m; tariffTick(); techTick(); });
+  tryDo('tariff tick', () => { const m = S.m; tariffTick(); techTick(); wtTick(); });
+  tryDo('weight letter', () => { const r = S.roads.find((x) => !x.owner && x.kind === 'road' && x.status === 'open'); if (!r) return; r.wtWeak = roadBridges(r); S.wtLetter = { t: 38, at: S.m, roads: [{ id: r.id, ch: null }] }; showWeightLetter(); BT.ACTIONS.wtSet({ id: r.id, v: 'limit' }); BT.ACTIONS.wtDone(); if (!r.wtLim) throw new Error('weight limit not applied'); selectRoad(r.id); check('road with limit'); BT.ACTIONS.wtStrengthen({ id: r.id }); });
   for (const co of activeCos()) tryDo('dd ' + co.id, () => { BT.ACTIONS.coDD({ id: co.id }); });
   tryDo('month after buttons', () => { for (let k = 0; k < 3; k++) BT.monthTick(); });
   tryDo('save and load', () => { if (S.over) return; BT.saveGame(); const s = BT.loadGame(); BT.initState(s); BT.UI.base = assign(); });   // a game that has gone bust has no save to load

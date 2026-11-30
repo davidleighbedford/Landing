@@ -1,0 +1,21 @@
+2 smart {'v': 224441160, 'lim': 4, 'risk': 0, 'op': 66, 'over': False} []
+1 smart {'v': 273450118, 'lim': 7, 'risk': 0, 'op': 65, 'over': False} []
+2 risk {'v': 254464440, 'lim': 0, 'risk': 10, 'op': 67, 'over': False} []
+2 limit {'v': 201730648, 'lim': 22, 'risk': 0, 'op': 67, 'over': False} []
+1 risk {'v': 283842460, 'lim': 0, 'risk': 6, 'op': 67, 'over': False} []
+1 limit {'v': 255632971, 'lim': 30, 'risk': 0, 'op': 64, 'over': False} []
+3 smart {'v': 269819998, 'lim': 4, 'risk': 0, 'op': 66, 'over': False} []
+3 risk {'v': 271489476, 'lim': 0, 'risk': 7, 'op': 66, 'over': False} []
+4 smart {'v': 262503493, 'lim': 6, 'risk': 0, 'op': 70, 'over': False} []
+3 limit {'v': 272216381, 'lim': 20, 'risk': 0, 'op': 65, 'over': False} []
+4 risk {'v': 248199837, 'lim': 0, 'risk': 8, 'op': 69, 'over': False} []
+4 limit {'v': 258347136, 'lim': 28, 'risk': 0, 'op': 67, 'over': False} []
+6 smart {'v': 247185997, 'lim': 3, 'risk': 0, 'op': 69, 'over': False} []
+6 risk {'v': 235922335, 'lim': 0, 'risk': 4, 'op': 67, 'over': False} []
+5 smart {'v': 258168768, 'lim': 10, 'risk': 0, 'op': 68, 'over': False} []
+6 limit {'v': 249534309, 'lim': 18, 'risk': 0, 'op': 66, 'over': False} []
+5 risk {'v': 295058508, 'lim': 0, 'risk': 8, 'op': 68, 'over': False} []
+5 limit {'v': 320351102, 'lim': 33, 'risk': 0, 'op': 64, 'over': False} []
+average worth in 1995, 1905 money: {'smart': 255928, 'risk': 264830, 'limit': 259635}
+smart ahead of accept-every-risk in 2 of 6 seeds; ahead of limit-everything in 3 of 6
+smart beats risk: False | smart well ahead of limit-all: False

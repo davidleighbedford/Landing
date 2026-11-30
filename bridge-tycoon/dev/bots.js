@@ -14,8 +14,9 @@ window.runBot = function (strategy, seed, diff, months, opts) {
   window.BT_TEST = 1;
   BT.seedRandom(seed * 7919 + 13);
   localStorage.clear();
-  BT.initState(BT.newGameState(opts.region || 0, diff)); BT.S.coName = 'Bot Roads Ltd'; BT.S.v5 = 1; BT.S.v5p = 4;
-  BT.settleTraffic(); primeProfits();
+  if (opts.state) { BT.initState(JSON.parse(opts.state)); BT.UI.base = assign(); BT.seedRandom(seed * 104729 + 7); }   // carry on from a saved moment (the bridge test branches here)
+  else { BT.initState(BT.newGameState(opts.region || 0, diff)); BT.S.coName = 'Bot Roads Ltd'; BT.S.v5 = 1; BT.S.v5p = 4;
+  BT.settleTraffic(); primeProfits(); }
   const S = BT.S, T = S.towns, reg = BT.M.regions[opts.region || 0];
   const P = {
     none:       { build: false },
@@ -124,6 +125,11 @@ window.runBot = function (strategy, seed, diff, months, opts) {
       S.offers = [];
     }
     BT.monthTick();
+    if (S.wtLetter) {   // heavier lorries: strengthen busy roads, weight-limit quiet ones (or opts.wt for the bridge test)
+      for (const x of S.wtLetter.roads) { const r = S.roads.find((q) => q.id === x.id); if (!r) continue; const pol = opts.wt || (P.maint === 'min' ? 'risk' : 'smart');
+        x.ch = pol === 'smart' ? (r.lorries > 100 || S.cash > strengthenCost(r) * 3 ? 'strengthen' : 'limit') : pol; }
+      wtDone(); stats.wt = (stats.wt || 0) + 1;
+    }
     BT.NOTICES.q = []; BT.NOTICES.cur = null; BT.UI.held = null;
     if (!document.getElementById('modal').classList.contains('hidden')) BT.ACTIONS.closeModal();
     for (const c of S.companies) { if (c.bust && !wasBust.has(c.id)) { wasBust.add(c.id); stats.busts++; } if (c.rescuedAt != null && wasRescued.get(c.id) !== c.rescuedAt) { wasRescued.set(c.id, c.rescuedAt); stats.rescues++; } }

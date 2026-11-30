@@ -115,7 +115,6 @@ body.office #panelBody{padding:12px 18px calc(24px + var(--sab)) 26px}
 body.office #toasts{left:auto;right:calc(12px + var(--sar));bottom:calc(12px + var(--sab));width:min(320px,40vw)}
 .tmode{margin:2px 0 4px}.tmode button{font-size:12px}
 .pol .seg{min-width:150px}
-.slide{margin:-2px 0 8px}.slide input{width:100%;height:30px;margin:0;accent-color:var(--accent);touch-action:pan-y;cursor:pointer}
 .kit{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:12px;margin:2px 0 6px}
 @media (max-width:760px){.ostat span:first-child{display:none}.otab{padding:0 9px;font-size:12px}}
 /* ---- pinned goal note, banner slip, telegrams ---- */
@@ -373,6 +372,16 @@ button.stat{text-align:left;padding:0}
   -webkit-mask-image:var(--stampmask);mask-image:var(--stampmask);-webkit-mask-size:100% 100%;mask-size:100% 100%}
 .rtg.big{font-size:27px;padding:1px 8px;margin:2px 0}
 .rtg.r6,.rtg.r5,.rtg.r4{color:var(--good)}.rtg.r3{color:#8a6a12}.rtg.r2{color:#b4541c}.rtg.r1,.rtg.r0{color:var(--red)}
+
+#btnOverlay,#overlayLegend{display:none!important}   /* the cost map gave way to contours in Phase 5 */
+.wtrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dotted var(--rule)}.wtrow small{display:block;color:var(--muted);font-size:11.5px}.wtrow .seg button{font-size:11.5px;padding:4px 7px}
+.elastic{position:relative;width:120px;height:26px;margin:-4px 0 8px auto;border-radius:13px;background:var(--paper2);border:1.5px solid var(--ink);box-shadow:inset 0 1px 3px rgba(34,28,21,.25);touch-action:none;cursor:grab}
+.elastic::before,.elastic::after{position:absolute;top:3px;font:700 13px/18px var(--serif);color:var(--muted)}.elastic::before{content:"−";left:9px}.elastic::after{content:"+";right:9px}
+.elastic i{position:absolute;left:calc(50% - 11px);top:1px;width:22px;height:22px;border-radius:50%;background:var(--accent);box-shadow:0 1px 2px rgba(0,0,0,.35);transition:transform .32s cubic-bezier(.34,1.8,.5,1)}
+.elastic.held i{transition:none}.elastic.held{cursor:grabbing}
+.elastic.bump{animation:ebump .16s}
+@keyframes ebump{50%{transform:translateX(2px)}}
+.elastic:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -466,7 +475,7 @@ const CONFIG = {
     [1965, 4.0], [1970, 4.9], [1975, 9.0], [1980, 17], [1985, 23.5], [1990, 30], [1995, 35], [2000, 39], [2005, 44], [2010, 51], [2015, 58], [2020, 63], [2022, 72], [2025, 80], [2030, 90]],
   // Real incomes, flat to 1935 then rising: an hour of time is worth more, and labour costs more.
   realIncome: [[1935, 1], [1950, 1.15], [1960, 1.4], [1973, 1.85], [1980, 1.95], [1990, 2.45], [2000, 2.85], [2007, 3.2], [2010, 3.1], [2020, 3.25], [2030, 3.5]],
-  ground: { flat: 1.0, forest: 1.3, flood: 1.4, moor: 2.0, bog: 2.5, hills: 3.0, mountains: 4.5, town: 3.0, town100: 4.0, city: 6.0 },
+  ground: { flat: 1.0, forest: 1.3, flood: 1.4, moor: 2.0, bog: 2.5, hills: 2.4, mountains: 3.4, town: 3.0, town100: 4.0, city: 6.0 },   // hills and mountains: rough ground; the climb is paid in cuttings, tunnels and viaducts (Phase 5)
   // Crossings are each, scaled by the square root of the standard multiplier.
   cross: {
     stream: 1500,            // under 30 m, masonry arch
@@ -583,6 +592,7 @@ const CTYPE = { concession: 'Concession', dandb: 'Design and build', shadow: 'Sh
 
 /* =============================== DATA =============================== */
 // Ground types: what each costs and why. Grid classes from map-uk.js map onto these keys.
+const OLD_GROUND = { hills: 3.0, mountains: 4.5 };   // before Phase 5, kept for the cost calibration check
 const GROUND = [
   { k: 'flat',      name: 'Flat farmland',             why: 'Straightforward building',              side: '' },
   { k: 'forest',    name: 'Forest',                    why: 'Clearing',                              side: '' },
@@ -660,7 +670,7 @@ const GOALS = [
 const TUTORIAL = [
   ['Welcome to 1905', 'Motor cars are new, and the roads between Britain\'s towns are slow, winding and free. Your company builds faster toll roads. Drag to pan the map and pinch to zoom.'],
   ['Build a road', 'Tap <b>Build</b>, tap a town, tap the map to add waypoints, then tap another town. The route is coloured by cost per km, and the plan shows an itemised bill of quantities.'],
-  ['Know your ground', 'Hold your finger on the map to survey the ground there. Bog, hills, mountains and town land cost more. Rivers, canals and railways need bridges, and estuaries need long bridges or tunnels. The <b>£</b> button shades the whole map by cost.'],
+  ['Know your ground', 'Hold your finger on the map to survey the ground there. Bog and town land cost more, and the contours show the hills: a road that climbs too steeply needs cuttings, tunnels or viaducts, or you can wind it along a valley instead. Rivers, canals and railways need bridges, and estuaries need long bridges or tunnels.'],
   ['Set tolls and speeds', 'Tap your road to set its speed limit and see its tolls. Tolls follow your <b>company tariff</b> in the <b>Office</b>, or a road can have its own price. Too fast and accidents happen. Too slow or too pricey and drivers stay on the free roads.'],
   ['Branches and risk', 'Start or finish a new road on one of your own roads to make a junction. Every plan shows a risk rating and how much it could cost. Bog, mountains, town land and big bridges are where overruns happen. A ground investigation or a fixed-price contract reduces the risk.'],
   ['Rivals', 'Five rival companies build and run roads in their own colours, raise money, merge and fight back with price wars. The <b>Office</b> has a <b>Companies</b> page: see where you stand, buy shares, buy single roads or take them over.'],
@@ -936,15 +946,16 @@ function analyseLines(lines, std = 0, choices = {}, opt = {}) {
   const sm = STANDARDS[std].costMult, skip = opt.skipTown == null ? -1 : opt.skipTown, gf = opt.groundFactor || 1;
   const res = { len: 0, km: {}, waterKm: 0, seaKm: 0, foreignKm: 0, runs: [], crossings: [], lineSegs: [] };
   GROUND.forEach((g) => (res.km[g.k] = 0));
-  const step = 0.25;
+  const step = 0.25, terrain = !TECH_EXIST && !opt.noEarth && typeof earthworks === 'function', prof = [];
   lines.forEach((pts, li) => {
-    let run = null; const segs = [];
+    let run = null; const segs = []; let sAlong = 0;
     for (let i = 0; i < pts.length - 1; i++) {
       const a = pts[i], b = pts[i + 1], L = dist(a, b); res.len += L;
       const n = Math.max(1, Math.ceil(L / step)), parts = [], ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
       let cur = null, start = 0;
       for (let k = 0; k < n; k++) {
         const t = (k + 0.5) / n, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, g = groundAt(x, y, skip), d = L / n;
+        if (terrain) { if (!prof.length || prof[prof.length - 1].li !== li) prof.push({ x: a[0], y: a[1], h: heightAt(a[0], a[1]), d: 0, li, s: sAlong, water: false }); sAlong += d; prof.push({ x, y, h: heightAt(x, y), d, li, s: sAlong - d / 2, water: g.k === 'water' || g.k === 'sea' }); }
         if (g.k === 'sea') res.seaKm += d; else if (g.k === 'foreign') res.foreignKm += d;
         else if (g.k === 'water') {
           res.waterKm += d;
@@ -992,6 +1003,17 @@ function analyseLines(lines, std = 0, choices = {}, opt = {}) {
   for (const p of opt.endJ || []) res.endJ.push({ x: p.x, y: p.y, rn: p.rn, cost: junctionCost(p.x, p.y, std), g: junctionGround(p.x, p.y) });
   res.junctions = res.endJ.length + res.roadX.filter((x) => x.cls === 'junction').length;
   const rxCost = res.roadX.reduce((s, x) => s + x.cost, 0) + res.endJ.reduce((s, x) => s + x.cost, 0);
+  // the hills: cuttings and embankments, or tunnels and viaducts (new plans only)
+  const ew = terrain ? earthworks(prof, std, choices, sm * gf) : null;
+  res.structs = []; res.earthCost = 0; res.climb = 0;
+  if (ew) {
+    ch.cut = ew.cutChoice; ch.fill = ew.fillChoice; res.climb = ew.climb; res.cutTotals = ew.cutTotals; res.fillTotals = ew.fillTotals;
+    res.earthCost = ew.earthCost; res.earthKm = ew.earthKm;
+    for (const r of ew.cutRuns) { if (ch.cut === 'struct') { res.structs.push({ kind: 'tunnel', km: r.km, cost: r.struct, p0: r.p0, p1: r.p1, li: r.li, s0: r.s0, s1: r.s1 }); } else { res.earthCost += r.alt; res.earthKm += r.km; } }
+    for (const r of ew.fillRuns) { if (ch.fill === 'struct') { res.structs.push({ kind: 'viaduct', km: r.km, cost: r.struct, p0: r.p0, p1: r.p1, li: r.li, s0: r.s0, s1: r.s1 }); } else { res.earthCost += r.alt; res.earthKm += r.km; } }
+    res.earthCost = Math.round(res.earthCost / 50) * 50;
+  }
+  const structCost = res.structs.reduce((s, x) => s + x.cost, 0);
   res.choices = ch;
   // costs
   let groundCost = 0, tc = 0, landKm = 0;
@@ -1000,8 +1022,9 @@ function analyseLines(lines, std = 0, choices = {}, opt = {}) {
   res.avgT = tc / Math.max(0.01, landKm);
   res.groundCost = Math.round(groundCost);
   res.waterCost = waterCost;
-  res.crossCost = crossCostSum + waterCost + rxCost;
-  res.cost = Math.round((groundCost + crossCostSum + waterCost + rxCost) / 50) * 50;
+  res.crossCost = crossCostSum + waterCost + rxCost + structCost;
+  res.cost = Math.round((groundCost + crossCostSum + waterCost + rxCost + res.earthCost + structCost) / 50) * 50;
+  { let og = 0; for (const g of GROUND) og += res.km[g.k] * bcpk() * (OLD_GROUND[g.k] || CONFIG.ground[g.k]) * sm * gf; res.oldCost = Math.round((og + crossCostSum + waterCost + rxCost) / 50) * 50; }   // what it cost before Phase 5, for calibration
   res.actFee = opt.noAct ? 0 : Math.round((CONFIG.actFeeBase + CONFIG.actFeePerKm * res.len) * costIdx() / 10) * 10;
   res.total = res.cost + res.actFee;
   res.flatEquiv = Math.round(res.len * bcpk() * sm * gf / 50) * 50;
@@ -1016,9 +1039,17 @@ function analyseLines(lines, std = 0, choices = {}, opt = {}) {
   res.mtnFrac = res.km.mountains / L; res.bogFrac = res.km.bog / L; res.floodKm = res.km.flood;
   res.snowProne = (res.km.moor + res.km.mountains) / L > 0.25;
   res.galeProne = res.runs.some((r) => r.kind !== 'tunnel');
-  res.designCap = res.mtnFrac > 0.15 ? CONFIG.mountainDesignCap : 99;
+  res.designCap = (ew ? ew.steepFrac > 0.3 : res.mtnFrac > 0.15) ? CONFIG.mountainDesignCap : 99;
+  // sharp bends where a winding road changes direction limit its design speed (new plans only)
+  res.bendCap = 99;
+  if (terrain) for (const pts of lines) for (let i = 1; i < pts.length - 1; i++) {
+    const a1 = Math.atan2(pts[i][1] - pts[i - 1][1], pts[i][0] - pts[i - 1][0]), a2 = Math.atan2(pts[i + 1][1] - pts[i][1], pts[i + 1][0] - pts[i][0]);
+    let th = Math.abs(a2 - a1) * 180 / Math.PI; if (th > 180) th = 360 - th;
+    res.bendCap = Math.min(res.bendCap, th > 70 ? 30 : th > 40 ? 35 : th > 20 ? 45 : 99);
+  }
+  res.designCap = Math.min(res.designCap, res.bendCap);
   res.months = Math.ceil(CONFIG.buildMonthsBase + res.len / CONFIG.buildKmPerMonth + res.waterKm * CONFIG.waterMonthsPerKm +
-    res.crossings.filter((c) => ['major', 'highLevel', 'viaduct'].includes(c.cls)).length * 0.5);
+    res.crossings.filter((c) => ['major', 'highLevel', 'viaduct'].includes(c.cls)).length * 0.5 + res.structs.reduce((s, x) => s + x.km, 0) * CONFIG.waterMonthsPerKm);
   res.valid = res.seaKm < 0.1 && res.foreignKm < 0.1 && res.len > 1;
   res.invalidWhy = res.seaKm >= 0.1 ? 'This route crosses open sea. Use a ferry or drag the points back over land.' : res.foreignKm >= 0.1 ? 'This route leaves the UK.' : '';
   // bill of quantities
@@ -1034,7 +1065,9 @@ function analyseLines(lines, std = 0, choices = {}, opt = {}) {
     const e = agg.get(k) || { name: label, what: CROSS[c.cls].name, cls: c.cls, qty: 0, unit: '', rate: c.cost, amount: 0, extra: 0 };
     e.qty++; e.amount += c.cost; e.extra += c.cost; agg.set(k, e);
   }
+  if (res.earthCost > 0) bill.ground.push({ k: 'hills', name: 'Cuttings and embankments', qty: res.earthKm, unit: 'km', rate: res.earthCost / Math.max(0.01, res.earthKm), amount: res.earthCost, extra: res.earthCost });
   bill.crossings = [...agg.values()];
+  for (const x of res.structs) bill.crossings.push({ name: x.kind === 'tunnel' ? 'Tunnel through high ground' : 'Viaduct across a valley', what: CROSS[x.kind].name, cls: x.kind, qty: x.km, unit: 'km', rate: null, amount: x.cost, extra: x.cost });
   for (const r of res.runs) bill.crossings.push({ name: r.name, what: CROSS[r.kind].name, cls: r.kind, qty: r.km, unit: 'km', rate: null, amount: r.cost, extra: r.cost, water: true });
   for (const x of res.roadX) if (x.cls === 'over') bill.crossings.push({ name: x.rn, what: 'overbridge, no connection', cls: 'over', qty: 1, unit: '', rate: x.cost, amount: x.cost, extra: x.cost });
   bill.junctions = [];
@@ -1176,6 +1209,7 @@ function designSpeed(r) { return Math.min(STANDARDS[r.std].design, r._an ? r._an
 function effLimit(r) {
   let l = r.limit;
   if (r.status === 'works') l = Math.min(l, CONFIG.worksSpeedCap);
+  if (r.wtWorks > S.m) l = Math.min(l, 30);   // bridge strengthening under traffic
   if (r.cond < 35) l = Math.min(l, 20);
   return l;
 }
@@ -1189,7 +1223,7 @@ function feTime(e, c) {
 }
 function roadTime(r, c) {
   const lim = effLimit(r), mph = c ? Math.min(lim, lorryMph()) : lim;
-  return r.len / (mph * 1.609) * 60 * bpr((r.vol || 0) / roadCap(r)) + (r._an ? r._an.delay : 0);
+  return r.len / (mph * 1.609) * 60 * bpr((r.vol || 0) / roadCap(r)) + (r._an ? r._an.delay + (c ? (r._an.climb || 0) / 200 : 0) : 0);   // lorries slow on long climbs
 }
 function centreBase(i) { return CONFIG.townDelayBase + CONFIG.townDelaySqrt * Math.sqrt(S.towns[i].pop); }
 function centreDelay(i) { const t = S.towns[i]; return centreBase(i) * bpr((t.thru || 0) / (CONFIG.townCapBase + t.pop * CONFIG.townCapPerK)); }
@@ -1285,7 +1319,7 @@ function assign(extra) {
     const vt = vot(c), pcu = c ? 2 : 1;
     const ec = new Map();
     for (const e of FE) ec.set(e, feTime(e, c));
-    for (const r of roads) { const or = ownerRep(r), rp = repPenalty(or), tf = repTollFactor(or); for (const L of r._links) ec.set(L, linkTime(L, c) + linkToll(L, c) * tf / vt + rp * L.frac); }
+    for (const r of roads) { const or = ownerRep(r), rp = repPenalty(or), tf = repTollFactor(or); for (const L of r._links) ec.set(L, c && r.wtLim ? Infinity : linkTime(L, c) + linkToll(L, c) * tf / vt + rp * L.frac); }   // a weight limit turns heavy lorries away
     const bc = byp.map((b) => (b ? bypassTime(b, c) + tollOf(b, c) * repTollFactor(ownerRep(b)) / vt + repPenalty(ownerRep(b)) : Infinity));
     for (let o = 0; o < NT; o++) {
       const D = [new Float64Array(NN).fill(Infinity), new Float64Array(NN).fill(Infinity)];
@@ -1411,7 +1445,7 @@ function roadMonthly(r) {
   return { inc, svc, run };
 }
 function closeRoad(r, months, why) { if ((r.closed || 0) < months) { r.closed = months; r.closedWhy = why; } }
-const WHY = { accident: 'after an accident', gale: 'by gales', flood: 'by floods', snow: 'by snow' };
+const WHY = { accident: 'after an accident', gale: 'by gales', flood: 'by floods', snow: 'by snow', bridge: 'for emergency bridge work' };
 
 function monthTick() {
   if (S.over) return;
@@ -1539,7 +1573,7 @@ function monthTick() {
   }
 
   // 9. the company tariff, new technology, rival companies and Parliament
-  tariffTick(); techTick();
+  tariffTick(); techTick(); wtTick();
   companiesTick();
   parliamentTick();
   creditTick();
@@ -2852,7 +2886,7 @@ function trafficShares() {
 // What drivers and townsfolk think: safety, value for money, price changes, reliability and local effects.
 function opinionParts(id) {
   const roads = liveRoads(id), e = entOf(id), P = { safety: 0, value: 0, price: 0, rel: 0, local: 0, past: ((e && e.mem) || 0) + ((e && e.good) || 0), inquiry: e && e.committee ? -9 : 0 };
-  let W = 0, risk = 0, rho = 0, rise = 0, cond = 0, shut = 0, cong = 0, poor = 0, unkept = 0, cafes = 0, lit = 0, works = 0, byp = 0, townKm = 0;
+  let wlim = 0, W = 0, risk = 0, rho = 0, rise = 0, cond = 0, shut = 0, cong = 0, poor = 0, unkept = 0, cafes = 0, lit = 0, works = 0, byp = 0, townKm = 0;
   for (const r of roads) {
     const w = Math.max(100, r.cars + r.lorries) * Math.max(1, r.len);
     W += w;
@@ -2861,6 +2895,7 @@ function opinionParts(id) {
     cond += r.cond * w; shut += (r.shut || 0) * w; cong += Math.min(2, (r.vol || 0) / roadCap(r)) * w; if (r.cond < 40) poor += w; if (!r.maint) unkept += w;
     if (r.services && r.services.cafe) cafes++;
     if (r.lighting) lit++;
+    if (r.wtLim) wlim += w;
     if (r.status === 'works') works++;
     if (r.kind === 'bypass') byp++;
     if (r.kind === 'road' && r._an && S.m - (r.built || 0) < 60) {   // demolition through city centres, beyond the city at each end
@@ -2877,7 +2912,7 @@ function opinionParts(id) {
   P.price = clamp(-30 * rise, -8, 2);
   P.rel = clamp((cond - 60) / 6, -10, 4) - 20 * poor - 3 * unkept - 30 * shut - clamp(8 * (cong - 0.9), 0, 8);
   const jn = S.junctions.filter((j) => !j.temp && j.on && j.on.some((rid) => roads.some((r) => r.id === rid))).length;
-  P.local = Math.min(6, 1.5 * byp) + 2 * cafes / n + 2 * lit / n + Math.min(2, 0.5 * jn) - Math.min(4, townKm * 0.8) - Math.min(3, works) + tariffOpinion(id);
+  P.local = Math.min(6, 1.5 * byp) + 2 * cafes / n + 2 * lit / n + Math.min(2, 0.5 * jn) - Math.min(4, townKm * 0.8) - Math.min(3, works) + tariffOpinion(id) - 8 * wlim / Math.max(1, W);   // weight limits send heavy lorries through the villages
   const target = clamp(50 + P.safety + P.value + P.price + P.rel + P.local + P.past + P.inquiry, 5, 95);
   return { ...P, target, n, risk, rho, rise, cond, shut, cong, poor };
 }
@@ -3531,6 +3566,7 @@ function roadIssues(r) {
   if (r.cond >= 15 && r.cond < 35) out.push([`badly worn, ${Math.round(r.cond)}%, 20 mph`, 'badt']);
   else if (r.cond >= 35 && r.cond < 50) out.push([`worn, ${Math.round(r.cond)}%`, 'warnt']);
   if (!r.maint) out.push(['maintenance off', 'warnt']);
+  if (r.wtLim) out.push([`weight limit ${r.wtLim} t`, 'warnt']); else if (r.wtRisk) out.push(['bridge risk accepted', 'warnt']);
   { const km = kitMissing(r, true); if (km.length) out.push([`short of ${km.length === 1 ? km[0].name.toLowerCase() : km.length + ' kinds of safety kit'}`, 'warnt']); }
   if (r.kind === 'road' && r.std < expStd() && r.status === 'open') out.push(['old standard', 'warnt']);
   const vc = (r.vol || 0) / roadCap(r);
@@ -3799,7 +3835,7 @@ function monopolyBlocked(id) { if (!S) return false; return (trafficShares()[id 
 function slideRow(label, act, kind, id, val, lab, min, max, step) {
   const lo = Math.min(min, val), hi = Math.max(max, val, lo + step);
   return row(label, `<div class="stepper"><button data-act="${act}" data-id="${id}" data-k="x" data-d="-1">−</button><b data-sv="${kind}_${id}">${lab}</b><button data-act="${act}" data-id="${id}" data-k="x" data-d="1">+</button></div>`) +
-    `<div class="slide"><input type="range" aria-label="${label}" data-slide="${kind}" data-id="${id}" min="${lo}" max="${hi}" step="${step}" value="${val}"></div>`;
+    `<div class="elastic" role="slider" tabindex="0" aria-label="${label}: drag and hold to change" aria-valuemin="${lo}" aria-valuemax="${hi}" aria-valuenow="${val}" data-el="${kind}" data-id="${id}" data-min="${lo}" data-max="${hi}" data-step="${step}" data-val="${val}"><i></i></div>`;
 }
 const tenderById = (id) => S.tenders.find((x) => x.id === id);
 function bidMax(t) { return t.type === 'relet' ? t.fair * 4 : t.type === 'concession' ? t.cost : t.type === 'dandb' ? t.cost * 3 : 48 * tollIdx(); }
@@ -3817,13 +3853,45 @@ const SLIDES = {
   loan: { set: (id, v) => { UI.loanAmt = v; }, fmt: (id, v) => fmtMoney(v) },
   bond: { set: (id, v) => { UI.bondAmt = v; }, fmt: (id, v) => fmtMoney(v) },
 };
-document.addEventListener('input', (e) => {
-  const el = e.target.closest && e.target.closest('[data-slide]'); if (!el || !S) return;
-  const k = SLIDES[el.dataset.slide]; if (!k) return;
-  const v = +el.value; k.set(el.dataset.id, v);
-  const lb = document.querySelector(`[data-sv="${el.dataset.slide}_${el.dataset.id}"]`); if (lb) lb.textContent = k.fmt(el.dataset.id, v);
-});
-document.addEventListener('change', (e) => { const el = e.target.closest && e.target.closest('[data-slide]'); if (el && S) renderPanel(true); });
+
+// An elastic control: drag the handle from the middle and the figure keeps changing while you hold it,
+// faster the further you pull; let go and the handle springs back. Arrow keys step one at a time.
+const ELASTIC = {
+  rate(off, el) { const a = Math.abs(off), n = el ? (+el.dataset.max - +el.dataset.min) / +el.dataset.step : 80, mx = Math.max(20, n / 4); return a < 0.08 ? 0 : Math.sign(off) * (1 + (mx - 1) * Math.pow((a - 0.08) / 0.92, 2)); },   // steps a second; full pull crosses the range in about four seconds
+  step(el, n) {
+    const k = SLIDES[el.dataset.el]; if (!k || !S) return false;
+    const st = +el.dataset.step, lo = +el.dataset.min, hi = +el.dataset.max, v0 = +el.dataset.val;
+    const v = clamp(Math.round((v0 + n * st) / st) * st, lo, hi);
+    if (v === v0) { el.classList.add('bump'); setTimeout(() => el.classList.remove('bump'), 160); return false; }
+    el.dataset.val = v; el.setAttribute('aria-valuenow', v); k.set(el.dataset.id, v);
+    const lb = document.querySelector(`[data-sv="${el.dataset.el}_${el.dataset.id}"]`); if (lb) lb.textContent = k.fmt(el.dataset.id, v);
+    return true;
+  },
+  setOff(el, off) { const i = el.firstElementChild, w = el.clientWidth || 120; if (i) i.style.transform = `translateX(${off * (w / 2 - 11)}px)`; },
+  hold(el, off, ms) { el.classList.add('held'); this.setOff(el, off); const n = Math.trunc(this.rate(off, el) * ms / 1000); if (n) this.step(el, n); },   // for the tests: a hold of ms at off
+  release(el) { el.classList.remove('held'); this.setOff(el, 0); renderPanel(true); },
+};
+(() => {
+  let cur = null;
+  const frame = (t) => {
+    if (!cur) return;
+    const dt = Math.min(0.1, (t - cur.t) / 1000); cur.t = t;
+    cur.acc += ELASTIC.rate(cur.off, cur.el) * dt;
+    while (Math.abs(cur.acc) >= 1) { const s = Math.sign(cur.acc); ELASTIC.step(cur.el, s); cur.acc -= s; }
+    requestAnimationFrame(frame);
+  };
+  document.addEventListener('pointerdown', (e) => {
+    const el = e.target.closest && e.target.closest('.elastic'); if (!el) return;
+    e.preventDefault(); el.setPointerCapture && el.setPointerCapture(e.pointerId);
+    const r = el.getBoundingClientRect(); cur = { el, cx: r.left + r.width / 2, half: r.width / 2, off: 0, acc: 0, t: performance.now() };
+    el.classList.add('held'); requestAnimationFrame(frame);
+  });
+  document.addEventListener('pointermove', (e) => { if (!cur) return; cur.off = clamp((e.clientX - cur.cx) / cur.half, -1, 1); ELASTIC.setOff(cur.el, cur.off); });
+  const up = () => { if (!cur) return; const el = cur.el; cur = null; ELASTIC.release(el); };
+  document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+  document.addEventListener('keydown', (e) => { const el = e.target.closest && e.target.closest('.elastic'); if (!el) return; if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { ELASTIC.step(el, 1); e.preventDefault(); } if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { ELASTIC.step(el, -1); e.preventDefault(); } });
+  document.addEventListener('keyup', (e) => { const el = e.target.closest && e.target.closest('.elastic'); if (el && /Arrow/.test(e.key)) renderPanel(true); });
+})();
 /* ================= TECHNOLOGY THROUGH TIME TO 2030 (version 5, phase 4) ================= */
 // History changes the world by itself. The player gets one new decision: bringing roads up to standard.
 const yNow = () => yrOf(S ? S.m : 0);
@@ -4011,11 +4079,11 @@ function electionCheck() {
 
 
 // When one company carries most of the toll traffic and few rivals are left trading, investors float a new
-// company under the name of one that has gone, with money to match (at most once in eight years).
+// company under the name of one that has gone, with money to match (at most once in five years; also when the leader is above 70% however many are left).
 function refloatCheck() {
   if (!S.companies || S.m % 12 !== 6) return;
   const L = leader(); if (!L || L.share < 0.6) return;
-  if (activeCos().length >= 4 || (S.refloatAt != null && S.refloatAt > S.m - 96)) return;
+  if ((activeCos().length >= 4 && L.share < 0.7) || (S.refloatAt != null && S.refloatAt > S.m - 60)) return;
   const co = S.companies.find((c) => c.gone || c.bust); if (!co) return;
   const cash = Math.round(Math.max(CONFIG.coStartCash * costIdx() * 2, leaderValue(L) * CONFIG.challengeFund * 2) / 500) * 500;
   Object.assign(co, { gone: false, bust: false, cash, debt: 0, blocks: 0, bustM: 0, pm: 0, rep: 55, gov: null, rec: 0, mem: 0, good: 0, committee: null, champion: false, wars: {}, raisedAt: S.m, refloated: S.m, ddAt: null, dd: null, trk: { neg: [], late: [] }, crCommit: null, op12: 0, int12: 0 });
@@ -4024,6 +4092,288 @@ function refloatCheck() {
   S.refloatAt = S.m;
   news(`New investors float a road company under the old name of ${coInfo(co).name}, with ${fmtMoney(cash)} to spend. They mean to take on ${L.me ? myName() : coInfo(coById(L.id)).name}.`);
 }
+/* ============ TERRAIN, CUTTINGS, TUNNELS AND VIADUCTS; HEAVIER LORRIES (version 5, phase 5) ============ */
+// Heights are game values: the ground classes smoothed into hills, rivers carving valleys, and the important
+// peaks anchored roughly where they are. 1 km cells over the same area as the ground grid.
+const PEAKS = [
+  ['Ben Nevis', -5.004, 56.797, 1345], ['Ben Macdui', -3.669, 57.070, 1309], ['Ben Lawers', -4.221, 56.545, 1214], ['Ben Lomond', -4.633, 56.190, 974],
+  ['Merrick', -4.469, 55.139, 843], ['Broad Law', -3.352, 55.498, 840], ['The Cheviot', -2.145, 55.478, 815],
+  ['Scafell Pike', -3.211, 54.454, 978], ['Helvellyn', -3.016, 54.527, 950], ['Skiddaw', -3.147, 54.651, 931], ['Cross Fell', -2.487, 54.703, 893],
+  ['Whernside', -2.403, 54.227, 736], ['Kinder Scout', -1.873, 53.384, 636], ['Urra Moor', -1.105, 54.418, 454],
+  ['Snowdon', -4.076, 53.068, 1085], ['Cadair Idris', -3.913, 52.699, 893], ['Plynlimon', -3.783, 52.467, 752], ['Pen y Fan', -3.443, 51.884, 886],
+  ['High Willhays', -4.009, 50.685, 621], ['Dunkery Beacon', -3.583, 51.162, 519],
+  ['Slieve Donard', -5.921, 54.180, 850], ['Sawel', -7.033, 54.818, 678], ['Snaefell', -4.461, 54.263, 621],
+].map(([name, lo, la, h]) => { const [x, y] = M.bng(lo, la); return { name, x, y, h }; });
+let RELIEF_K = 2.0;   // how rugged the high ground is
+const HG = { x0: -40, y0: 0, res: 1, w: 720, h: 1240, a: null };
+const CLASS_H = { 1: 45, 2: 75, 3: 10, 4: 300, 5: 110, 6: 270, 7: 560, 10: 90 };
+function hashN(i, j) { let h = (i * 374761393 + j * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296 * 2 - 1; }
+function vnoise(x, y) {
+  const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+  const a = hashN(i, j), b = hashN(i + 1, j), c = hashN(i, j + 1), d = hashN(i + 1, j + 1);
+  return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
+}
+function boxBlur(a, w, h, r) {
+  const t = new Float32Array(a.length);
+  for (let y = 0; y < h; y++) { let s = 0; const o = y * w; for (let x = -r; x <= r; x++) s += a[o + clamp(x, 0, w - 1)]; for (let x = 0; x < w; x++) { t[o + x] = s / (2 * r + 1); s += a[o + Math.min(w - 1, x + r + 1)] - a[o + Math.max(0, x - r)]; } }
+  for (let x = 0; x < w; x++) { let s = 0; for (let y = -r; y <= r; y++) s += t[clamp(y, 0, h - 1) * w + x]; for (let y = 0; y < h; y++) { a[y * w + x] = s / (2 * r + 1); s += t[Math.min(h - 1, y + r + 1) * w + x] - t[Math.max(0, y - r) * w + x]; } }
+}
+function buildHeights() {
+  const { w, h } = HG, G = M.GRID, a = new Float32Array(w * h), land = new Uint8Array(w * h);
+  for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
+    let s = 0, n = 0, l = 0;
+    for (let dr = 0; dr < 2; dr++) for (let dc = 0; dc < 2; dc++) { const v = GRID[(r * 2 + dr) * G.w + c * 2 + dc]; const ch = CLASS_H[v]; if (ch != null) { s += ch; l++; } n++; }
+    a[r * w + c] = s / n; land[r * w + c] = l >= 2 ? 1 : 0;
+  }
+  for (let k = 0; k < 3; k++) boxBlur(a, w, h, 4);
+  // rough relief where the ground is high: hills, crags and hollows
+  for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
+    const i = r * w + c, hb = a[i]; if (hb < 50) continue;
+    const n = 0.4 * vnoise(c / 11, r / 11) + 0.3 * vnoise(c / 5 + 17, r / 5 + 9) + 0.18 * vnoise(c / 2.5 + 3, r / 2.5 + 41) + 0.12 * vnoise(c / 1.3 + 29, r / 1.3 + 5);
+    a[i] = Math.max(hb * 0.3, hb + RELIEF_K * (hb - 50) * n);
+  }
+  // rivers carve valleys: within 4 km of a river the ground falls towards it
+  const fac = new Float32Array(w * h).fill(1), R = 4;
+  for (const l of LINES) {
+    if (l.type !== 'river') continue;
+    for (let k = 1; k < l.pts.length; k++) {
+      const [ax, ay] = l.pts[k - 1], [bx, by] = l.pts[k], dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1;
+      const c0 = Math.max(0, Math.floor(Math.min(ax, bx) - R - HG.x0)), c1 = Math.min(w - 1, Math.ceil(Math.max(ax, bx) + R - HG.x0));
+      const r0 = Math.max(0, Math.floor(Math.min(ay, by) - R - HG.y0)), r1 = Math.min(h - 1, Math.ceil(Math.max(ay, by) + R - HG.y0));
+      for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+        const px = HG.x0 + c + 0.5, py = HG.y0 + r + 0.5; let t = ((px - ax) * dx + (py - ay) * dy) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t;
+        const d = Math.hypot(px - ax - t * dx, py - ay - t * dy); if (d < R) { const f = 0.3 + 0.7 * d / R; if (f < fac[r * w + c]) fac[r * w + c] = f; }
+      }
+    }
+  }
+  for (let i = 0; i < a.length; i++) a[i] = Math.max(0, a[i] * fac[i]);
+  // the named peaks, roughly where they are
+  for (const p of PEAKS) {
+    const pc = Math.floor(p.x - HG.x0), pr = Math.floor(p.y - HG.y0); if (pc < 0 || pr < 0 || pc >= w || pr >= h) continue;
+    const h0 = a[pr * w + pc], add = Math.max(0, p.h - h0), sg = p.h > 1000 ? 6 : 4.5, R2 = Math.ceil(sg * 3);
+    for (let r = pr - R2; r <= pr + R2; r++) for (let c = pc - R2; c <= pc + R2; c++) {
+      if (r < 0 || c < 0 || r >= h || c >= w) continue;
+      const d2 = (c - pc) ** 2 + (r - pr) ** 2; a[r * w + c] += add * Math.exp(-d2 / (2 * sg * sg));
+    }
+  }
+  for (let i = 0; i < a.length; i++) if (!land[i]) a[i] = 0;
+  HG.a = a; HG.land = land;
+}
+function heights() { if (!HG.a) buildHeights(); return HG.a; }
+function heightAt(x, y) {
+  const a = heights(), fx = x - HG.x0 - 0.5, fy = y - HG.y0 - 0.5, c = Math.floor(fx), r = Math.floor(fy);
+  if (c < 0 || r < 0 || c >= HG.w - 1 || r >= HG.h - 1) return 0;
+  const tx = fx - c, ty = fy - r, i = r * HG.w + c;
+  return a[i] * (1 - tx) * (1 - ty) + a[i + 1] * tx * (1 - ty) + a[i + HG.w] * (1 - tx) * ty + a[i + HG.w + 1] * tx * ty;
+}
+
+// ---- the terrain map: hill shading and contours, painted into the cached map tiles ----
+let RELIEF = null, CONTOURS = null;
+const TINTS = [[0, [239, 230, 204]], [150, [235, 224, 190]], [350, [226, 208, 168]], [600, [212, 189, 146]], [900, [196, 172, 132]], [1300, [186, 170, 150]]];
+function tint(h) { for (let k = 1; k < TINTS.length; k++) if (h <= TINTS[k][0]) { const [h0, c0] = TINTS[k - 1], [h1, c1] = TINTS[k], t = (h - h0) / (h1 - h0); return c0.map((v, j) => v + (c1[j] - v) * t); } return TINTS[TINTS.length - 1][1]; }
+function buildRelief() {
+  const a = heights(), { w, h } = HG, c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'), img = g.createImageData(w, h), d = img.data;
+  const L = [-0.6, -0.6, 0.53];   // lit from the north-west
+  for (let r = 1; r < h - 1; r++) for (let q = 1; q < w - 1; q++) {
+    const i = r * w + q; if (!HG.land[i]) continue;
+    const dzx = (a[i + 1] - a[i - 1]) / 2000 * 6, dzy = (a[i + w] - a[i - w]) / 2000 * 6, n = Math.hypot(dzx, dzy, 1);
+    const sh = (-dzx * L[0] - dzy * L[1] + L[2]) / n, k = clamp(0.62 + 0.55 * sh, 0.55, 1.12), col = tint(a[i]);
+    d[i * 4] = Math.min(255, col[0] * k); d[i * 4 + 1] = Math.min(255, col[1] * k); d[i * 4 + 2] = Math.min(255, col[2] * k); d[i * 4 + 3] = a[i] > 25 ? 255 : 0;
+  }
+  g.putImageData(img, 0, 0); RELIEF = c;
+}
+// marching squares at every 100 m, gathered into 64 km chunks so a tile strokes only what it shows
+function buildContours() {
+  const a = heights(), { w, h } = HG, CH = 64, chunks = new Map();
+  const get = (major, x, y) => { const k = (major ? 'M' : 'm') + Math.floor(x / CH) + ':' + Math.floor(y / CH); let e = chunks.get(k); if (!e) { e = { major, path: new Path2D(), bb: [Math.floor(x / CH) * CH, Math.floor(y / CH) * CH, Math.floor(x / CH) * CH + CH, Math.floor(y / CH) * CH + CH] }; chunks.set(k, e); } return e; };
+  for (let lv = 100; lv <= 1300; lv += 100) {
+    const major = lv % 300 === 0;
+    for (let r = 0; r < h - 1; r++) for (let q = 0; q < w - 1; q++) {
+      const i = r * w + q, v0 = a[i], v1 = a[i + 1], v2 = a[i + w + 1], v3 = a[i + w];
+      const idx = (v0 > lv ? 1 : 0) | (v1 > lv ? 2 : 0) | (v2 > lv ? 4 : 0) | (v3 > lv ? 8 : 0);
+      if (idx === 0 || idx === 15) continue;
+      const X = HG.x0 + q + 0.5, Y = HG.y0 + r + 0.5, f = (p, s) => (lv - p) / (s - p);
+      const T = [X + f(v0, v1), Y], Rr = [X + 1, Y + f(v1, v2)], B = [X + f(v3, v2), Y + 1], Lf = [X, Y + f(v0, v3)];
+      const segs = { 1: [Lf, T], 2: [T, Rr], 3: [Lf, Rr], 4: [Rr, B], 5: [Lf, T, Rr, B], 6: [T, B], 7: [Lf, B], 8: [B, Lf], 9: [B, T], 10: [T, Rr, B, Lf], 11: [B, Rr], 12: [Rr, Lf], 13: [Rr, T], 14: [T, Lf] }[idx];
+      const e = get(major, X, Y);
+      for (let k = 0; k < segs.length; k += 2) { e.path.moveTo(segs[k][0], segs[k][1]); e.path.lineTo(segs[k + 1][0], segs[k + 1][1]); }
+    }
+  }
+  CONTOURS = [...chunks.values()];
+}
+function paintTerrain(g, b, view, px) {
+  if (!RELIEF) buildRelief();
+  g.imageSmoothingEnabled = true;
+  g.drawImage(RELIEF, HG.x0, HG.y0, HG.w, HG.h);
+  if (b < 0.6) return;
+  if (!CONTOURS) buildContours();
+  for (const e of CONTOURS) {
+    if (!e.major && b < 1.4) continue;
+    if (!(e.bb[2] < view[0] || e.bb[0] > view[2] || e.bb[3] < view[1] || e.bb[1] > view[3])) {
+      g.strokeStyle = e.major ? 'rgba(120,88,52,.55)' : 'rgba(140,108,70,.32)'; g.lineWidth = (e.major ? 1.1 : 0.7) * px; g.stroke(e.path);
+    }
+  }
+}
+function drawPeaks(free) {
+  if (cam.z < 0.55) return;
+  for (const p of PEAKS) {
+    if (!onScreen(p.x, p.y, 40)) continue;
+    const s = w2s(p.x, p.y), txt = cam.z > 1.4 ? `${p.name} ${p.h} m` : p.name;
+    ctx.font = 'italic 600 10px Georgia,serif'; const tw = ctx.measureText(txt).width;
+    if (!free(s[0] - 6, s[1] - 7, s[0] + tw + 10, s[1] + 7)) continue;
+    ctx.beginPath(); ctx.moveTo(s[0], s[1] - 5); ctx.lineTo(s[0] + 5, s[1] + 4); ctx.lineTo(s[0] - 5, s[1] + 4); ctx.closePath();
+    ctx.fillStyle = '#6b4a2b'; ctx.fill(); ctx.strokeStyle = 'rgba(250,245,230,.9)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(250,245,230,.9)'; ctx.strokeText(txt, s[0] + 8, s[1]); ctx.fillStyle = '#5a4128'; ctx.fillText(txt, s[0] + 8, s[1]);
+  }
+}
+
+// ---- how a road meets the hills ----
+// Each standard has a steepest gradient. The road's line is smoothed to it; cuttings and embankments are paid
+// by depth, and very deep cuttings or very high embankments are offered as tunnels or viaducts instead.
+const MAX_GRADE = [1 / 12, 1 / 15, 1 / 20, 1 / 25, 1 / 25];
+const EARTH = { per10m: 0.3, deepCut: 25, highFill: 20, deepFactor: 1.6, highFactor: 1.4, tunnelPerKm: 11000, viaductPerKm: 9000, minTunnel: 0.3, minViaduct: 0.15 };
+function earthworks(prof, std, choices, sm) {
+  // prof: [{x, y, h, d (km), li, seg, water}] along the route, in order
+  const out = { earthCost: 0, earthKm: 0, cutRuns: [], fillRuns: [], climb: 0, steepFrac: 0 };
+  const n = prof.length; if (n < 2) return out;
+  const G = MAX_GRADE[std] || 1 / 20, base = bcpk() * sm;
+  const f = new Float64Array(n), b = new Float64Array(n), r = new Float64Array(n);
+  f[0] = prof[0].h; for (let k = 1; k < n; k++) { const dz = G * prof[k].d * 1000; f[k] = clamp(prof[k].h, f[k - 1] - dz, f[k - 1] + dz); }
+  b[n - 1] = prof[n - 1].h; for (let k = n - 2; k >= 0; k--) { const dz = G * prof[k + 1].d * 1000; b[k] = clamp(prof[k].h, b[k + 1] - dz, b[k + 1] + dz); }
+  for (let k = 0; k < n; k++) r[k] = (f[k] + b[k]) / 2;
+  let steep = 0;
+  for (let k = 1; k < n; k++) { const dz = G * prof[k].d * 1000; r[k] = clamp(r[k], r[k - 1] - dz, r[k - 1] + dz); const s = Math.abs(r[k] - r[k - 1]); out.climb += s / 2; if (s > dz * 0.9) steep += prof[k].d; }
+  let L = 0; for (const p of prof) L += p.d; out.steepFrac = steep / Math.max(0.01, L);
+  let cur = null;
+  const close = () => { if (cur) { (cur.kind === 'cut' ? out.cutRuns : out.fillRuns).push(cur); cur = null; } };
+  for (let k = 0; k < n; k++) {
+    const p = prof[k]; if (p.water) { close(); continue; }
+    const dh = p.h - r[k], cut = dh > 0 ? dh : 0, fill = dh < 0 ? -dh : 0;
+    const kind = cut > EARTH.deepCut ? 'cut' : fill > EARTH.highFill ? 'fill' : null;
+    if (kind && (!cur || cur.kind !== kind || cur.li !== p.li)) { close(); cur = { kind, km: 0, depth: 0, p0: [p.x, p.y], p1: [p.x, p.y], li: p.li, s0: p.s, s1: p.s }; }
+    if (kind) { cur.km += p.d; cur.depth += (cut || fill) * p.d; cur.p1 = [p.x, p.y]; cur.s1 = p.s; }
+    else { close(); const dep = cut || fill; if (dep > 1) { out.earthCost += p.d * base * dep / 10 * EARTH.per10m; out.earthKm += p.d; } }
+  }
+  close();
+  const sq = Math.sqrt(sm) * costIdx();
+  for (const run of out.cutRuns) {
+    run.depth /= Math.max(0.01, run.km);
+    run.alt = Math.round(run.km * base * run.depth / 10 * EARTH.per10m * EARTH.deepFactor / 50) * 50;
+    run.struct = Math.round(Math.max(run.km, EARTH.minTunnel) * EARTH.tunnelPerKm * sq * crossTech('tunnel') / 50) * 50;
+  }
+  for (const run of out.fillRuns) {
+    run.depth /= Math.max(0.01, run.km);
+    run.alt = Math.round(run.km * base * run.depth / 10 * EARTH.per10m * EARTH.highFactor / 50) * 50;
+    run.struct = Math.round(Math.max(run.km, EARTH.minViaduct) * EARTH.viaductPerKm * sq * crossTech('viaduct') / 50) * 50;
+  }
+  const pick = (runs, key) => { if (!runs.length) return null; const s = runs.reduce((t, x) => t + x.struct, 0), a = runs.reduce((t, x) => t + x.alt, 0); out[key + 'Totals'] = { struct: s, alt: a }; return choices[key] === 'struct' || choices[key] === 'alt' ? choices[key] : s <= a ? 'struct' : 'alt'; };
+  out.cutChoice = pick(out.cutRuns, 'cut'); out.fillChoice = pick(out.fillRuns, 'fill');
+  return out;
+}
+
+// ---- heavier lorries: each rise in the weight limit, one letter, three choices per road ----
+const WEIGHTS = [{ y: 1964, t: 32 }, { y: 1983, t: 38 }, { y: 2001, t: 44 }];
+const WT_BASE = 24;   // what every bridge carried before the first rise
+const WT_RISK_P = 0.08, WT_RISK_COST = 2, WT_LIMIT_KEEP = 0.85, WT_LIMIT_OPINION = 0.01;   // accepted risk: yearly chance and price multiple; weight limit: share of lorry tolls lost, opinion cost as a share of income (for the road-by-road test)
+function wtNow() { let t = WT_BASE; for (const w of WEIGHTS) if (yNow() >= w.y) t = w.t; return t; }
+function roadBridges(r) {
+  const an = r._an; if (!an || r.kind !== 'road') return [];
+  const out = [];
+  for (const c of an.crossings || []) if (!['level'].includes(c.cls)) out.push({ cls: c.cls, cost: c.cost || crossCost(c.cls, r.std), name: c.name || CROSS[c.cls].short });
+  for (const run of an.runs || []) if (run.kind !== 'tunnel') out.push({ cls: run.kind, cost: run.cost || 0, name: run.name });
+  for (const st of an.structs || []) if (st.kind === 'viaduct') out.push({ cls: 'viaduct', cost: st.cost, name: 'Viaduct' });
+  return out;
+}
+// chance that a bridge built in year y will not carry the new lorries
+function bridgeRisk(cls, y, cond) {
+  const iron = ['major', 'opening', 'highLevel', 'transporter', 'over'], arch = ['stream', 'river', 'viaduct'];
+  let p = 0.08;
+  if (iron.includes(cls)) p = y < 1930 ? 0.6 : y >= 1950 && y < 1975 ? 0.3 : 0.1;
+  else if (arch.includes(cls)) p = y < 1930 ? 0.3 : y >= 1950 && y < 1975 ? 0.3 : 0.08;
+  else if (cls === 'bridge') p = 0.15;
+  return Math.min(0.9, p * (cond < 50 ? 1.5 : 1));
+}
+function builtYear(r) { return yearOf(r.opened != null ? r.opened : r.built || 0); }
+function strengthenCost(r) { const bs = r.wtWeak || roadBridges(r); return Math.round(bs.reduce((s, b) => s + b.cost, 0) * 0.3 / 50) * 50; }   // crossing costs are already in money of the day
+function wtInit() { for (const r of S.roads) if (r.wtOk == null) r.wtOk = Math.max(WT_BASE, ...WEIGHTS.filter((w) => builtYear(r) >= w.y).map((w) => w.t)); }
+function wtTick() {
+  if (S.wtLetter && S.m - (S.wtLetter.at || S.m) > 6) wtDone();   // unanswered: the roads carry on at risk
+  if (S.m % 12 !== 3) return;
+  wtInit();
+  const L = wtNow();
+  // a rise this year: every road whose bridges were built for less is checked
+  if (L > (S.wtLast || WT_BASE)) {
+    S.wtLast = L; const mine = [];
+    for (const r of S.roads) {
+      if (r.kind !== 'road' || !(r.status === 'open' || r.status === 'works') || r.wtOk >= L) continue;
+      const weak = roadBridges(r).filter((b) => rand() < bridgeRisk(b.cls, builtYear(r), r.cond));
+      if (!weak.length) { r.wtOk = L; continue; }
+      r.wtWeak = weak;
+      if (isMine(r)) mine.push(r.id); else rivalWeight(r, L);
+    }
+    if (mine.length) { S.wtLetter = { t: L, at: S.m, roads: mine.map((id) => ({ id, ch: null })) }; showWeightLetter(); }
+    else news(`The lorry weight limit rises to ${L} tonnes. All your bridges can carry the new lorries.`);
+  }
+  // accepted risks: now and then an inspection closes the road for emergency work
+  for (const r of S.roads) {
+    if (!r.wtRisk || !isOpen(r)) continue;
+    if (rand() < WT_RISK_P) {
+      const c = Math.round(strengthenCost(r) * WT_RISK_COST / 50) * 50;
+      if (isMine(r)) { S.cash -= c; S.capex += c; shock(null, -3 * repScale()); toast(`Inspectors have found a bridge on the ${roadName(r)} unfit for heavy lorries. The road is closed for three months of emergency work, costing ${fmtMoney(c)}.`, 'bad', () => selectRoad(r.id)); }
+      else { const co = coById(r.owner); if (co) { co.cash -= c; shock(co.id, -2); } }
+      closeRoad(r, 3, 'bridge'); r.wtRisk = false; r.wtOk = L; r.wtWeak = null; r.cost += c;
+    }
+  }
+}
+function wtApply(r, ch) {
+  const L = wtNow();
+  if (ch === 'strengthen') { const c = strengthenCost(r); if (isMine(r)) { if (!spend(c)) return false; } else { const co = coById(r.owner); if (co) co.cash -= c; } r.cost += c; r.wtOk = L; r.wtLim = null; r.wtRisk = false; r.wtWeak = null; r.wtWorks = S.m + 3; }   // work under traffic: three months at 30 mph
+  else if (ch === 'limit') { r.wtLim = r.wtOk; r.wtRisk = false; }
+  else { r.wtRisk = true; r.wtLim = null; }
+  if (isMine(r)) refreshLinks();
+  return true;
+}
+function rivalWeight(r, L) {
+  const co = coById(r.owner), st = co ? coInfo(co).style : 'cautious', c = strengthenCost(r);
+  const room = co ? co.cash + creditRoom(co) * 0.5 : 0;
+  const ch = st === 'cheapskate' ? 'risk' : room > c ? 'strengthen' : r.lorries < 100 ? 'limit' : 'risk';   // weight limits cost lorry tolls for good, so rivals avoid them
+  wtApply(r, ch);
+}
+function weightRowsHTML() {
+  const W = S.wtLetter; if (!W) return '';
+  const lab = { strengthen: 'Strengthen', limit: 'Weight limit', risk: 'Accept risk' };
+  return W.roads.map((x) => {
+    const r = findRoad(x.id); if (!r) return '';
+    const bs = r.wtWeak || [];
+    return `<div class="wtrow"><div><b>${esc(roadName(r))}</b><small>${bs.length} bridge${bs.length > 1 ? 's' : ''}: ${esc([...new Set(bs.map((b) => CROSS[b.cls] ? CROSS[b.cls].short.toLowerCase() : b.cls))].join(', '))} · ${fmtNum(r.lorries)} lorries a day · strengthening ${fmtMoney(strengthenCost(r))}</small></div><div class="seg">${['strengthen', 'limit', 'risk'].map((k) => `<button class="${x.ch === k ? 'on' : ''}" data-act="wtSet" data-id="${r.id}" data-v="${k}">${lab[k]}</button>`).join('')}</div></div>`;
+  }).join('');
+}
+function showWeightLetter() {
+  const W = S.wtLetter;
+  letter(`Heavier lorries: ${W.t} tonnes`, `<p>Parliament has raised the lorry weight limit to ${W.t} tonnes. Engineers say some bridges on these roads may not carry the new lorries. For each road, choose:</p><p class="note"><b>Strengthen</b>: pay now; three months at 30 mph while the work goes on under traffic, then clear for good. <b>Weight limit</b>: costs nothing, but heavy lorries go elsewhere, often through the villages, and people notice. <b>Accept the risk</b>: costs nothing now, but inspectors may close the road for three months of emergency work at twice the price.</p><div id="wtBox">${weightRowsHTML()}</div>`,
+    [{ label: 'Strengthen all', act: 'wtAll', v: 'strengthen' }, { label: 'Limit all', act: 'wtAll', v: 'limit' }, { label: 'Done', act: 'wtDone', pri: true }], `The lorry weight limit rises to ${W.t} tonnes: some of your bridges need a decision.`);
+}
+function wtDone() {
+  const W = S.wtLetter; if (!W) return;
+  let spent = 0;
+  for (const x of W.roads) { const r = findRoad(x.id); if (!r) continue; const ch = x.ch || 'risk'; if (ch === 'strengthen') { const c = strengthenCost(r); if (S.cash < c) { wtApply(r, 'limit'); continue; } spent += c; } wtApply(r, ch); }
+  S.wtLetter = null;
+  if (spent) toast(`Strengthening under way for ${fmtMoney(spent)}.`, 'good');
+}
+function wtRoadHTML(r) {
+  if (r.kind !== 'road') return '';
+  const L = wtNow(), st = r.wtLim ? `<span class="warnt">Weight limit ${r.wtLim} t: heavy lorries use other roads</span>` : r.wtRisk ? `<span class="warnt">Risk accepted: inspectors may close it</span>` : `<span class="goodt">Carries ${Math.max(r.wtOk || WT_BASE, WT_BASE)} t lorries</span>`;
+  let h = `<div class="sec"><h4>Bridges and heavy lorries</h4>${row('Lorry limit now', L + ' tonnes')}<div class="note">${st}</div>`;
+  if (r.wtLim || r.wtRisk) h += btn(`Strengthen <small>${fmtMoney(strengthenCost(r))}</small>`, 'wtStrengthen', { id: r.id }, 'full', r.status !== 'open' || r.wtWorks > S.m);
+  return h + `</div>`;
+}
+const WEIGHT_ACTIONS = {
+  wtSet: (d) => { const W = S.wtLetter; if (!W) return; const x = W.roads.find((y) => y.id === d.id); if (x) x.ch = d.v; const b = document.getElementById('wtBox'); if (b) b.innerHTML = weightRowsHTML(); },
+  wtAll: (d) => { const W = S.wtLetter; if (!W) return; for (const x of W.roads) x.ch = d.v; const b = document.getElementById('wtBox'); if (b) b.innerHTML = weightRowsHTML(); },
+  wtDone: () => { wtDone(); closeModal(); refreshPanel(); },
+  wtStrengthen: (d) => { const r = findRoad(d.id); if (r && isMine(r) && wtApply(r, 'strengthen')) { toast(`Strengthening the bridges on the ${roadName(r)}.`, 'good'); renderPanel(true); } },
+};
 
 /* =============================== SOUND ============================== */
 // Small interface sounds made with Web Audio, no sound files. Off switch in the menu.
@@ -4349,13 +4699,11 @@ function paintMap(g, b, ox, oy, wk, hk, dpr) {
   g.strokeStyle = 'rgba(80,110,125,.55)'; g.lineWidth = 0.9 * px; g.stroke(PATHS.land);
   // terrain, clipped to the UK's land
   g.save(); g.clip(PATHS.land);
+  paintTerrain(g, b, view, px);   // hill shading and contours (Phase 5)
   const pats = b >= 0.9;
   const layer = (list, col, pat) => { for (const f of list) if (inBox(f.bb, view)) { g.fillStyle = col; g.fill(f.path); if (pats && pat) { g.fillStyle = patternFor(g, pat, b, dpr); g.fill(f.path); } } };
-  layer(PATHS.forest, COL.forest, 'forest');
+  g.globalAlpha = 0.7; layer(PATHS.forest, COL.forest, 'forest'); g.globalAlpha = 1;
   g.strokeStyle = COL.flood; g.lineWidth = 3.2; for (const p of PATHS.floods) g.stroke(p);
-  layer(PATHS.moor, COL.moor, 'moor');
-  layer(PATHS.hills, COL.hills, 'hills');
-  layer(PATHS.mountains, COL.mountains, 'mountains');
   layer(PATHS.bog, COL.bog, 'bog');
   g.restore();
   for (const l of PATHS.lakes) if (inBox(l.bb, view)) { g.fillStyle = COL.seaShallow; g.fill(l.path); g.strokeStyle = 'rgba(70,118,142,.6)'; g.lineWidth = 0.8 * px; g.stroke(l.path); }
@@ -4506,7 +4854,6 @@ function draw() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.imageSmoothingEnabled = true;
   drawTiles();
-  if (UI.overlay) drawCostOverlay();
   drawTownAreas();
   if (UI.highlight) {
     const t = S.tenders.find((x) => x.id === UI.highlight);
@@ -4617,7 +4964,7 @@ function drawRoad(r) {
   }
   for (const a of arcs) { linePath(a); ctx.strokeStyle = oc || '#fffaf0'; ctx.lineWidth = w + (oc ? 4 : 3); ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke(); }
   if (r.lanes > 1) for (const a of arcs) { linePath(a); ctx.strokeStyle = 'rgba(255,250,235,.85)'; ctx.lineWidth = 0.9; ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]); }
-  if (r.kind === 'road') for (const run of r._an.runs) drawWaterCrossing(run, w, col);
+  if (r.kind === 'road') { for (const run of r._an.runs) drawWaterCrossing(run, w, col); for (const st of r._an.structs || []) drawLandStruct(st, w, col); }
   if (z >= 1.5) for (const c of r._an.crossings) drawCrossingIcon(c, w, z > 12 || (sel && z > 5));
   if (z >= 1.5 && r.xo) for (const x of r.xo) drawCrossingIcon({ x: x[0], y: x[1], ang: x[2], cls: 'over' }, w, false);
   if (r.kind === 'road' && z >= 3) { drawTollBooth(r, 0); drawTollBooth(r, 1); }
@@ -4803,6 +5150,7 @@ function drawLabels() {
       break;
     }
   }
+  drawPeaks(free);
   for (const L of M.labels) {
     if (z < L.z) continue;
     if (L.kind === 'country' && z > 1.3) continue;
@@ -4854,6 +5202,7 @@ function drawPreview() {
       for (const p of parts) if ((GROUND_RISK[p.k] || 0) >= 2) hatch([a[0] + (b[0] - a[0]) * p.t0, a[1] + (b[1] - a[1]) * p.t0], [a[0] + (b[0] - a[0]) * p.t1, a[1] + (b[1] - a[1]) * p.t1], GROUND_RISK[p.k] >= 3 ? 'rgba(120,20,15,.85)' : 'rgba(60,30,20,.65)');
     });
     for (const c of an.crossings) drawCrossingIcon(c, 5.5, cam.z > 3.5);
+    for (const st of an.structs || []) { drawLandStruct(st, 5.5, '#7a5a3a'); if (cam.z > 1.2) { const m = [(st.p0[0] + st.p1[0]) / 2, (st.p0[1] + st.p1[1]) / 2], s = w2s(m[0], m[1]); chip(s[0], s[1] - 14, `${CROSS[st.kind].short} ${st.km.toFixed(1)} km`, '#6b4a2b', '#f4ecd8'); } }
     if (an.roadX) for (const x of an.roadX) { if (x.cls === 'junction') drawJunctionMark(x.x, x.y); else drawCrossingIcon({ x: x.x, y: x.y, ang: x.ang, cls: 'over' }, 5.5, cam.z > 3.5); }
     if (cam.z > 1.2) for (const run of an.runs) { const m = [(run.p0[0] + run.p1[0]) / 2, (run.p0[1] + run.p1[1]) / 2], s = w2s(m[0], m[1]); chip(s[0], s[1] - 14, `${CROSS[run.kind].short} ${fmtMoney(run.cost)}`, '#2f84c4', '#fff'); }
   }
@@ -4933,6 +5282,21 @@ function panTo(x, y, z) {
   UI.camAnim = { x0: cam.x, y0: cam.y, z0: cam.z, x: x + pw / 2 / zz, y, z: z || 0, k: 0 };
 }
 
+// a tunnel through high ground (dashed, with portals) or a viaduct across a valley (arches)
+function drawLandStruct(st, w, col) {
+  const a = w2s(st.p0[0], st.p0[1]), b = w2s(st.p1[0], st.p1[1]), dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
+  ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+  if (st.kind === 'tunnel') {
+    ctx.strokeStyle = '#e8dcc0'; ctx.lineWidth = w + 4; ctx.stroke(); ctx.setLineDash([3, 4]); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = '#2a3440'; ctx.lineWidth = 1.6;
+    for (const [p, sgn] of [[a, 1], [b, -1]]) { ctx.beginPath(); ctx.arc(p[0], p[1], w / 2 + 3, Math.atan2(uy, ux) + (sgn > 0 ? -Math.PI / 2 : Math.PI / 2), Math.atan2(uy, ux) + (sgn > 0 ? Math.PI / 2 : Math.PI * 1.5)); ctx.stroke(); }
+  } else {
+    ctx.strokeStyle = '#2a3440'; ctx.lineWidth = w + 5; ctx.stroke(); ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = w + 2; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke();
+    const step = Math.max(6, 0.6 * cam.z), o = w / 2 + 2; ctx.strokeStyle = '#2a3440'; ctx.lineWidth = 1.2;
+    for (let s = step / 2; s < L - step / 2; s += step) { const x = a[0] + ux * s, y = a[1] + uy * s; ctx.beginPath(); ctx.arc(x + nx * o, y + ny * o, step / 2 - 0.5, Math.atan2(ny, nx) - Math.PI / 2 + Math.PI, Math.atan2(ny, nx) + Math.PI / 2 + Math.PI); ctx.stroke(); }
+  }
+}
+
 /* =============================== INPUT ============================== */
 const pointers = new Map();
 let gesture = null;
@@ -5008,6 +5372,7 @@ function surveyHTML(x, y) {
     const G = GKEY[g.k], rate = groundRate(g.k, std), extra = rate - bcpk() * sm;
     h = `<b>${G.name}${g.town != null ? ', ' + esc(S.towns[g.town].name) : ''}</b><br>${fmtMoney(rate)}/km${extra > 0 ? ` <span class="warnt">(+${fmtMoney(extra)} over flat)</span>` : ''}<br><small>${G.why}.${G.side ? ' ' + G.side : ''}</small>`;
   }
+  if (g.k !== 'water' && g.k !== 'sea' && g.k !== 'foreign') h += `<br><small>Height about ${Math.round(heightAt(x, y) / 10) * 10} m</small>`;
   const gk = g.k === 'water' ? 'water' : g.k;
   if (GROUND_RISK[gk] != null) { const lv = GROUND_RISK[gk]; h += `<br><small>Construction risk: <b class="${RISK_CLS[lv]}">${RISK_NAMES[lv]}</b>${GROUND_RISK_WHY[gk] ? '. ' + GROUND_RISK_WHY[gk] : ''}</small>`; }
   const n = nearestLine(x, y, 14 / cam.z);
@@ -5496,11 +5861,16 @@ function choiceBlock(an, B) {
       opt('water', 'tunnel', an.choices.water === 'tunnel', 'Tunnel', fmtMoney(t.tunnel), 'Never closed by weather, cheaper upkeep') +
       (t.transporter != null ? opt('water', 'transporter', an.choices.water === 'transporter', 'Transporter', fmtMoney(t.transporter), `+${CONFIG.delays.transporter} min, ${fmtNum(CONFIG.transporterCapPerDay)} vehicles a day`) : '') + `</div>`;
   }
+  if (an.cutTotals) { const T = an.cutTotals, km = (an.structs.filter((x) => x.kind === 'tunnel').reduce((s, x) => s + x.km, 0) || 0);
+    h += `<div class="chq">High ground: the road would cut more than ${EARTH.deepCut} m deep</div><div class="seg">` + opt('cut', 'alt', an.choices.cut === 'alt', 'Deep cutting', fmtMoney(T.alt), 'Open to the sky') + opt('cut', 'struct', an.choices.cut === 'struct', 'Tunnel', fmtMoney(T.struct), 'Bored through the hill') + `</div>`; }
+  if (an.fillTotals) { const T = an.fillTotals;
+    h += `<div class="chq">A valley: the road would stand more than ${EARTH.highFill} m high</div><div class="seg">` + opt('fill', 'alt', an.choices.fill === 'alt', 'Embankment', fmtMoney(T.alt), 'Earth bank') + opt('fill', 'struct', an.choices.fill === 'struct', 'Viaduct', fmtMoney(T.struct), 'Arches across') + `</div>`; }
+  if (an.climb > 150) h += `<div class="note">The road climbs about ${Math.round(an.climb / 10) * 10} m in all. Winding it along a valley with waypoints is longer but can avoid tunnels and viaducts.</div>`;
   return h;
 }
 function effectsNote(an) {
   const e = [];
-  if (an.designCap < 99) e.push(`Mountain sections cap the design speed at ${an.designCap} mph.`);
+  if (an.designCap < 99) e.push(an.bendCap <= an.designCap ? `Sharp bends cap the design speed at ${an.designCap} mph.` : `Steep mountain sections cap the design speed at ${an.designCap} mph.`);
   if (an.bogFrac > 0.02) e.push(`${Math.round(an.km.bog)} km over bog: the surface wears faster.`);
   if (an.floodKm > 0.5) e.push(`${Math.round(an.floodKm)} km of floodplain: floods can close it in wet winters.`);
   if (an.snowProne) e.push('Much of it is high ground: snow can close it in harsh winters.');
@@ -5574,7 +5944,7 @@ function panelRoad(r) {
   const rs = costResurface(r);
   h += btn(`Resurface now <small>${fmtMoney(rs)}</small>`, 'resurface', { id: r.id }, 'full', r.cond > 97);
   h += `</div>`;
-  h += kitRoadHTML(r);
+  h += kitRoadHTML(r) + wtRoadHTML(r);
   const busy = r.status === 'works';
   const cs = costStd(r), cl = costLanes(r), cli = Math.round(r.len * CONFIG.lightingPerKm * costIdx()), cb = Math.round(r.len * CONFIG.barriersPerKm * costIdx());
   h += `<div class="sec"><h4>Upgrades</h4><div class="btns">`;
@@ -5910,7 +6280,7 @@ const ACTIONS = {
   help: () => openPanel('help'),
   regions: () => openPanel('regions'),
   jump: (d) => { regionView(+d.v); },
-  overlay: () => { UI.overlay = !UI.overlay; updateOverlayUI(); if (UI.overlay) toast('Cost map on. Green is cheap, purple is dear, blue water needs a long bridge or tunnel.', 'info'); },
+  overlay: () => { return; UI.overlay = !UI.overlay; updateOverlayUI(); if (UI.overlay) toast('Cost map on. Green is cheap, purple is dear, blue water needs a long bridge or tunnel.', 'info'); },
   speed: (d) => { UI.speed = +d.v; UI.held = null; if (UI.review) { UI.review = false; setBanner(null); } updateSpeedUI(); },
   tool: (d) => {
     const v = d.v;
@@ -6008,7 +6378,7 @@ document.addEventListener('click', (e) => {
   const f = ACTIONS[el.dataset.act]; if (f) { e.preventDefault(); if (!el.disabled) sfx(OWN_SOUND.has(el.dataset.act) ? 'none' : 'tap'); f(el.dataset, el); }
 });
 // actions that make their own sound
-Object.assign(ACTIONS, STANDING_ACTIONS, REGISTER_ACTIONS, CREDIT_ACTIONS, TARIFF_ACTIONS, OFFICE_ACTIONS, KIT_ACTIONS, { full: () => goFull() });
+Object.assign(ACTIONS, STANDING_ACTIONS, REGISTER_ACTIONS, CREDIT_ACTIONS, TARIFF_ACTIONS, OFFICE_ACTIONS, KIT_ACTIONS, WEIGHT_ACTIONS, { full: () => goFull() });
 const OWN_SOUND = new Set(['inviteYes', 'confirmBuild', 'confirmBypass', 'submitBid', 'coBuy', 'coTakeoverYes', 'coMergeYes', 'roadBuyYes', 'aucBid', 'offerYes', 'coDD', 'soundToggle']);
 function updateSpeedUI() { document.querySelectorAll('#speeds button').forEach((b) => b.classList.toggle('on', +b.dataset.v === UI.speed)); }
 
@@ -6040,7 +6410,7 @@ function initState(s) {
   for (const r of S.roads) { if (r.openFrac == null) r.openFrac = 1; if (!r.choices) r.choices = {}; if (r.owner === undefined) r.owner = null; prepRoad(r); }
   refreshLinks();
   if (!S.companies) setupCompanies();     // new games, and version 2 saves carried over
-  standingInit(); creditInit(); techInit(); tariffInit();
+  standingInit(); creditInit(); techInit(); tariffInit(); wtInit(); if (S.wtLast == null) S.wtLast = wtNow();
   UI.cashShown = S.cash; UI.lastHud = {}; UI.coins = []; UI.marks = []; UI.floats = [];
   applyEra(false);
   updateGoalsUI(); updateBadge(); updateCoBadge(); updateFullBtn();
@@ -6067,6 +6437,7 @@ function continueGame() {
   else if (!S.v5) { S.v5 = 1; S.v5p = 4; letter('Welcome to version 5', `<p>Reputation has become two scores. <b>Public opinion</b> is what drivers think: they like safe, reliable roads at fair tolls. <b>Government stance</b> is what the government of the day thinks, and governments now change at elections.</p><p>Being big is no longer a problem in itself. Being dear, unsafe or late is. Tap the dial at the top to see the working.</p><p class="note">New contracts pause the game so you can review them. The <b>Office</b> lists your whole road stock and flags trouble. Your <b>credit grade</b> in Finances now sets what you pay on loans and how much the bank will lend.</p>`, [{ label: 'Open Standing', act: 'standingFromLetter' }, { label: 'Carry on', act: 'closeModal', pri: true }], 'Welcome to version 5. Tap the dial at the top to see your standing.'); S.v5p = 4; }
   else if ((S.v5p || 1) < 4) { const was = S.v5p || 1; S.v5p = 4; officeLetter(was); }
   else toast(`Welcome back to ${S.coName}. It is ${fmtDate(S.m)}.`, 'info');
+  if (S.wtLetter) showWeightLetter();
 }
 function renderStart() {
   $('#startBtns').innerHTML = (hasSave() ? btn('Continue', 'continueGame', {}, 'pri') : '') + btn('New game', 'startNew', {}, hasSave() ? '' : 'pri');

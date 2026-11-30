@@ -316,5 +316,6 @@ const MAP_RAW = {
     return g[r * GR.w + c];
   };
 
+  MAP.bng = bng;
   G.MAP_UK = MAP;
 })(typeof window !== 'undefined' ? window : globalThis);
