@@ -29,5 +29,6 @@ User-agent: *
 Disallow: /toll-order/dev/
 Disallow: /bridge-tycoon/dev/
 Disallow: /toll-order/ROADMAP
+Disallow: /toll-order/starts/
 Disallow: /bridge-tycoon/ROADMAP
 Allow: /

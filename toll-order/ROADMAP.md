@@ -332,14 +332,64 @@ act on the accepted misses; rivals building on the same route; fewer notificatio
 - Sweep after 25 and 82 years: no errors. Telegrams in one test game: 17 a year down to 10.
 - David accepted the Easy 1905 to 1975 miss and asked to publish, 30 Nov 2026.
 
+### Version 6, phases 6A to 6C, 30 Nov 2026
+Commit: "Toll Order v6.0: upgrade programme, calmer map, chapters and scorecards". Brief: the version 6 prompt
+(Claude doc, 30 Nov 2026). Issued together at David's request ("do 6a to 6c").
+
+- **6A Upgrade programme** (p18.js, Office Roads page). Rules: widen above 85, 95 or 105% of capacity; go up a
+  standard when full width and still jammed; bring roads over 800 vehicles a day up to the day's standard; answer
+  lorry-weight rises (strengthen what carries lorries and can be afforded, limit quiet roads). Budget: 0 to 60% of
+  last year's profit, default 30%, never borrows, a year's underspend carries over; jobs let each quarter, worst
+  problem times traffic first; at most one road in eight under works and never two that meet; a job over twice the
+  budget waits for you. "Next in the programme" list with Do it now and Skip this year; one telegram each January;
+  "Leave as it is" on a road's page. Resurfacing and kit stay in the upkeep standard. Test bots keep their own
+  upgrade logic (programme off), so market health is comparable with Phase 6.1.
+- **6B Calmer map** (p19.js). The top-right button cycles Your roads, Problems, Traffic and Everything (default Your
+  roads from ten roads). Others' roads faded; Problems shows one pin per flagged road (reason in a chip when zoomed
+  in); Traffic shades toll roads green to red by use of capacity, no dots; zoomed out, a quarter of the dots and
+  bigger towns only. A road's page now opens with "Needs attention" in one line.
+- **6C Chapters and scorecards** (p20.js). The Motor Age 1905 to 1945, The Motorway Age 1945 to 1975, The Modern
+  Network 1975 to 2030. Each ends with a pausing scorecard: grade A to E from worth against the biggest rival
+  (40%; 1 times = 50, 3 times = 100), opinion, safety (120 less 80 times traffic-weighted risk) and towns over
+  50,000 reached (35%, 55%, 70% of them hoped for), 20% each; opinion under 30 caps the grade at D. Carry on, or
+  Finish here (the save is cleared, grades kept on the device and shown on the title screen). New games can start
+  in 1945 or 1975 from a ready-made company (out/starts, built by dev/starts.py: the fair bot on the first seed that
+  reaches 8 roads by 1945 and 20 by 1975) in the North West, Yorkshire, North East, Midlands or London and South East;
+  the bots build nothing in the other four regions, so those starts are not offered. Goals are grouped by chapter
+  and the goal pin points at the current chapter; three new late goals (ten motorway-standard roads, national
+  champion, AAA), paid in the money of the day. A one-off "New in version 6" letter for existing saves, with the
+  programme on at 30% and buttons to keep it, turn it off or open it.
+
+**Tests, 30 Nov 2026** (dev/health-p6c-cards.json, dev/handsoff-v6.md, dev/laterstarts.md):
+- Upgrade programme, hands-off 1960 to 1990 with no taps (dev/handsoff-v6.md): at 30% of profit, opinion 63 and 65
+  against 57 and 62 with tolls alone, real profit 1.6 to 2.9 times higher, average use of capacity 1.35 to 1.39 against
+  1.63 to 1.65, and fixable jams 10 and 0 against 23 and 21. At 45%, no fixable jams in either seed. The jams left are on
+  roads already at full width and the best standard of their day (four-lane motorways before 2006), so the brief's
+  "under 100% of capacity" cannot be met by the programme; it now does everything that can be done.
+- Map views draw no slower than before (21 ms Everything, 16 Your roads, 17 Problems, 12 Traffic).
+- Later starts (dev/laterstarts.md): all ten (1945 and 1975, five regions) run ten years left alone and with the fair
+  bot with at least three rivals, no company above 70% of traffic, opinion 65 to 74 and no busts.
+- Scorecards, 70 years Normal, seeds 1 to 6 (dev/health-p6c-cards.json): the fair bot gets B or better in both
+  chapters in 4 of 6 (the two misses went bust early); the gouger D or worse in all 6; the aggressive bot mostly D in
+  chapter 2. To 2030, seeds 1 and 2 (dev/health-p6c-2030.md): fair B, B, B and A, A, B; gouger E, E, E and D, E, E.
+- Market health (programme off, as before): 30 years Normal, seeds 1 to 3 (dev/health-p6-v6.md), 70 years seeds 1 to
+  6 and 125 years seeds 1 and 2: every target met. Fair giant at 2030 ends with opinion 60 and 62, two times the
+  biggest rival, three rivals left.
+- Sweeps at 25 and 82 years OK.
+
 ## Next
 
-All six phases are done, with Phase 6.1 fixes. Open: Easy over 70 years lets a careful player run far ahead
-when rivals stay small (accepted). The bots never build junction roads, bypasses or buy roads, so a human can
+Version 6: phases 6A to 6C are live (v6.0). Still to do from the version 6 prompt: 6D big late projects (a few
+large schemes after 1960 such as estuary crossings and orbitals, tendered against rivals) and 6E simple mode on
+Easy (hide bonds and the Stock Exchange, politics detail and routine letters). Open: Easy over 70 years lets a
+careful player run far ahead when rivals stay small (accepted). The bots never build junction roads, bypasses or buy roads, so a human can
 do better than any of them.
 
 ## Known issues
 
+- Later starts inherit the goals their ready-made company already met, so a 1975 start has almost none of
+  chapter 3's goals left and the goal pin falls back to small early ones (a petrol station). 6D's big late
+  projects should give late chapters goals of their own.
 - Phases 3 and 4 (accepted by David as minor): one splurge bot in six goes bust in each seed set (main seed 5
   picks weak roads and is CCC by 1918; holdout seed 9 is caught by the 1920 Bank Rate spike); in 1905 to 2030
   runs the fair giant ends at opinion 60 against "above 60", because the bot does not widen its roads into
@@ -412,7 +462,7 @@ Performance: standing adds about 0.05 ms to a 33 ms month tick on a 61-road game
 ## Notes for later phases
 
 **Files.** Source lives in parts and is joined by build.sh:
-`p1 v1_utils p2 p3 p6 p7 p8 p11 p12 p13 p14 p15 p16 p17 p9 p10 p4 p5`, wrapped in head2.html with style4.css spliced into its
+`p1 v1_utils p2 p3 p6 p7 p8 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p9 p10 p4 p5`, wrapped in head2.html with style4.css spliced into its
 `<style>` block. p11.js is Standing (Phase 1), p12.js credit and bonds (Phase 2), p13.js the road register,
 p14.js prices, the tariff, the Office, full screen and sliders (Phase 3), p15.js technology to 2030 (Phase 4),
 p16.js terrain, earthworks and heavier lorries (Phase 5), p17.js reports, the Stock Exchange, hostile bids and the Monopolies Commission (Phase 6). map-uk.js now exports bng() for the peaks. CONFIG stays at the top

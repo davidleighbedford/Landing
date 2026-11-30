@@ -15,7 +15,7 @@ window.runBot = function (strategy, seed, diff, months, opts) {
   BT.seedRandom(seed * 7919 + 13);
   localStorage.clear();
   if (opts.state) { BT.initState(JSON.parse(opts.state)); BT.UI.base = assign(); BT.seedRandom(seed * 104729 + 7); }   // carry on from a saved moment (the bridge test branches here)
-  else { BT.initState(BT.newGameState(opts.region || 0, diff)); BT.S.coName = 'Bot Roads Ltd'; BT.S.v5 = 1; BT.S.v5p = 5;
+  else { BT.initState(BT.newGameState(opts.region || 0, diff)); BT.S.coName = 'Bot Roads Ltd'; BT.S.v5 = 1; BT.S.v5p = 5; BT.S.v6 = 1; BT.S.chapter = 0;
   BT.settleTraffic(); primeProfits(); }
   const S = BT.S, T = S.towns, reg = BT.M.regions[opts.region || 0];
   const P = {
@@ -36,6 +36,7 @@ window.runBot = function (strategy, seed, diff, months, opts) {
   const stdNow = () => { const y = yearOf(S.m); return y < 1920 ? (S.m > 180 ? 1 : 0) : y < 1945 ? 1 : y < 1960 ? 2 : y < 1968 ? 3 : 4; };
   // the company tariff and upkeep standard
   const TP = { cautious: [0.5, 0, 0, 50, 1], aggressive: [0.5, 0, 0, 50, 0], fair: [0.5, 1, 1, 60, 1], gouger: [0.75, 0, 0, 0, 0], splurge: [0.5, 0, 0, 50, 0] }[strategy] || [0.5, 0, 0, 50, 0];
+  if (typeof progInit === 'function') { progInit(); if (!opts.prog) Object.assign(S.prog, { share: 0, bridges: false }); else Object.assign(S.prog, opts.prog); }   // the bots run their own upgrades unless a test asks for the programme
   Object.assign(S.tariff, { lv: opts.lv || TP[0], local: !!TP[1], season: !!TP[2], resurf: TP[3], kit: !!TP[4], maint: P.maint !== 'min' });
   function candidates() {
     const anchors = [[reg.x, reg.y], ...mine().flatMap((r) => [nodeXY(r.a), nodeXY(r.b)])], reach = 110 + S.m / 3, out = [];
@@ -182,6 +183,7 @@ window.runBot = function (strategy, seed, diff, months, opts) {
     party: partyNow().name, committees: stats.committees, nationalised: stats.nationalised,
     rivals: S.companies.map((c) => ({ id: c.id, alive: !c.gone && !c.bust, roads: roadsOf(c).length, rep: Math.round(c.rep), gov: Math.round(c.gov), champion: !!c.champion, rating: typeof ratingOf === 'function' ? ratingOf(c) : null })),
     relief: stats.relief || 0, divests: S.divests || 0, rivalDivests: stats.rivalDivests || 0,
+    cards: (S.cards || []).map((c) => ({ ch: c.ch, grade: c.grade, total: Math.round(c.total), worth: Math.round(c.worth), opinion: Math.round(c.opinion), safety: Math.round(c.safety), reach: Math.round(c.reach), towns: c.towns, want: c.want })),
     reports: stats.reports || 0, reportSpend: stats.reportSpend || 0, listed: S.listed ? { frac: S.listed.frac, price: sharePrice(), price0: S.listed.price0, at: stats.floatAt, raised: stats.floatCash, lastDiv: S.listed.lastDiv || 0 } : null, bids: stats.bids || 0, takenOver: !!S.over && !!S.listed,
     built: stats.built, sold: stats.sold || 0, tenderWon: stats.tenderWon, tenderLost: stats.tenderLost, invites: stats.invites,
     rating: typeof ratingOf === 'function' ? ratingOf(null) : null, ratingLow: stats.low != null ? RATINGS[stats.low] + ' in ' + stats.lowAt : null, notch: typeof notchOf === 'function' ? notchOf(null) : null, lowNotch: stats.low,

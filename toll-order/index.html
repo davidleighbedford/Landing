@@ -373,7 +373,12 @@ button.stat{text-align:left;padding:0}
 .rtg.big{font-size:27px;padding:1px 8px;margin:2px 0}
 .rtg.r6,.rtg.r5,.rtg.r4{color:var(--good)}.rtg.r3{color:#8a6a12}.rtg.r2{color:#b4541c}.rtg.r1,.rtg.r0{color:var(--red)}
 
-#btnOverlay,#overlayLegend{display:none!important}   /* the cost map gave way to contours in Phase 5 */
+#overlayLegend{display:none!important}   /* the cost map gave way to contours in Phase 5 */
+#tbView{position:fixed;z-index:15;top:calc(var(--top) + var(--sat) + 10px);right:calc(12px + var(--sar));height:32px;padding:0 9px;display:flex;align-items:center;gap:5px;background:var(--grain),var(--paper);border:1.5px solid var(--ink);border-radius:16px;font:700 12px var(--sans,system-ui);letter-spacing:.03em;color:var(--ink);box-shadow:2px 2px 0 rgba(34,28,21,.85)}
+#tbView svg{width:18px;height:18px}
+#tbView.on{background:var(--ink);color:var(--paper)}
+body.panel-open #tbView{right:calc(var(--pw) + var(--sar) + 54px)}
+body.office #tbView{display:none}
 .wtrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dotted var(--rule)}.wtrow small{display:block;color:var(--muted);font-size:11.5px}.wtrow .seg button{font-size:11.5px;padding:4px 7px}
 .elastic{position:relative;width:78px;height:18px;margin:4px 0 10px auto;border-radius:9px;background:var(--paper2);border:1.5px solid var(--ink);box-shadow:inset 0 1px 3px rgba(34,28,21,.25);touch-action:none;cursor:grab}
 .elastic::before,.elastic::after{position:absolute;top:0;font:700 11px/16px var(--serif);color:var(--muted)}.elastic::before{content:"−";left:6px}.elastic::after{content:"+";right:6px}
@@ -386,6 +391,10 @@ button.stat{text-align:left;padding:0}
 .card.rep.done{opacity:.55}
 /* a narrow map beside the panel: the floating bar keeps its icons and drops its words */
 @media (max-width:860px){body.panel-open .tb{min-width:0;padding:0 10px}body.panel-open .tb span{display:none}body.panel-open #toolbar{gap:6px}}
+.row.pj{border-bottom:0;padding-bottom:0}.btns.pjb{margin:2px 0 8px}.btns.pjb .btn{min-height:28px;font-size:12px;padding:2px 8px}
+.card-grade{display:flex;align-items:baseline;gap:12px;margin:4px 0 8px}.card-grade b{font:700 46px var(--num,Georgia);line-height:1}.card-grade span{color:var(--muted)}
+table.cardt{width:100%;border-collapse:collapse;margin:4px 0}table.cardt td{padding:4px 6px;border-bottom:1px dotted rgba(34,28,21,.3)}table.cardt td:last-child{text-align:right;font-weight:700}
+#startRes .results{display:flex;justify-content:center;gap:14px;margin:6px 0 0}#startRes .results span{display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--muted)}#startRes .results b{font-size:20px;color:var(--ink)}
 </style>
 </head>
 <body>
@@ -412,7 +421,7 @@ button.stat{text-align:left;padding:0}
 <button id="goalChip" data-act="goals"></button>
 <div id="banner" class="hidden"><span id="bannerText"></span><span id="bannerBtns" style="display:flex;gap:6px"></span></div>
 <div id="toasts"></div>
-<button id="btnOverlay" data-act="overlay" aria-label="Cost map"></button>
+<button id="btnOverlay" data-act="mapView" aria-label="Map view: tap to change"></button>
 <div id="overlayLegend" class="hidden"></div>
 <div id="survey" class="hidden"></div>
 
@@ -434,8 +443,9 @@ button.stat{text-align:left;padding:0}
     <div class="strap">A prospectus for toll roads and bridges across the United Kingdom</div>
     <div class="est1905">Established 1905</div>
     <div id="startBtns"></div>
+    <div id="startRes"></div>
     <div id="startNote" class="startnote"></div>
-    <div class="ver">Version 5</div>
+    <div class="ver">Version 6</div>
     <div class="rose" id="rose"></div>
   </div>
 </div>
@@ -669,6 +679,9 @@ const GOALS = [
   { id: 'buyroad',    text: 'Buy your first rival road',                          reward: 3000 },
   { id: 'takeover',   text: 'Take over a rival company',                          reward: 10000 },
   { id: 'halfroads',  text: 'Own half the toll roads in Britain',                 reward: 20000 },
+  { id: 'motorways',  text: 'Run ten roads of motorway standard',                 reward: 6000, scale: true },
+  { id: 'champion',   text: 'Be named the national champion of the roads',        reward: 4000, scale: true },
+  { id: 'aaa',        text: 'Hold a AAA credit grade',                            reward: 4000, scale: true },
 ];
 
 const TUTORIAL = [
@@ -1612,7 +1625,7 @@ function monthTick() {
   }
 
   // 9. the company tariff, new technology, rival companies and Parliament
-  tariffTick(); techTick(); wtTick(); stockTick(); divestCheck();
+  tariffTick(); techTick(); wtTick(); stockTick(); divestCheck(); progTick(); chapterTick();
   companiesTick();
   parliamentTick();
   creditTick();
@@ -1854,12 +1867,15 @@ const GOAL_TEST = {
   branch: () => openRoads().some((r) => r.a >= S.towns.length || r.b >= S.towns.length),
   buyroad: () => !!S.flags.boughtRoad,
   takeover: () => !!S.flags.tookOver,
+  motorways: () => S.roads.filter((r) => isMine(r) && r.kind === 'road' && r.std === 4 && isOpen(r)).length >= 10,
+  champion: () => !!S.champion,
+  aaa: () => notchOf(null) >= 6,
   halfroads: () => { const all = S.roads.filter((r) => r.kind === 'road' && (r.status === 'open' || r.status === 'works')); return all.length >= 10 && openRoads().length * 2 >= all.length; },
 };
 function checkGoals() {
   for (const g of GOALS) if (!S.goals[g.id] && GOAL_TEST[g.id]()) {
-    S.goals[g.id] = true; payout(g.reward);
-    toast(`Goal complete: ${g.text}. Bonus ${fmtMoney(g.reward)}.`, 'good', () => openPanel('goals'));
+    const pay = Math.round(g.reward * (g.scale ? costIdx() : 1)); S.goals[g.id] = true; payout(pay);
+    toast(`Goal complete: ${g.text}. Bonus ${fmtMoney(pay)}.`, 'good', () => openPanel('goals'));
   }
   updateGoalsUI();
 }
@@ -3666,7 +3682,7 @@ function panelRegister() {
   } else h += `<div class="note goodt" style="margin-top:8px">Nothing needs attention.</div>`;
   const sortBy = UI.regSort || 'profit';
   const key = { profit: (r) => -regProfit(r), traffic: (r) => -(r.cars + r.lorries), cond: (r) => r.cond, risk: (r) => -riskOf(r), return: (r) => -regReturn(r) }[sortBy];
-  h += tariffHTML() + `<div class="sec flow"><h4>Open roads</h4><div class="seg regsort">${REG_SORT.map(([k, n]) => `<button class="${k === sortBy ? 'on' : ''}" data-act="regSort" data-v="${k}">${n}</button>`).join('')}</div>`;
+  h += tariffHTML() + progHTML() + `<div class="sec flow"><h4>Open roads</h4><div class="seg regsort">${REG_SORT.map(([k, n]) => `<button class="${k === sortBy ? 'on' : ''}" data-act="regSort" data-v="${k}">${n}</button>`).join('')}</div>`;
   h += live.slice().sort((a, b) => key(a) - key(b)).map(regCard).join('') + `</div>`;
   if (building.length) {
     h += `<div class="sec"><h4>Being built</h4>` + building.map((r) => {
@@ -4375,7 +4391,7 @@ function wtTick() {
       r.wtWeak = weak;
       if (isMine(r)) mine.push(r.id); else rivalWeight(r, L);
     }
-    if (mine.length) { S.wtLetter = { t: L, at: S.m, roads: mine.map((id) => ({ id, ch: null })) }; showWeightLetter(); }
+    if (mine.length) { S.wtLetter = { t: L, at: S.m, roads: mine.map((id) => ({ id, ch: null })) }; if (S.prog && S.prog.bridges && S.prog.share) progBridges(); else showWeightLetter(); }
     else news(`The lorry weight limit rises to ${L} tonnes. All your bridges can carry the new lorries.`);
   }
   // accepted risks: now and then an inspection closes the road for emergency work
@@ -4674,6 +4690,251 @@ function wire(t) { if (!S || !t) return; S.wire = S.wire || []; S.wire.unshift({
 function wireHTML() {
   const W = (S.wire || []).slice(0, 10); if (!W.length) return '';
   return `<div class="sec"><h4>Business news</h4>${W.map((w) => `<div class="press"><small>${fmtDate(w.m)}</small>${esc(w.t)}</div>`).join('')}</div>`;
+}
+/* ============ VERSION 6A: THE UPGRADE PROGRAMME ============ */
+// One set of rules for the whole road stock, paid from a share of last year's profit. It never borrows.
+// The worst problem on the busiest road goes first; works are spread out so drivers are not stuck in a chain of them.
+const PROG_SHARES = [0, 0.1, 0.2, 0.3, 0.45, 0.6], PROG_WIDEN = [0, 0.85, 0.95, 1.05];
+function lastYearProfit() { return (S.history || []).slice(-12).reduce((s, x) => s + x.inc - x.exp, 0); }
+function progInit() {
+  if (S.prog) return;
+  S.prog = { share: 0.3, widen: 0.95, std: true, up: true, bridges: true, budget: 0, left: 0, log: { lanes: 0, std: 0, spent: 0 } };
+  S.prog.budget = Math.max(0, lastYearProfit()) * S.prog.share; S.prog.left = S.prog.budget;
+}
+function progReserve() { return 5000 * costIdx(); }
+function progJobs() {
+  const P = S.prog, out = []; if (!P) return out;
+  const y = yearOf(S.m);
+  for (const r of S.roads) {
+    if (!isMine(r) || r.status !== 'open' || r.progOff || r.progSkip === y) continue;
+    const veh = r.cars + r.lorries, vc = (r.vol || 0) / roadCap(r);
+    if (P.widen && vc > P.widen) {
+      const cl = costLanes(r);
+      if (cl != null) out.push({ r, kind: 'lanes', cost: cl, score: veh * (1 + vc - P.widen), what: `Widen to ${(r.lanes + 1) * 2} lanes`, why: `${Math.round(vc * 100)}% of capacity` });
+      else if (P.up && r.kind === 'road') { const cs = costStd(r); if (cs != null) out.push({ r, kind: 'std', cost: cs, score: veh * (1 + vc - P.widen), what: `Up to ${STANDARDS[r.std + 1].short}`, why: `full width and ${Math.round(vc * 100)}% of capacity` }); }
+      continue;
+    }
+    if (P.std && r.kind === 'road' && r.std < expStd() && veh >= 800) {
+      const cs = costStd(r); if (cs != null) out.push({ r, kind: 'std', cost: cs, score: veh * 0.5, what: `Up to ${STANDARDS[r.std + 1].short}`, why: 'an old standard for its traffic' });
+    }
+  }
+  return out.sort((a, b) => b.score - a.score);
+}
+// at most one road in eight under works, and never two roads that meet
+function progCanWork(r) {
+  const live = S.roads.filter((x) => isMine(x) && (x.status === 'open' || x.status === 'works')), busy = live.filter((x) => x.status === 'works');
+  if (busy.length >= Math.max(1, Math.ceil(live.length / 8))) return false;
+  return !busy.some((x) => x.a === r.a || x.a === r.b || x.b === r.a || x.b === r.b);
+}
+function progDo(j) {
+  const r = j.r, c = j.kind === 'lanes' ? costLanes(r) : costStd(r); if (c == null) return 0;
+  S.cash -= c; S.capex += c; r.cost += c;
+  if (j.kind === 'lanes') r.lanes++;
+  else { const wasDesign = r.limit === designSpeed(r); r.std++; if (STANDARDS[r.std].minLanes) r.lanes = Math.max(r.lanes, STANDARDS[r.std].minLanes); prepRoad(r); if (wasDesign) r.limit = designSpeed(r); }
+  r.status = 'works'; r.sm = CONFIG.worksMonths;
+  const L = S.prog.log || (S.prog.log = { lanes: 0, std: 0, spent: 0 }); L[j.kind]++; L.spent += c;
+  return c;
+}
+function progTick() {
+  progInit(); const P = S.prog;
+  if (S.m % 12 === 0) {   // January: last year's summary, then this year's budget (a year's underspend carries over)
+    const L = P.log || {};
+    if (L.lanes || L.std) toast(`Upgrade programme, ${yearOf(S.m) - 1}: ${[L.lanes ? `${L.lanes} road${L.lanes > 1 ? 's' : ''} widened` : '', L.std ? `${L.std} brought up a standard` : ''].filter(Boolean).join(', ')}, for ${fmtMoney(L.spent)}.`, 'info', () => openPanel('roads'));
+    P.log = { lanes: 0, std: 0, spent: 0 };
+    const b = Math.max(0, lastYearProfit()) * P.share;
+    P.left = Math.min(P.left, b) + b; P.budget = b;
+  }
+  if (!P.share || S.m % 3 !== 1) return;   // the works are let each quarter
+  for (const j of progJobs()) {
+    if (j.cost > Math.max(P.budget, 1) * 2) continue;   // too big for the programme: it waits for you, on the list
+    if (j.cost > P.left) break;                         // saving up for the next job
+    if (S.cash - j.cost < progReserve() || !progCanWork(j.r)) continue;
+    P.left -= progDo(j);
+  }
+}
+// lorry-weight rises answered for you: strengthen what carries lorries and what you can afford, limit quiet roads
+function progBridges() {
+  const W = S.wtLetter; if (!W) return;
+  let s = 0, l = 0, k = 0;
+  for (const x of W.roads) {
+    const r = findRoad(x.id); if (!r) continue;
+    const c = strengthenCost(r), can = S.cash - c > progReserve();
+    x.ch = can && (r.lorries > 100 || S.cash > c * 3) ? 'strengthen' : r.lorries < 100 ? 'limit' : 'risk';
+    if (x.ch === 'strengthen') s++; else if (x.ch === 'limit') l++; else k++;
+  }
+  wtDone();
+  toast(`The lorry limit rises to ${W.t} tonnes. The programme ${[s ? `strengthens bridges on ${s} road${s > 1 ? 's' : ''}` : '', l ? `limits ${l} quiet road${l > 1 ? 's' : ''}` : '', k ? `accepts the risk on ${k} it cannot yet afford` : ''].filter(Boolean).join(', ')}.`, 'info', () => openPanel('roads'));
+}
+function progHTML() {
+  progInit(); const P = S.prog;
+  const seg = (act, list, cur, lab) => `<div class="seg">${list.map((v) => `<button class="${v === cur ? 'on' : ''}" data-act="${act}" data-v="${v}">${lab(v)}</button>`).join('')}</div>`;
+  let h = `<div class="sec pol"><h4>Upgrade programme</h4>`;
+  h += `<div class="note">The company upgrades its own roads to these rules, paid from a share of last year's profit. It never borrows; a year's underspend carries over.</div>`;
+  h += `<div class="row"><span class="k">Budget<br><small>share of last year's profit</small></span>${seg('progShare', PROG_SHARES, P.share, (v) => (v ? Math.round(v * 100) + '%' : 'Off'))}</div>`;
+  if (P.share) h += `<div class="note">This year: ${fmtMoney(P.budget)}, with ${fmtMoney(Math.max(0, P.left))} left.</div>`;
+  h += `<div class="row"><span class="k">Widen roads above<br><small>use of capacity</small></span>${seg('progWiden', PROG_WIDEN, P.widen, (v) => (v ? Math.round(v * 100) + '%' : 'Off'))}</div>`;
+  h += `<div class="row"><span class="k">Full width and still jammed<br><small>go up a standard</small></span>${seg('progUp', [1, 0], P.up ? 1 : 0, (v) => (v ? 'On' : 'Off'))}</div>`;
+  h += `<div class="row"><span class="k">Old roads up to the day's standard<br><small>over 800 vehicles a day</small></span>${seg('progStd', [1, 0], P.std ? 1 : 0, (v) => (v ? 'On' : 'Off'))}</div>`;
+  h += `<div class="row"><span class="k">When lorry limits rise<br><small>weak bridges</small></span>${seg('progBr', [1, 0], P.bridges ? 1 : 0, (v) => (v ? 'Handle it' : 'Ask me'))}</div>`;
+  const J = progJobs(), off = S.roads.filter((r) => isMine(r) && r.progOff).length;
+  if (J.length) {
+    h += `<h4 style="margin-top:10px">Next in the programme</h4>` + J.slice(0, 8).map((j) => `<div class="row pj"><span class="k"><a data-act="selRoad" data-id="${j.r.id}">${esc(roadName(j.r))}</a><br><small>${j.what}: ${j.why}</small></span><span class="v">${fmtMoney(j.cost)}${j.cost > Math.max(P.budget, 1) * 2 ? ' <small class="warnt">too big for the budget</small>' : ''}</span></div><div class="btns pjb">${btn('Do it now', 'progNow', { id: j.r.id })}${btn('Skip this year', 'progSkip', { id: j.r.id })}</div>`).join('');
+    h += `<div class="note">${J.length > 8 ? `and ${J.length - 8} more. ` : ''}All listed: ${fmtMoney(J.reduce((s, j) => s + j.cost, 0))}.</div>`;
+  } else h += `<div class="note goodt">Nothing waiting: every road is within the rules.</div>`;
+  if (off) h += `<div class="note">${off} road${off > 1 ? 's are' : ' is'} left out of the programme on ${off > 1 ? 'their' : 'its'} own page.</div>`;
+  return h + `</div>`;
+}
+function progRoadHTML(r) {
+  if (!isMine(r) || !(r.status === 'open' || r.status === 'works')) return '';
+  return `<div class="row"><span class="k">Upgrade programme</span><div class="seg"><button class="${!r.progOff ? 'on' : ''}" data-act="progRoad" data-id="${r.id}" data-v="1">Included</button><button class="${r.progOff ? 'on' : ''}" data-act="progRoad" data-id="${r.id}" data-v="0">Leave as it is</button></div></div>`;
+}
+const PROG_ACTIONS = {
+  progShare: (d) => { progInit(); const P = S.prog; P.share = +d.v; P.budget = Math.max(0, lastYearProfit()) * P.share; P.left = Math.min(Math.max(P.left, P.budget), P.budget * 2); renderPanel(true); },
+  progOff: () => { closeModal(); progInit(); S.prog.share = 0; toast('The upgrade programme is off. Turn it on in the Office, on the Roads page.', 'info'); },
+  progWiden: (d) => { S.prog.widen = +d.v; renderPanel(true); },
+  progUp: (d) => { S.prog.up = d.v === '1'; renderPanel(true); },
+  progStd: (d) => { S.prog.std = d.v === '1'; renderPanel(true); },
+  progBr: (d) => { S.prog.bridges = d.v === '1'; renderPanel(true); },
+  progRoad: (d) => { const r = findRoad(d.id); if (r) r.progOff = d.v === '0'; renderPanel(true); },
+  progSkip: (d) => { const r = findRoad(d.id); if (r) r.progSkip = yearOf(S.m); renderPanel(true); },
+  progNow: (d) => {
+    const j = progJobs().find((x) => x.r.id === d.id); if (!j) return;
+    if (S.cash < j.cost) return toast(`Not enough cash. You need ${fmtMoney(j.cost)}. You can borrow in Finances.`, 'bad', () => openPanel('finances'));
+    const c = progDo(j); S.prog.left = Math.max(0, S.prog.left - c);
+    toast(`${j.what} on the ${roadName(j.r)}, for ${fmtMoney(c)}.`, 'good'); renderPanel(true);
+  },
+};
+/* ============ VERSION 6B: A CALMER MAP ============ */
+// One thing at a time: your roads, problems, traffic or everything. Zoomed out, the map draws less.
+const MAP_VIEWS = [['mine', 'Your roads'], ['problems', 'Problems'], ['traffic', 'Traffic'], ['all', 'Everything']];
+function mapView() {
+  if (UI.view === undefined) { let v = null; try { v = localStorage.getItem('bridgeTycoon.view'); } catch (e) {} UI.view = MAP_VIEWS.some(([k]) => k === v) ? v : null; }
+  return UI.view || (S && S.roads.filter(isMine).length >= 10 ? 'mine' : 'all');
+}
+function setMapView(v) { UI.view = v; try { localStorage.setItem('bridgeTycoon.view', v); } catch (e) {} updateViewBtn(); }
+function updateViewBtn() { const b = document.getElementById('tbView'); if (!b) return; const v = mapView(); const s = b.querySelector('span'), txt = MAP_VIEWS.find(([k]) => k === v)[1]; if (s.textContent !== txt) s.textContent = txt; b.classList.toggle('on', v !== 'all'); }
+// the first problem on one of your roads, worst first
+function problemOf(r) {
+  if (!isMine(r) || r.status === 'act' || r.status === 'build') return null;
+  const is = roadIssues(r).filter(([t]) => t !== 'maintenance off');
+  return is.find(([, c]) => c === 'badt') || is.find(([, c]) => c === 'warnt') || null;
+}
+function roadFaded(r) {
+  const v = mapView();
+  if (v === 'mine') return !isMine(r);
+  if (v === 'problems') return !problemOf(r);
+  return false;
+}
+function capCol(r) { const vc = (r.vol || 0) / roadCap(r); return vc < 0.6 ? '#3c9a4a' : vc < 0.9 ? '#d9a521' : vc < 1.05 ? '#e3702b' : '#c8322a'; }
+function drawFaded(arcs, w) { for (const a of arcs) { linePath(a); ctx.strokeStyle = 'rgba(60,60,60,.25)'; ctx.lineWidth = Math.max(1.2, w * 0.45); ctx.stroke(); } }
+function drawProblemPins() {
+  if (mapView() !== 'problems') return;
+  const v0 = s2w(0, 0), v1 = s2w(W, H);
+  for (const r of S.roads) {
+    const p = problemOf(r); if (!p || !r._pts) continue;
+    const m = roadMid(r); if (m[0] < v0[0] || m[0] > v1[0] || m[1] < v0[1] || m[1] > v1[1]) continue;
+    const s = w2s(m[0], m[1]), bad = p[1] === 'badt';
+    ctx.beginPath(); ctx.arc(s[0], s[1], 8, 0, Math.PI * 2); ctx.fillStyle = bad ? '#c8322a' : '#d9a521'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 11px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('!', s[0], s[1] + 0.5);
+    if (cam.z > 2.2) chip(s[0], s[1] + 18, p[0], bad ? '#c8322a' : '#7a5a10', '#fff');
+  }
+}
+// the road's page: what needs attention, in one line
+function issuesHTML(r) {
+  if (!isMine(r)) return '';
+  const is = roadIssues(r); if (!is.length) return '';
+  const bad = is.some(([, c]) => c === 'badt');
+  return `<div class="note ${bad ? 'badt' : 'warnt'}">Needs attention: ${is.map(([t]) => esc(t)).join('; ')}.</div>`;
+}
+const VIEW_ACTIONS = {
+  mapView: () => { const i = MAP_VIEWS.findIndex(([k]) => k === mapView()); setMapView(MAP_VIEWS[(i + 1) % MAP_VIEWS.length][0]); },
+};
+/* ============ VERSION 6C: CHAPTERS AND SCORECARDS ============ */
+// Three chapters, each ending with a grade A to E; a game can also start in a later chapter with a ready-made company.
+const CHAPTERS = [
+  { name: 'The Motor Age', from: 1905, to: 1945, reach: 0.35 },
+  { name: 'The Motorway Age', from: 1945, to: 1975, reach: 0.55 },
+  { name: 'The Modern Network', from: 1975, to: 2030, reach: 0.7 },
+];
+const GOAL_CH = { first: 0, petrol: 0, income: 0, contract: 0, bypass: 0, estuary: 0, lancsyorks: 0, branch: 0, buyroad: 0, rep75: 0,
+  londonbrum: 1, engscot: 1, forth: 1, history: 1, income100: 1, tenmillion: 1, takeover: 1, halfroads: 2, motorways: 2, champion: 2, aaa: 2 };
+function chapterOf(y) { return y < 1945 ? 0 : y < 1975 ? 1 : 2; }
+function chapterEndM(ch) { return (CHAPTERS[ch].to - 1905) * 12; }
+function chapterNow() { if (S.chapter == null) S.chapter = chapterOf(yearOf(S.m)); return S.chapter; }
+function gradeOf(t) { return t >= 85 ? 'A' : t >= 70 ? 'B' : t >= 55 ? 'C' : t >= 40 ? 'D' : 'E'; }
+// four measures, each 0 to 100: worth against the biggest rival (40%), public opinion, safety and towns reached (20% each)
+function cardScores(ch) {
+  const top = Math.max(1, ...activeCos().map((c) => coValue(c, true).value)), ratio = Math.max(0, myValue()) / top;
+  const worth = ratio < 1 ? ratio * 50 : Math.min(100, 50 + (ratio - 1) * 25);
+  const o = opinionParts(null), safety = o.n ? clamp(120 - 80 * o.risk, 0, 100) : 0;
+  const N = S.towns.length, big = S.towns.filter((t) => t.pop >= 50).length, got = new Set();
+  for (const r of S.roads) if (isMine(r) && isOpen(r)) for (const n of [r.a, r.b]) if (n < N && S.towns[n].pop >= 50) got.add(n);
+  const want = Math.max(1, Math.round(big * CHAPTERS[ch].reach)), reach = Math.min(100, got.size / want * 100);
+  let total = 0.4 * worth + 0.2 * (S.rep + safety + reach);
+  const capped = S.rep < 30 && total > 54; if (capped) total = 54;   // a company the public detests is graded D at best
+  return { ch, worth, opinion: S.rep, safety, reach, total, capped, grade: gradeOf(total), ratio, towns: got.size, want, risk: o.risk, y: yearOf(S.m) };
+}
+function cardHTML(c) {
+  const rows = [
+    ['Worth against the biggest rival', `${c.ratio.toFixed(1)} times`, c.worth],
+    ['Public opinion', Math.round(c.opinion), c.opinion],
+    ['Safety', c.risk < 0.6 ? 'very safe' : c.risk < 1 ? 'safe' : c.risk < 1.6 ? 'ordinary' : 'dangerous', c.safety],
+    ['Towns of 50,000 or more reached', `${c.towns} of ${c.want} hoped for`, c.reach],
+  ];
+  const best = rows.slice().sort((a, b) => b[2] - a[2])[0], worst = rows.slice().sort((a, b) => a[2] - b[2])[0];
+  return `<div class="card-grade"><b>${c.grade}</b><span>${Math.round(c.total)} out of 100</span></div><table class="cardt">${rows.map(([k, v, s]) => `<tr><td>${k}</td><td>${v}</td><td>${Math.round(s)}</td></tr>`).join('')}</table>` +
+    `<p class="note">Strongest: ${best[0].toLowerCase()}. Weakest: ${worst[0].toLowerCase()}. Worth counts double.${c.capped ? ' Public opinion under 30 holds the grade to D.' : ''}</p>`;
+}
+function recordResult(c) {
+  try { const k = 'bridgeTycoon.results', L = JSON.parse(localStorage.getItem(k) || '[]'); L.unshift({ name: myName(), ch: c.ch, grade: c.grade, total: Math.round(c.total), y: c.y, diff: S.diff == null ? 1 : S.diff }); localStorage.setItem(k, JSON.stringify(L.slice(0, 30))); } catch (e) {}
+}
+function chapterTick() {
+  updateViewBtn();   // the default view changes to Your roads at ten roads
+  const ch = chapterNow(); if (ch > 2 || S.m !== chapterEndM(ch)) return;
+  const c = cardScores(ch); S.cards = S.cards || []; S.cards.push(c); recordResult(c);
+  S.chapter = ch + 1;
+  const next = CHAPTERS[ch + 1];
+  notice({ kicker: 'Scorecard', title: `${CHAPTERS[ch].name}, ${CHAPTERS[ch].from} to ${CHAPTERS[ch].to}: grade ${c.grade}`, short: `${CHAPTERS[ch].name} ends: grade ${c.grade}.`, kind: 'good',
+    html: cardHTML(c) + `<p>${next ? `Carry on into ${next.name}, or finish here and keep this grade.` : 'That is the end of the story. Carry on as long as you like, or finish here.'}</p>`,
+    btns: [{ label: 'Finish here', act: 'finishGame' }, { label: next ? `Carry on into ${CHAPTERS[ch + 1].from}` : 'Carry on', act: 'closeModal', pri: true }] });
+}
+function finishGame() {
+  const cards = S.cards || [];
+  S.over = true; UI.running = false; clearSave();
+  showModal('Your company retires', `<p>${esc(myName())} closes its books in ${yearOf(S.m)}.</p>${cards.length ? `<table class="cardt">${cards.map((c) => `<tr><td>${CHAPTERS[c.ch].name}</td><td><b>${c.grade}</b></td><td>${Math.round(c.total)}</td></tr>`).join('')}</table>` : ''}<p class="note">Your grades are kept on this device. Start a new company, or begin in a later chapter.</p>`, [{ label: 'New game', act: 'newGame', pri: true }]);
+}
+function pastResultsHTML() {
+  let L = []; try { L = JSON.parse(localStorage.getItem('bridgeTycoon.results') || '[]'); } catch (e) {}
+  if (!L.length) return '';
+  const best = CHAPTERS.map((C, i) => L.filter((x) => x.ch === i).sort((a, b) => b.total - a.total)[0]);
+  return best.some(Boolean) ? `<div class="results">${best.map((b, i) => (b ? `<span><small>${CHAPTERS[i].name}</small><b>${b.grade}</b></span>` : '')).join('')}</div>` : '';
+}
+// ---- starting in a later chapter: a ready-made company from a saved start ----
+const START_ERAS = [1905, 1945, 1975], START_REGIONS = [0, 1, 2, 3, 4];   // the regions with a ready-made company for 1945 and 1975
+async function startLaterGame(region, name, diff, era) {
+  toast(`Opening the books for ${era}…`, 'info');
+  let s = null;
+  try { const res = await fetch(`starts/${era}-${region}.json`); if (res.ok) s = await res.json(); } catch (e) {}
+  if (!s) return toast('That start could not be loaded. Check your connection and try again.', 'bad');
+  initState(s);
+  Object.assign(S, { coName: cleanName(name) || suggestName(), diff, over: false, tutorialDone: true, v5: 1, v5p: 5, v6: 1, chapter: chapterOf(era), startEra: era, cards: [], region });
+  S.flags = S.flags || {}; S.flags.renamed = true; delete S.prog; progInit();
+  delete S.wire; S.offers = []; UI.pendingName = null;
+  settleTraffic();
+  $('#start').classList.add('hidden');
+  const mine = S.roads.find(isMine); if (mine) { const p = roadMid(mine); panTo(p[0], p[1], Math.max(cam.minZ, (H - VT - VB) / 160)); } else regionView(region);
+  saveGame(); UI.running = true; updateGoalsUI(); updateViewBtn();
+  letter(`${myName()}, ${era}`, `<p>You take over a going concern: ${S.roads.filter((r) => isMine(r) && isOpen(r)).length} toll roads, ${fmtMoney(S.cash)} in the bank and a credit grade of ${ratingOf(null)}. The chapter ends in ${CHAPTERS[S.chapter].to} with a scorecard.</p><p class="note">The upgrade programme in the Office looks after widening and standards at 30% of profit. Change it any time.</p>`, [{ label: 'Begin', act: 'closeModal', pri: true }], `You take over in ${era}.`);
+}
+const CHAPTER_ACTIONS = {
+  finishGame: () => { closeModal(); finishGame(); },
+  pickEra: (d) => { UI.pendingEra = +d.v; regionPicker(); },
+};
+
+function v6Letter() {
+  progInit();
+  letter('New in version 6', `<p><b>The upgrade programme.</b> Your company now widens jammed roads, brings old roads up to the day's standard and strengthens weak bridges by itself, paid from 30% of last year's profit. It never borrows. Set the rules and the share in the Office, on the Roads page.</p><p><b>A calmer map.</b> The button at the top right switches between your roads, problems, traffic and everything.</p><p><b>Chapters.</b> The game runs in three chapters, 1905 to 1945, 1945 to 1975 and 1975 to 2030. Each ends with a graded scorecard, and you can finish there or carry on. A new game can start in 1945 or 1975.</p>`,
+    [{ label: 'Turn the programme off', act: 'progOff' }, { label: 'Open the programme', act: 'officeTab', v: 'roads' }, { label: 'Keep it at 30%', act: 'closeModal', pri: true }], 'New in version 6: the upgrade programme, map views and chapters.');
 }
 
 /* =============================== SOUND ============================== */
@@ -5164,6 +5425,7 @@ function draw() {
   for (const r of S.roads) drawRoad(r);
   for (const r of S.roads) drawVehicles(r);
   drawJunctions();
+  drawProblemPins();
   drawPreview();
   drawLabels();
   for (const m of UI.marks) {
@@ -5239,13 +5501,16 @@ function drawHistoricMarkers() {
 
 function drawRoad(r) {
   if (!r._pts || r._pts.length < 2) return;
-  const pts = r._pts, cum = r._cum, L = cum[cum.length - 1], w = roadWidth(r), col = STANDARDS[r.std].col, z = cam.z;
+  const pts = r._pts, cum = r._cum, L = cum[cum.length - 1], w = roadWidth(r), z = cam.z;
+  let col = STANDARDS[r.std].col;
   const bb = r._bb || (r._bb = bboxOf(r.kind === 'bypass' ? r._an.arcs.flat() : r.pts));
   const v0 = s2w(0, 0), v1 = s2w(W, H);
   if (!inBox(bb, [v0[0] - 5, v0[1] - 5, v1[0] + 5, v1[1] + 5])) return;
   const sel = UI.selected === r.id, oc = ownerCol(r);
   const arcs = r.kind === 'bypass' ? r._an.arcs : [r.pts];
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (!sel && roadFaded(r)) return drawFaded(arcs, w);   // version 6: one thing at a time
+  if (mapView() === 'traffic' && r.status !== 'act' && r.status !== 'build') col = capCol(r);
   if (sel) for (const a of arcs) { linePath(a); ctx.strokeStyle = 'rgba(242,201,92,.55)'; ctx.lineWidth = w + 10; ctx.stroke(); }
   if (r.status === 'act' || r.status === 'build') {
     for (const a of arcs) {
@@ -5399,8 +5664,11 @@ function dotLinks(r) {
 }
 function drawVehicles(r) {
   if (!r._dots.length || !r._pts || r._pts.length < 2) return;
+  const view = mapView(); if (view === 'traffic' || roadFaded(r)) return;
+  const thin = view !== 'all' && cam.z < 1.2;   // zoomed out: a few dots per road
   const w = roadWidth(r), off = Math.max(1.2, w * 0.27), sprites = cam.z >= 2.5, k = clamp(cam.z / 10, 0.75, 1.5), links = dotLinks(r);
-  for (const d of r._dots) {
+  for (let di = 0; di < r._dots.length; di++) {
+    const d = r._dots[di]; if (thin && di % 4) continue;
     const Lk = links[d.k] || links[0], p = pointAt(r._pts, r._cum, Lk.s0 + d.t * (Lk.s1 - Lk.s0)), s = w2s(p[0], p[1]);
     if (s[0] < -10 || s[0] > W + 10 || s[1] < -10 || s[1] > H + 10) continue;
     const head = p[2] + (d.dir < 0 ? Math.PI : 0), lx = Math.sin(head) * off, ly = -Math.cos(head) * off;   // keep left
@@ -5426,9 +5694,9 @@ function drawLabels() {
   const free = (x0, y0, x1, y1) => { for (const b of boxes) if (!(x1 < b[0] || x0 > b[2] || y1 < b[1] || y0 > b[3])) return false; boxes.push([x0, y0, x1, y1]); return true; };
   // reserve the UI chrome
   boxes.push([0, 0, W, VT]); boxes.push([0, H - VB, W, H]);
-  for (const id of ['goalChip', 'btnOverlay', 'banner', 'overlayLegend']) { const el = document.getElementById(id); if (el && !el.classList.contains('hidden') && el.offsetParent !== null) { const r = el.getBoundingClientRect(); if (r.width) boxes.push([r.left - 4, r.top - 4, r.right + 4, r.bottom + 4]); } }
+  for (const id of ['goalChip', 'tbView', 'banner', 'overlayLegend']) { const el = document.getElementById(id); if (el && !el.classList.contains('hidden') && el.offsetParent !== null) { const r = el.getBoundingClientRect(); if (r.width) boxes.push([r.left - 4, r.top - 4, r.right + 4, r.bottom + 4]); } }
   { const right = document.body.classList.contains('panel-open') ? $('#panel').getBoundingClientRect().left : W - SAR; boxes.push([right - 190, H - VB - 30, right, H - VB]); if (right < W) boxes.push([right, 0, W, H]); }
-  const minPop = z < 0.35 ? 300 : z < 0.6 ? 120 : z < 1.1 ? 60 : z < 2 ? 25 : 0;
+  const calm = mapView() !== 'all', minPop = z < 0.35 ? 300 : z < 0.6 ? (calm ? 200 : 120) : z < 1.1 ? (calm ? 100 : 60) : z < 2 ? 25 : 0;
   const order = S.towns.map((t, i) => i).sort((a, b) => S.towns[b].pop - S.towns[a].pop);
   ctx.textBaseline = 'middle';
   for (const i of order) {
@@ -6004,7 +6272,7 @@ function updateToolbar() {
 }
 function updateBadge() { updateOfficeBadge(); }
 function updateOverlayUI() {
-  $('#btnOverlay').classList.toggle('on', UI.overlay);
+  updateViewBtn();
   const lg = $('#overlayLegend');
   if (!UI.overlay) { lg.classList.add('hidden'); return; }
   lg.innerHTML = `<b>Build cost per km</b>${COST_STEPS.filter((s, i) => [0, 3, 4, 5, 7, 8].includes(i)).map(([m, c]) => `<span style="--c:${c}">£${(m * bcpk() / 1000).toFixed(1).replace('.0', '')}k</span>`).join('')}<span style="--c:#2f84c4">Estuary</span>`;
@@ -6186,7 +6454,7 @@ function effectsNote(an) {
 
 function panelRoad(r) {
   const sd = STANDARDS[r.std], name = roadName(r), byp = r.kind === 'bypass', ds = designSpeed(r);
-  let h = `<div class="rnav">${btn('‹ Previous', 'roadStep', { d: -1 })}${btn('Next road ›', 'roadStep', { d: 1 })}</div><div class="ph">${name}${r.contract ? `<span class="tag">${CTYPE[r.contract.type]}</span>` : ''}</div><div class="sub">${statusText(r)}</div>`;
+  let h = `<div class="rnav">${btn('‹ Previous', 'roadStep', { d: -1 })}${btn('Next road ›', 'roadStep', { d: 1 })}</div><div class="ph">${name}${r.contract ? `<span class="tag">${CTYPE[r.contract.type]}</span>` : ''}</div><div class="sub">${statusText(r)}</div>` + issuesHTML(r);
   if (r.status === 'act' || r.status === 'build') {
     const prog = r.status === 'build' ? clamp(1 - (r.sm - S.frac) / r.smTotal, 0, 1) : 0;
     h += `<div class="bar"><i style="width:${prog * 100}%;background:var(--brass)"></i></div>`;
@@ -6257,7 +6525,7 @@ function panelRoad(r) {
   h += btn(r.barriers ? 'Barriers ✓' : `Barriers <small>${fmtMoney(cb)}</small>`, 'upBarrier', { id: r.id }, '', r.barriers);
   if (r._an && r._an.floodKm > 0.5) h += btn(r.causeway ? 'Causeway ✓' : `Raised causeway <small>${fmtMoney(costCauseway(r))}</small>`, 'upCauseway', { id: r.id }, '', r.causeway);
   if (!byp) h += btn('Realign route', 'realign', { id: r.id }, '', busy);
-  h += `</div><div class="note">New standards and extra lanes close the road to 15 mph for ${CONFIG.worksMonths} months of works.${r._an && r._an.floodKm > 0.5 ? ' A raised causeway stops floods closing the road.' : ''}</div></div>`;
+  h += `</div>` + progRoadHTML(r) + `<div class="note">New standards and extra lanes close the road to 15 mph for ${CONFIG.worksMonths} months of works.${r._an && r._an.floodKm > 0.5 ? ' A raised causeway stops floods closing the road.' : ''}</div></div>`;
   if (!byp) {
     h += `<div class="sec" id="secServices"><h4>Services</h4>`;
     for (const k in SERVICES) {
@@ -6446,12 +6714,12 @@ function drawChart() {
 function panelGoals() {
   const done = GOALS.filter((g) => S.goals[g.id]).length;
   let h = `<div class="ph">Goals</div><div class="sub">${done} of ${GOALS.length} complete. Each pays a cash bonus.</div>`;
-  h += GOALS.map((g) => `<div class="goal ${S.goals[g.id] ? 'done' : ''}"><span class="ck">${S.goals[g.id] ? '✓' : ''}</span><span class="gt">${g.text}</span><span class="rw">${fmtMoney(g.reward)}</span></div>`).join('');
+  h += CHAPTERS.map((C, i) => `<div class="sec"><h4>${C.from} to ${C.to}: ${C.name}${(S.cards || []).find((c) => c.ch === i) ? ` · grade ${(S.cards || []).find((c) => c.ch === i).grade}` : ''}</h4>` + GOALS.filter((g) => GOAL_CH[g.id] === i).map((g) => `<div class="goal ${S.goals[g.id] ? 'done' : ''}"><span class="ck">${S.goals[g.id] ? '✓' : ''}</span><span class="gt">${g.text}</span><span class="rw">${fmtMoney(Math.round(g.reward * (g.scale ? costIdx() : 1)))}</span></div>`).join('') + `</div>`).join('');
   h += `<div class="sec"><h4>Great crossings</h4>` + M.historic.map((x) => { const d = S.historic[x.name]; return row(esc(x.name), d ? (d < x.year ? `<span class="goodt">${d} · ${x.year - d} yrs early</span>` : `${d}`) : `real one ${x.year}`); }).join('') + `</div>`;
   return h;
 }
 function panelMenu() {
-  return `<div class="ph">Menu</div><div class="sub">${esc(myName())} · Toll Order version 5 · ${DIF().name}</div>
+  return `<div class="ph">Menu</div><div class="sub">${esc(myName())} · Toll Order version 6 · ${DIF().name}</div>
   <div class="btns" style="flex-direction:column">${btn('Standing: opinion and government', 'standing', {}, 'full')}${standalone() ? '' : btn('Play full screen', 'full', {}, 'full')}${btn(`Sound: ${SND.on ? 'on' : 'off'}`, 'soundToggle', {}, 'full')}${btn(`Contract notices: ${noticesPopUp() ? 'pop up and pause' : 'telegram only'}`, 'noticesToggle', {}, 'full')}${btn('Rename company', 'rename', {}, 'full')}${btn('Building costs', 'help', {}, 'full')}${btn('Jump to region', 'regions', {}, 'full')}${btn('Save game', 'saveNow', {}, 'full')}${btn('How to play', 'tutorial', {}, 'full')}${btn('New game', 'askNewGame', {}, 'full bad')}</div>
   <div class="sec"><h4>Tips</h4><div class="note">Hold a finger on the map to survey the ground. The £ map button shades the whole country by build cost. Long routes between big towns earn the most, but town land, bog, hills and estuaries are expensive and risky. Start a road on one of your own roads to make a branch. Keep cash back for overruns. Watch the rivals in Companies: an aggressive rival will undercut a road that competes with theirs. Fair tolls and safe roads win public opinion, and the government listens to the public, especially before an election. The game saves every January and when you leave.</div></div>`;
 }
@@ -6547,14 +6815,14 @@ function readName() {
 }
 function regionPicker() {
   const d = UI.pendingDiff == null ? 1 : UI.pendingDiff;
-  showModal(`Where does ${esc(UI.pendingName || 'your company')} start?`, `<div class="chq">Difficulty</div><div class="seg">${DIFFICULTY.map((x, i) => `<button class="${i === d ? 'on' : ''}" data-act="pickDiff" data-v="${i}"><b>${x.name}</b></button>`).join('')}</div><p class="note">${DIFFICULTY[d].desc}</p><div class="chq">Home region</div><p class="note">Early government tenders come from there, but you can build anywhere in the UK.</p><div class="regions">${M.regions.map((r, i) => btn(r.name, 'pickRegion', { v: i }, i === 0 ? 'pri' : '')).join('')}</div>`, [{ label: 'Cancel', act: 'cancelNew' }]);
+  showModal(`Where does ${esc(UI.pendingName || 'your company')} start?`, `<div class="chq">Start in</div><div class="seg">${START_ERAS.map((y) => `<button class="${y === (UI.pendingEra || 1905) ? 'on' : ''}" data-act="pickEra" data-v="${y}"><b>${y}</b></button>`).join('')}</div><p class="note">${(UI.pendingEra || 1905) === 1905 ? 'Found a company from nothing in 1905.' : `Take over a going concern in ${UI.pendingEra}, with roads, rivals and history already under way.`}</p><div class="chq">Difficulty</div><div class="seg">${DIFFICULTY.map((x, i) => `<button class="${i === d ? 'on' : ''}" data-act="pickDiff" data-v="${i}"><b>${x.name}</b></button>`).join('')}</div><p class="note">${DIFFICULTY[d].desc}</p><div class="chq">Home region</div><p class="note">${(UI.pendingEra || 1905) > 1905 ? 'Where your ready-made company is based. Later starts are in England for now.' : 'Early government tenders come from there, but you can build anywhere in the UK.'}</p><div class="regions">${M.regions.map((r, i) => ((UI.pendingEra || 1905) > 1905 && !START_REGIONS.includes(i) ? '' : btn(r.name, 'pickRegion', { v: i }, i === 0 ? 'pri' : ''))).join('')}</div>`, [{ label: 'Cancel', act: 'cancelNew' }]);
 }
 
 function updateGoalsUI() {
   if (!S) return;
   const done = GOALS.filter((g) => S.goals[g.id]).length;
   $('#btnGoals').innerHTML = ENGR.goals + `<span>${done}/${GOALS.length}</span>`;
-  const next = GOALS.find((g) => !S.goals[g.id]);
+  const ch = S.chapter == null ? chapterOf(yearOf(S.m)) : Math.min(2, S.chapter), next = GOALS.find((g) => !S.goals[g.id] && GOAL_CH[g.id] === ch) || GOALS.find((g) => !S.goals[g.id] && GOAL_CH[g.id] <= ch);
   const chip = $('#goalChip');
   if (next) { chip.innerHTML = `<b>Goal</b>${next.text}`; chip.classList.remove('hidden'); } else chip.classList.add('hidden');
 }
@@ -6675,7 +6943,7 @@ const ACTIONS = {
   soundToggle: () => { setSound(!SND.on); renderPanel(true); },
   nameLater: () => { closeModal(); namePicker('later'); },
   pickDiff: (d) => { UI.pendingDiff = +d.v; regionPicker(); },
-  pickRegion: (d) => { closeModal(); startNewGame(+d.v, UI.pendingName, UI.pendingDiff == null ? 1 : UI.pendingDiff); },
+  pickRegion: (d) => { closeModal(); const era = UI.pendingEra || 1905, diff = UI.pendingDiff == null ? 1 : UI.pendingDiff; if (era > 1905) startLaterGame(+d.v, UI.pendingName, diff, era); else startNewGame(+d.v, UI.pendingName, diff); },
   cancelNew: () => { closeModal(); if (!UI.running) renderStart(); },
   continueGame: () => { landscape(); continueGame(); },
   startNew: () => (landscape(), hasSave() ? showModal('Start a new game?', '<p>This replaces your saved game.</p>', [{ label: 'Cancel', act: 'closeModal' }, { label: 'New game', act: 'newGame', pri: true }]) : namePicker('new')),
@@ -6685,7 +6953,7 @@ document.addEventListener('click', (e) => {
   const f = ACTIONS[el.dataset.act]; if (f) { e.preventDefault(); if (!el.disabled) sfx(OWN_SOUND.has(el.dataset.act) ? 'none' : 'tap'); f(el.dataset, el); }
 });
 // actions that make their own sound
-Object.assign(ACTIONS, STANDING_ACTIONS, REGISTER_ACTIONS, CREDIT_ACTIONS, TARIFF_ACTIONS, OFFICE_ACTIONS, KIT_ACTIONS, WEIGHT_ACTIONS, STOCK_ACTIONS, { full: () => goFull() });
+Object.assign(ACTIONS, STANDING_ACTIONS, REGISTER_ACTIONS, CREDIT_ACTIONS, TARIFF_ACTIONS, OFFICE_ACTIONS, KIT_ACTIONS, WEIGHT_ACTIONS, STOCK_ACTIONS, PROG_ACTIONS, VIEW_ACTIONS, CHAPTER_ACTIONS, { full: () => goFull() });
 const OWN_SOUND = new Set(['inviteYes', 'confirmBuild', 'confirmBypass', 'submitBid', 'coBuy', 'coTakeoverYes', 'coMergeYes', 'roadBuyYes', 'aucBid', 'offerYes', 'coDD', 'soundToggle']);
 function updateSpeedUI() { document.querySelectorAll('#speeds button').forEach((b) => b.classList.toggle('on', +b.dataset.v === UI.speed)); }
 
@@ -6724,7 +6992,7 @@ function initState(s) {
 }
 function startNewGame(region = 0, name = '', diff = 1) {
   initState(newGameState(region, diff));
-  S.coName = cleanName(name) || suggestName(); UI.pendingName = null; S.v5 = 1; S.v5p = 5; S.flags.renamed = true;
+  S.coName = cleanName(name) || suggestName(); UI.pendingName = null; S.v5 = 1; S.v5p = 5; S.v6 = 1; S.chapter = 0; S.flags.renamed = true;
   settleTraffic(); primeProfits();
   $('#start').classList.add('hidden');
   regionView(region);
@@ -6743,12 +7011,14 @@ function continueGame() {
   else if (!S.coName) namePicker('later');
   else if (!S.v5) { S.v5 = 1; S.v5p = 5; letter('Welcome to version 5', `<p>Reputation has become two scores. <b>Public opinion</b> is what drivers think: they like safe, reliable roads at fair tolls. <b>Government stance</b> is what the government of the day thinks, and governments now change at elections.</p><p>Being big is no longer a problem in itself. Being dear, unsafe or late is. Tap the dial at the top to see the working.</p><p class="note">New contracts pause the game so you can review them. The <b>Office</b> lists your whole road stock and flags trouble. Your <b>credit grade</b> in Finances now sets what you pay on loans and how much the bank will lend.</p>`, [{ label: 'Open Standing', act: 'standingFromLetter' }, { label: 'Carry on', act: 'closeModal', pri: true }], 'Welcome to version 5. Tap the dial at the top to see your standing.'); S.v5p = 4; }
   else if ((S.v5p || 1) < 5) { const was = S.v5p || 1; S.v5p = 5; if (was < 4) officeLetter(was); stockLetter(); }
+  if (S.v5 && !S.v6) { S.v6 = 1; v6Letter(); }
   if (S.flags && !S.flags.renamed) { S.flags.renamed = true; toast('Bridge Tycoon is now called Toll Order. Your company carries on as before.', 'news'); }
   else toast(`Welcome back to ${S.coName}. It is ${fmtDate(S.m)}.`, 'info');
   if (S.wtLetter) showWeightLetter();
 }
 function renderStart() {
   $('#startBtns').innerHTML = (hasSave() ? btn('Continue', 'continueGame', {}, 'pri') : '') + btn('New game', 'startNew', {}, hasSave() ? '' : 'pri');
+  $('#startRes').innerHTML = pastResultsHTML();
   $('#startNote').textContent = hasPrevSave() ? 'Your version 2 company carries over. Rival companies now build roads too.' : !hasSave() && hasOldSave() ? 'Your version 1 company is not carried over.' : '';
   $('#start').classList.remove('hidden');
 }
@@ -6768,7 +7038,7 @@ function frame(now) {
 function boot() {
   buildEngravings(); applyTextures();
   $('#btnMenu').innerHTML = ENGR.menu;
-  $('#btnOverlay').innerHTML = ENGR.costmap + '<span>£</span>';
+  $('#btnOverlay').innerHTML = ENGR.costmap + '<span>Your roads</span>'; $('#btnOverlay').id = 'tbView'; updateViewBtn();
   for (const k of ['build', 'bypass', 'services']) $('#tb' + k[0].toUpperCase() + k.slice(1) + ' i').outerHTML = ENGR[k];
   $('#tbOffice i').outerHTML = ENGR.finances;
   $('#cartouche').innerHTML = ENGR.cartouche; $('#rose').innerHTML = ENGR.rose;
