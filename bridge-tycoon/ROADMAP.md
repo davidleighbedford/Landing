@@ -5,15 +5,22 @@ Each phase is built, tested, and published on its own to leighbedford.com/bridge
 Never publish a phase that fails its tests. If time runs short, publish the last phase that passes and
 record exactly where work stopped.
 
-## The five phases
+## The phases
 
 | Phase | What | Status |
 |---|---|---|
 | 1 | Pausing contract notices, public opinion, government stance, elections, newspapers, Standing panel | **Done**, 29 Nov 2026 |
 | 2 | Credit rating: measures, bands, Bank Rate plus spread, borrowing limit, bonds, minimum rating for contracts, rivals on the same system. Also, at David's request: a road register and a fix for tender roads whose panels broke | **Done**, 30 Nov 2026 |
-| 3 | Technology through time to 2030: bridges and tunnels, road standards by year, safety tech, petrol and charging, vehicles, eras 1965 and 1995 | Next |
-| 4 | Heavier lorries with bridge assessment and strengthening; season tickets and local discounts | To do |
-| 5 | Stock exchange listing and hostile bids; final balance on Easy, Normal and Hard over 1905 to 1935 and 1905 to 1975 | To do |
+| 3 | Screen and tariff: full-screen Office (paused) for the books, slimmer floating bar, full screen; company tariff (share of time saved, follows prices each January, real rises capped at 5% a year, own-price lock per road), maintenance standard and automatic resurfacing, local discounts and season tickets (moved from Phase 4) | Built and tested together with Phase 4, 30 Nov 2026. Test build only, at /bridge-tycoon-test/, waiting for David's go-ahead |
+| 4 | Technology through time to 2030: money and prices to 2030 (decimal 1971), dated bridge and tunnel types, motorway standard, safety kit by year with "bring up to standard", vehicles and traffic mix, petrol and charging, eras 1965 and 1995 | Built with Phase 3, see above |
+| 5 | Heavier lorries: each rise in the weight limit sends one letter listing bridges at risk; strengthen, weight-limit or accept the risk | To do |
+| 6 | Stock exchange listing (float once, share price from value and grade) and hostile bids as notices; final balance on Easy, Normal and Hard over 1905 to 1935 and 1905 to 1975 | To do |
+
+Plan revised 30 Nov 2026 at David's request: the network grows large by 2030, so pricing and upkeep must work
+company-wide before technology lengthens the game. **Rule for every phase:** history changes the world by itself,
+and each phase adds no more than one or two new decisions for the player. **Test every phase:** a company of
+about 50 roads left alone for ten normal years needs no routine taps (tolls keep pace with prices, surfaces are
+kept up, opinion holds).
 
 The full brief for each phase is the v5 prompt; the short version of what each needs is below under "Notes for later phases".
 
@@ -119,10 +126,57 @@ Commit: "Bridge Tycoon v5 phase 2: credit grades, road register and fixes" (see 
 - **Welcome letters**: version 4 saves get the version 5 letter (now mentioning roads and credit); Phase 1
   saves get a short "road register and credit grade" letter (S.v5p = 2).
 
+### Phases 3 and 4, built 30 Nov 2026 (test build, not yet issued)
+Test build at leighbedford.com/bridge-tycoon-test/ (noindex, its own save: it copies the live save the first time).
+
+- **The Office.** Roads, Contracts, Finances, Companies and Standing open full screen as tabs, with the game
+  paused while it is open (p14.js: enterOffice, leaveOffice, officeBarHTML). Tapping a road there opens its page
+  beside the map with "Back to Roads". The bottom bar is four floating buttons (Build, Bypass, Services, Office,
+  with one badge) about 46px high, plus a full-screen button where the browser allows it (iPhone gets an "Add to
+  Home Screen" note instead).
+- **Company tariff** (S.tariff): price level as a share of what the time saved is worth (30% to 90%, Standard
+  50%), lorry multiple, local discount (about -10% of car tolls, opinion +4), season tickets (about -8%, -4% in
+  a slump, opinion +2). Each January tariff roads are repriced: they follow prices, and rise at most 5% a year
+  on top (riseCap). A road pressed by hand keeps its own price (r.own) until put back on the tariff. Upkeep
+  standard: maintenance all on or off with exceptions, automatic resurfacing below 40, 50 or 60%, and safety
+  kit fitted when it becomes expected. Older saves start at the level their roads are priced at; roads priced
+  well away from it keep their own price.
+- **Money of the day.** CONFIG.costIndex is the price level to 2030 (90 times 1905), with real incomes from
+  1935 (3.5 times by 2030). Building costs follow costIdx() (prices and three quarters of real wage growth).
+  Tolls, running costs, services and what time is worth (tollIdx, runIdx, timeIdx) stay flat to 1935, as the
+  game was balanced, and follow prices after. Contract caps, Parliament's caps and shadow tolls follow prices
+  from signing. Old money (£ s d) until Decimal Day, 15 Feb 1971, then new pence. Whole-penny tolls before 1971.
+- **Technology** (p15.js): dated traffic growth (wars, the post-war boom, slowdowns, 2008, 2020), lorry share
+  and lorry speeds, faster and wider free roads from 1935, fewer and less harmful accidents per mile, electric
+  cars from 2012 (rapid chargers beside petrol stations). New: Motorway standard from 1958 (70 mph, safer,
+  two to four lanes); cheaper bridges from 1950, suspension bridges 1960, immersed tubes 1965, tunnel boring
+  1985, wind-shielded bridges 1995; no new transporter bridges after 1939. Safety kit by year (white lines
+  1925, cats' eyes 1935, emergency telephones 1959, crash barriers 1965 on motor roads, CCTV 1990, average speed
+  cameras 2000), each expected ten years later; "Bring up to standard" per road and for all roads. Looks for
+  1965 and 1995. Government events 1949 to 2020; elections after 2024 decided by time in office.
+- **Competition.** From 1948 the Monopolies Commission blocks new road Bills for a company above 60% of toll
+  traffic (70% before 1948). When the leader is above 60% and fewer than four rivals trade, a gone company is
+  refloated with fresh money (at most every eight years). Rivals' price wars stop at half their own toll.
+  Rivals bring old roads up to the standard of the day and fit safety kit (cheapskates late). Rival road cap
+  25 before 1945, 45 after. Accident and building-site jolts to opinion shrink with network size.
+
+**Tests, 30 Nov 2026.**
+- 1905 to 1935, seeds 1 to 6, six bots: nine of ten targets met. Splurge: five of six recover; seed 5 picks weak
+  roads, is CCC by 1918 and goes bust in 1922 (dev/health-p34.md).
+- Holdout seeds 7 to 12 (fair, gouger, splurge): all met except one splurge (seed 9) caught by the 1920 Bank
+  Rate spike (dev/health-p34-holdout.md).
+- 1905 to 1975, seeds 1 to 3: all met (best bot fair 3.5 times the top rival, worst seven years above 70%).
+- 1905 to 2030, seeds 1 and 2: all met except the fair giant's opinion, which ends at 60 against "above 60"
+  (congestion: the fair bot does not widen to motorways).
+- Hands-off (dev/handsoff.py): a 31 to 40 road company left alone 1960 to 1975 on the tariff and upkeep
+  standard ends at opinion 62, AAA, tolls 40-43% of time saved, no worn roads, real profit up 2.3 to 2.5 times.
+  The same company with tolls frozen and no standard ends at opinion 32 to 38, 17 to 27 worn roads, losses.
+- Panel sweep after 25 and 125 years, and old saves (Phase 2 and version 4): no errors.
+
 ## Next
 
-Phase 3: technology through time to 2030 (see the v5 prompt and the Phase 3 reminders below).
-Run market health over 1905 to 1935 and 1905 to 1975, and watch the long-run items under known issues.
+Issue phases 3 and 4 once David has tried the test build, and decide whether the splurge outliers and the
+2030 fair-giant opinion of 60 are acceptable or need more tuning. Then Phase 5 (heavier lorries).
 
 ## Known issues
 

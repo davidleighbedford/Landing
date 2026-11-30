@@ -34,9 +34,14 @@ window.runSweep = function () {
   tryDo('bonds', () => { if (notchOf(null) >= 3) { BT.ACTIONS.bondStep({ d: 1 }); BT.ACTIONS.bondIssue(); const b = S.bonds[0]; if (b) BT.ACTIONS.bondRedeem({ v: b.id }); } openPanel('finances'); check('finances after bonds'); });
   tryDo('sell ask', () => { const r = S.roads.find((x) => !x.owner && x.status === 'open'); if (r) { BT.ACTIONS.roadSellAsk({ id: r.id }); BT.ACTIONS.closeModal(); } });
   for (const k of REG_SORT.map((x) => x[0])) tryDo('register sort ' + k, () => { openPanel('roads'); BT.ACTIONS.regSort({ v: k }); check('register ' + k); });
+  // the Office, the tariff, kit and full screen (phases 3 and 4)
+  tryDo('office', () => { BT.ACTIONS.office(); for (const [k] of OFFICE_TABS) { BT.ACTIONS.officeTab({ v: k }); check('office ' + k); } if (BT.UI.speed !== 0) throw new Error('office did not pause'); BT.ACTIONS.closePanel(); });
+  tryDo('tariff', () => { openPanel('roads'); BT.ACTIONS.tarLv({ d: 1 }); BT.ACTIONS.tarLv({ d: -1 }); BT.ACTIONS.tarLorry({ v: '2.2' }); BT.ACTIONS.tarLorry({ v: '1.8' }); BT.ACTIONS.tarLocal({ v: '1' }); BT.ACTIONS.tarSeason({ v: '1' }); BT.ACTIONS.tarMaint({ v: '1' }); BT.ACTIONS.tarResurf({ v: '50' }); BT.ACTIONS.kitAuto({ v: '1' }); BT.ACTIONS.kitAll(); BT.ACTIONS.tarAll(); check('tariff'); });
+  tryDo('road tolls', () => { const r = S.roads.find((x) => !x.owner && x.status === 'open' && !(x.contract && x.contract.type === 'shadow')); if (!r) return; selectRoad(r.id); BT.ACTIONS.toll({ id: r.id, k: 'car', d: 1 }); if (!r.own) throw new Error('toll press did not set own price'); BT.ACTIONS.tollMode({ id: r.id, v: 'tariff' }); BT.ACTIONS.kitRoad({ id: r.id }); check('road ' + r.id); });
+  tryDo('tariff tick', () => { const m = S.m; tariffTick(); techTick(); });
   for (const co of activeCos()) tryDo('dd ' + co.id, () => { BT.ACTIONS.coDD({ id: co.id }); });
   tryDo('month after buttons', () => { for (let k = 0; k < 3; k++) BT.monthTick(); });
-  tryDo('save and load', () => { BT.saveGame(); const s = BT.loadGame(); BT.initState(s); BT.UI.base = assign(); });
+  tryDo('save and load', () => { if (S.over) return; BT.saveGame(); const s = BT.loadGame(); BT.initState(s); BT.UI.base = assign(); });   // a game that has gone bust has no save to load
   for (const t of ['finances', 'roads', 'standing', 'contracts']) tryDo('reopen ' + t, () => { openPanel(t); check('reopen ' + t); });
   for (const r of S.roads.filter((x) => !x.owner).slice(0, 20)) tryDo('road again ' + r.id, () => { selectRoad(r.id); check('after reload ' + roadName(r)); });
   closePanel(); console.error = oe;

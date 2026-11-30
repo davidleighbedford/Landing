@@ -14,7 +14,7 @@ window.runBot = function (strategy, seed, diff, months, opts) {
   window.BT_TEST = 1;
   BT.seedRandom(seed * 7919 + 13);
   localStorage.clear();
-  BT.initState(BT.newGameState(opts.region || 0, diff)); BT.S.coName = 'Bot Roads Ltd'; BT.S.v5 = 1;
+  BT.initState(BT.newGameState(opts.region || 0, diff)); BT.S.coName = 'Bot Roads Ltd'; BT.S.v5 = 1; BT.S.v5p = 4;
   BT.settleTraffic(); primeProfits();
   const S = BT.S, T = S.towns, reg = BT.M.regions[opts.region || 0];
   const P = {
@@ -25,11 +25,16 @@ window.runBot = function (strategy, seed, diff, months, opts) {
     gouger:     { build: true, every: 1, par: 3, payback: 15, borrow: 1.0, toll: 1.5, maint: 'min', safety: 'none' },
     splurge:    { build: true, every: 1, par: 3, payback: 15, borrow: 1.0, toll: 1.0, maint: 'good', safety: 'none', stopAt: 156 },
   }[strategy];
+  if (!P) return null;   // page.evaluate calls the function once when the script loads
   const mine = () => S.roads.filter((r) => !r.owner);
   const limit = () => (typeof loanLimit === 'function' ? loanLimit() : 50000);
   const stats = { built: 0, tenderWon: 0, tenderLost: 0, invites: 0, busts: 0, rescues: 0, nationalised: [], committees: [], yearsOver70: {}, maxShare: {}, priceRatio: [], log: [] };
   const linked = (i, j) => S.roads.some((r) => r.kind === 'road' && ((r.a === i && r.b === j) || (r.a === j && r.b === i))) || S.trunks.some((r) => (r.a === i && r.b === j) || (r.a === j && r.b === i));
-  const stdNow = () => (S.m > 180 ? 1 : 0);
+  const K = () => costIdx();
+  const stdNow = () => { const y = yearOf(S.m); return y < 1920 ? (S.m > 180 ? 1 : 0) : y < 1945 ? 1 : y < 1960 ? 2 : y < 1968 ? 3 : 4; };
+  // the company tariff and upkeep standard
+  const TP = { cautious: [0.5, 0, 0, 50, 1], aggressive: [0.5, 0, 0, 50, 0], fair: [0.5, 1, 1, 60, 1], gouger: [0.75, 0, 0, 0, 0], splurge: [0.5, 0, 0, 50, 0] }[strategy] || [0.5, 0, 0, 50, 0];
+  Object.assign(S.tariff, { lv: opts.lv || TP[0], local: !!TP[1], season: !!TP[2], resurf: TP[3], kit: !!TP[4], maint: P.maint !== 'min' });
   function candidates() {
     const anchors = [[reg.x, reg.y], ...mine().flatMap((r) => [nodeXY(r.a), nodeXY(r.b)])], reach = 110 + S.m / 3, out = [];
     for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) {
@@ -43,6 +48,7 @@ window.runBot = function (strategy, seed, diff, months, opts) {
   // money still at risk on roads being built: what they could reach, less what has been paid
   const exposure = () => mine().filter((r) => (r.status === 'act' || r.status === 'build') && r.risk).reduce((s, r) => s + Math.max(0, r.risk.high - r.risk.upfront - r.risk.overrun), 0);
   function tryBuild() {
+    if (typeof monopolyBlocked === 'function' && monopolyBlocked(null)) return;
     let best = null;
     for (const [i, j] of candidates()) {
       const pts = [[T[i].x, T[i].y], [T[j].x, T[j].y]], an = BT.analyseRoute(pts, stdNow(), {});
@@ -57,8 +63,8 @@ window.runBot = function (strategy, seed, diff, months, opts) {
       if (pay < P.payback && (!best || pay < best.pay)) best = { i, j, pts, an, rk, sg, pay, std: stdNow() };
     }
     if (!best) return;
-    while (S.cash < best.rk.high + exposure() + 3000 && S.loan + 10000 <= limit() * P.borrow + 1) { S.loan += 10000; S.cash += 10000; }
-    if (S.cash < best.rk.upfront + 2000) return;
+    while (S.cash < best.rk.high + exposure() + (3000 * K()) && S.loan + (10000 * K()) <= limit() * P.borrow + 1) { S.loan += (10000 * K()); S.cash += (10000 * K()); }
+    if (S.cash < best.rk.upfront + (2000 * K())) return;
     const car = Math.max(1, Math.round(best.sg.car * P.toll)), lorry = Math.max(1, Math.round(best.sg.lorry * P.toll));
     const r = BT.makeRoad({ a: best.i, b: best.j, pts: best.pts, std: best.std, choices: best.an.choices, status: 'act', sm: best.rk.actM, smTotal: best.rk.actM, buildMonths: best.an.months, cost: best.rk.upfront, tollCar: car, tollLorry: lorry });
     r.risk = makeRegister(best.an, 'target', false, { mine: true, std: best.std }); BT.prepRoad(r); r.limit = BT.designSpeed(r);
@@ -68,21 +74,23 @@ window.runBot = function (strategy, seed, diff, months, opts) {
   function look(r, m) {
     if (r.status !== 'open' && r.status !== 'works') return;
     if (P.maint === 'min') { r.maint = false; if (r.cond < 15) { const c = costResurface(r); if (S.cash > c) { S.cash -= c; r.cond = 100; } } }
-    else { r.maint = true; if (r.cond < (P.maint === 'best' ? 60 : 45)) { const c = costResurface(r); if (S.cash > c) { S.cash -= c; r.cond = 100; } } }
-    if (P.review && m % P.review === 0 && r.lanes < 3 && r.vol / roadCap(r) > 0.95 && S.cash > costLanes(r) * 1.5) { S.cash -= costLanes(r); r.lanes++; r.cost += costLanes(r); }
+    else { r.maint = true; }
+    if (m % 12 === 2 && P.maint !== 'min' && r.kind === 'road' && r.status === 'open' && r.std < expStd() && (r.vol || 0) > 800) { const c = costStd(r); if (c != null && S.cash > c * 2) { S.cash -= c; r.std++; if (STANDARDS[r.std].minLanes) r.lanes = Math.max(r.lanes, STANDARDS[r.std].minLanes); r.cost += c; prepRoad(r); r.limit = designSpeed(r); } }
+    if (P.review && m % P.review === 0 && r.lanes < maxLanes(r) && r.vol / roadCap(r) > 0.95 && S.cash > costLanes(r) * 1.5) { S.cash -= costLanes(r); r.lanes++; r.cost += costLanes(r); }
     if (m % 12 === 0 && P.safety !== 'none') {
       const k = BT.riskOf(r);
-      if (P.safety === 'all' && !r.lighting && S.cash > r.len * 150) { S.cash -= Math.round(r.len * CONFIG.lightingPerKm * costIdx()); r.lighting = true; }
-      else if (k > (P.safety === 'all' ? 1.1 : 1.5) && !r.barriers && S.cash > r.len * 200) { S.cash -= Math.round(r.len * CONFIG.barriersPerKm * costIdx()); r.barriers = true; }
-      else if (k > 1.5 && !r.lighting && S.cash > r.len * 200) { S.cash -= Math.round(r.len * CONFIG.lightingPerKm * costIdx()); r.lighting = true; }
-      else if (r.lanes < 3 && r.vol / roadCap(r) > 0.9 && S.cash > costLanes(r) * 2) { S.cash -= costLanes(r); r.lanes++; }
+      if (P.safety === 'all' && !r.lighting && S.cash > r.len * 150 * K()) { S.cash -= Math.round(r.len * CONFIG.lightingPerKm * costIdx()); r.lighting = true; }
+      else if (k > (P.safety === 'all' ? 1.1 : 1.5) && !r.barriers && S.cash > r.len * 200 * K()) { S.cash -= Math.round(r.len * CONFIG.barriersPerKm * costIdx()); r.barriers = true; }
+      else if (k > 1.5 && !r.lighting && S.cash > r.len * 200 * K()) { S.cash -= Math.round(r.len * CONFIG.lightingPerKm * costIdx()); r.lighting = true; }
+      else if (r.lanes < maxLanes(r) && r.vol / roadCap(r) > 0.9 && S.cash > costLanes(r) * 2) { S.cash -= costLanes(r); r.lanes++; }
     }
     if ((P.review ? m % P.review === 0 : m % 12 === 6) && r.kind === 'road' && !(r.contract && r.contract.type === 'shadow')) {
-      const sg = BT.suggestTolls(r);
-      r.tollCar = Math.max(1, Math.min(tollCapOf(r), Math.round(sg.car * P.toll))); r.tollLorry = Math.max(1, Math.min(tollCapOf(r, true), Math.round(sg.lorry * P.toll)));
-      // answer a rival road between the same towns by matching its toll (the gouger does not bother)
+      // tolls follow the tariff; answer a rival road between the same towns by matching its toll (the gouger does not bother)
       const rv = P.toll <= 1 && S.roads.find((q) => q.owner && q.owner !== 'rcv' && q.kind === 'road' && isOpen(q) && ((q.a === r.a && q.b === r.b) || (q.a === r.b && q.b === r.a)));
-      if (rv && rv.tollCar < r.tollCar) { r.tollCar = Math.max(1, rv.tollCar); r.tollLorry = Math.max(1, rv.tollLorry); }
+      const tgt = tariffTolls(r).car;
+      if (rv && rv.tollCar < tgt) { r.own = true;   // answer a rival on the same route by matching its toll
+ r.tollCar = Math.max(1, rv.tollCar); r.tollLorry = Math.max(1, rv.tollLorry); }
+      else { r.own = false; applyTariff(r, false); }   // the bot re-applies its tariff in full at each review, as a player can from the Office   // back on the tariff in one step, as the road's page does
     }
   }
   const coName = (k) => (k === 'me' ? 'player' : k);
@@ -94,25 +102,25 @@ window.runBot = function (strategy, seed, diff, months, opts) {
   for (let m = 0; m < months; m++) {
     const building = !(P.stopAt && m >= P.stopAt);
     if (P.build && building && m % P.every === 0 && mine().filter((r) => r.status === 'act' || r.status === 'build').length < P.par) tryBuild();
-    if (P.stopAt && m >= P.stopAt) while (S.loan >= 10000 && S.cash > 25000) { S.loan -= 10000; S.cash -= 10000; }
+    if (P.stopAt && m >= P.stopAt) while (S.loan >= (10000 * K()) && S.cash > (25000 * K())) { S.loan -= (10000 * K()); S.cash -= (10000 * K()); }
     if (P.build) {
       for (const t of [...S.tenders]) {
         if (t.type === 'relet') { const rr = S.roads.find((x) => x.id === t.road); if (rr && !rr.owner && !t.myBid && S.cash > t.fair) { t.bid = t.fair; BT.ACTIONS.submitBid({ id: t.id }); } continue; }
-        if (t.invite === 'me') { if (S.cash > tenderNeed({ ...t, bid: t.fair }) + 15000 && acceptInvite(t)) stats.invites++; else declineInvite(t); continue; }
+        if (t.invite === 'me') { if (S.cash > tenderNeed({ ...t, bid: t.fair }) + (15000 * K()) && acceptInvite(t)) stats.invites++; else declineInvite(t); continue; }
         if (t.myTried) continue;
-        if (S.cash > tenderNeed(t) + 20000) { t.myTried = true; BT.ACTIONS.submitBid({ id: t.id }); BT.ACTIONS.closeModal(); if (S.roads.some((r) => !r.owner && r.contract && r.a === t.a && r.b === t.b)) stats.tenderWon++; else stats.tenderLost++; }
+        if (S.cash > tenderNeed(t) + (20000 * K())) { t.myTried = true; BT.ACTIONS.submitBid({ id: t.id }); BT.ACTIONS.closeModal(); if (S.roads.some((r) => !r.owner && r.contract && r.a === t.a && r.b === t.b)) stats.tenderWon++; else stats.tenderLost++; }
       }
       for (const r of mine()) look(r, m);
-      while (S.cash < 2000 && S.loan + 10000 <= limit()) { S.loan += 10000; S.cash += 10000; }   // stay out of the red so work carries on
+      while (S.cash < (2000 * K()) && S.loan + (10000 * K()) <= limit()) { S.loan += (10000 * K()); S.cash += (10000 * K()); }   // stay out of the red so work carries on
       // in trouble with the bank: sell the weakest road and pay down the loan
       if (typeof notchOf === 'function' && (P.borrow < 1 || !building) && m % 6 === 0 && notchOf(null) <= 1 && debtOf(null) > creditLimit(null) && creditBook(null).cover < 1.2) {
         const open = mine().filter((r) => r.status === 'open' && !(r.contract && r.contract.type === 'dandb'));
-        if (open.length >= 2) { const w = open.sort((a, b) => regReturn(a) - regReturn(b))[0], os = askOffers(w, true); if (os.length) { acceptOffer(os[0].id); stats.sold = (stats.sold || 0) + 1; while (S.loan >= 10000 && S.cash > 15000) { S.loan -= 10000; S.cash -= 10000; } } }
+        if (open.length >= 2) { const w = open.sort((a, b) => regReturn(a) - regReturn(b))[0], os = askOffers(w, true); if (os.length) { acceptOffer(os[0].id); stats.sold = (stats.sold || 0) + 1; while (S.loan >= (10000 * K()) && S.cash > (15000 * K())) { S.loan -= (10000 * K()); S.cash -= (10000 * K()); } } }
       }
-      if (typeof notchOf === 'function' && notchOf(null) <= 2 && P.borrow < 1) while (S.loan >= 10000 && S.cash > 12000 + exposure()) { S.loan -= 10000; S.cash -= 10000; }   // pay down debt when the grade slips
+      if (typeof notchOf === 'function' && notchOf(null) <= 2 && P.borrow < 1) while (S.loan >= (10000 * K()) && S.cash > (12000 * K()) + exposure()) { S.loan -= (10000 * K()); S.cash -= (10000 * K()); }   // pay down debt when the grade slips
       if (P.cafes && m % 12 === 3) for (const r of mine()) if (r.kind === 'road' && isOpen(r) && r.len > 12 && !r.services.cafe && S.cash > svcCost('cafe') * 4) { S.cash -= svcCost('cafe'); r.services.cafe = true; }
-      if (S.cash > 150000 && S.loan >= 10000) { S.loan -= 10000; S.cash -= 10000; }
-      if (P.borrow >= 1 && building) while (S.loan + 10000 <= limit() && S.cash < 400000) { S.loan += 10000; S.cash += 10000; }   // borrows to the limit
+      if (S.cash > (150000 * K()) && S.loan >= (10000 * K())) { S.loan -= (10000 * K()); S.cash -= (10000 * K()); }
+      if (P.borrow >= 1 && building) while (S.loan + (10000 * K()) <= limit() && S.cash < (400000 * K())) { S.loan += (10000 * K()); S.cash += (10000 * K()); }   // borrows to the limit
       S.offers = [];
     }
     BT.monthTick();

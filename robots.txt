@@ -27,5 +27,6 @@ Disallow: /
 
 User-agent: *
 Disallow: /bridge-tycoon/dev/
+Disallow: /bridge-tycoon-test/
 Disallow: /bridge-tycoon/ROADMAP
 Allow: /
