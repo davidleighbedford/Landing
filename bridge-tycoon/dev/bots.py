@@ -111,6 +111,18 @@ def table(R, a):
     if goug:
         ok = all(r['opinion'] < 35 and (r['capped'] or r['committees']) for r in goug)
         chk.append(('Gouger: opinion below 35, faces caps or a committee', ok, ', '.join(f"{round(r['opinion'])}{' capped' if r['capped'] or r['committees'] else ''}" for r in goug)))
+    spl = [r for r in R if r['strategy'] == 'splurge' and r.get('lowNotch') is not None]
+    if spl:
+        ok = all(r['lowNotch'] <= 2 and r['notch'] >= 3 for r in spl)
+        chk.append(('Borrowing to the limit drops to BB or B, then recovers once it stops (splurge bot)', ok, ', '.join(f"low {r['ratingLow']}, ends {r['rating']}" for r in spl)))
+    sp = {}
+    for r in R:
+        for k, v in (r.get('spreads') or {}).items(): sp.setdefault(k, []).append(v)
+    if sp:
+        order = ['AAA', 'AA', 'A', 'BBB', 'BB', 'B', 'CCC']
+        ks = [k for k in order if k in sp]
+        vals = [statistics.mean(sp[k]) for k in ks]
+        chk.append(('Interest clearly differs between ratings (average spread over Bank Rate paid)', all(vals[i] < vals[i + 1] for i in range(len(vals) - 1)), ', '.join(f"{k} {v:.2f}%" for k, v in zip(ks, vals))))
     out.append('| Target | Met | Result |')
     out.append('|---|---|---|')
     for t, ok, s in chk:

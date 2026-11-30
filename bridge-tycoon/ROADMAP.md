@@ -10,8 +10,8 @@ record exactly where work stopped.
 | Phase | What | Status |
 |---|---|---|
 | 1 | Pausing contract notices, public opinion, government stance, elections, newspapers, Standing panel | **Done**, 29 Nov 2026 |
-| 2 | Credit rating: measures, bands, Bank Rate plus spread, borrowing limit, bonds, minimum rating for contracts, rivals on the same system | Next |
-| 3 | Technology through time to 2030: bridges and tunnels, road standards by year, safety tech, petrol and charging, vehicles, eras 1965 and 1995 | To do |
+| 2 | Credit rating: measures, bands, Bank Rate plus spread, borrowing limit, bonds, minimum rating for contracts, rivals on the same system. Also, at David's request: a road register and a fix for tender roads whose panels broke | **Done**, 30 Nov 2026 |
+| 3 | Technology through time to 2030: bridges and tunnels, road standards by year, safety tech, petrol and charging, vehicles, eras 1965 and 1995 | Next |
 | 4 | Heavier lorries with bridge assessment and strengthening; season tickets and local discounts | To do |
 | 5 | Stock exchange listing and hostile bids; final balance on Easy, Normal and Hard over 1905 to 1935 and 1905 to 1975 | To do |
 
@@ -20,7 +20,7 @@ The full brief for each phase is the v5 prompt; the short version of what each n
 ## Done
 
 ### Phase 1, 29 Nov 2026
-Commit: "Bridge Tycoon v5 phase 1: standing, elections and contract notices" (see `git log -- bridge-tycoon`).
+Commit e90157c, "Bridge Tycoon v5 phase 1: standing, elections and contract notices".
 
 - **Contract notices pause the game.** Government tenders, re-lets and invitations arrive as letters with a
   compact grid (cost and could-reach, risk, build time, traffic, term, closing date). Buttons: Not interested,
@@ -72,24 +72,101 @@ Commit: "Bridge Tycoon v5 phase 1: standing, elections and contract notices" (se
 - **Suggested toll** now uses the free-flow saving, so jams on your own road no longer lower it.
 - **Random numbers** are seedable (BT.seedRandom) so bot runs repeat exactly.
 
+### Phase 2, 30 Nov 2026
+Commit: "Bridge Tycoon v5 phase 2: credit grades, road register and fixes" (see `git log -- bridge-tycoon`).
+
+- **Bug fixed (reported by David):** roads won by tender stored their bill of quantities in a different shape,
+  so the road panel crashed at "As built" and condition, upgrades, services and the contract section never
+  showed. Tender roads now use the normal bill format, older saves are repaired on load, and a faulty section
+  can no longer blank the rest of the panel. dev/sweep.py now opens every panel for every road, company and town
+  after long bot games and presses the everyday buttons, so this kind of fault is caught.
+- **Road register** (new Roads tab, engraved milestone icon): totals (roads, km, traffic, profit and return
+  on cost, traffic-weighted condition, accidents this year, tolls against time saved), "Needs attention"
+  grouped by road (closed, worn, maintenance off, jammed or busy, high accident risk, losing money, tolls
+  over 60% of time saved, concessions ending, work stopped or late), then every road as a card sortable by
+  profit, traffic, condition, risk or return, and roads being built with progress and overruns. Accidents
+  are now logged by date (r.accLog); roads record their real opening date (r.opened).
+- **Credit grade** (p12.js) for you and every rival, called the bank's credit grade before 1970 and a credit
+  rating after. Measures with working in Finances (and for rivals in their company page): gearing (net
+  debt over roads valued as in Companies plus cash, 40%), interest cover (30%), debt payback (30%, leaving
+  out money in roads still being built). Notches: track record (months in debt, late months, rescue: -1;
+  clean three years with three roads: +0.5), concentration (one road over 60% of income: -0.5; six roads
+  under 15% each: +0.5), building (over 30% of value: -0.5, over 50%: -1), standing (Select Committee or
+  nationalisation threat: -1, opinion under 35: -0.5, national champion: +0.5). A company with no roads open
+  is BBB, or BB if heavily borrowed. The score is smoothed and the grade moves only when it passes 0.6
+  beyond a boundary. Outlook from the trend over a year, with a warning telegram before a likely cut.
+- **Interest**: dated Bank Rate table 1905 to 2025 (BANK_RATE in p12.js) plus spread AAA 0.5% to CCC 8%,
+  repriced monthly for bank loans. Bank Rate moves of a point or more make the press.
+- **Borrowing limit**: by grade, a multiple of yearly operating profit plus a share of road value
+  (AAA 6x + 55% down to B 1x + 10%, CCC nothing), never below a starting facility (£50,000 in 1905 money,
+  shrinking below BBB). The bank stands by the limit it had when you started a road until that road opens
+  (e.crCommit), so a downgrade mid-build cannot strand you.
+- **Bonds** from BBB: 20-year, fixed at Bank Rate plus your spread on the day of issue, at least £50,000
+  in 1905 money, counted in the limit, repaid at maturity (the bank lends any shortfall), buy-back at 3%.
+- **Contracts need a grade**: BB, or BBB for those costing £60,000 or more in 1905 money; shown on notices
+  and in Contracts; rivals and invitations obey it.
+- **Rivals** on the same system: interest, limits, merger choices (buyers BBB+, targets B or worse), offers
+  (BB+). Their grades show on Companies cards and their company pages (reported figures; hidden debts unseen).
+- **Sell a road**: ask the rivals for offers on any of your roads, once a year per road; they bid around
+  its value. A lever for a company the bank has turned against.
+- **Value follows opinion**: the multiple on yearly profit runs 7 to 11 with public opinion for you as well
+  as rivals (it was a fixed 9 for you).
+- **Rebalancing found by the bots**: public memory of bad conduct lasts about twelve years and is deepened by
+  each committee and renewal; a sitting committee costs 9 points; committees are renewed for five years
+  unless opinion is back to 42 (or lifted after two years at 46 with a Calm government); unmaintained roads
+  cost a little; forced price cuts earn at most +2; opinion moves 6% of the gap a month. Competition help
+  for challengers eased (pressFrom 0.45, challengeFund 0.05) because credit now reins in leaders.
+- **Welcome letters**: version 4 saves get the version 5 letter (now mentioning roads and credit); Phase 1
+  saves get a short "road register and credit grade" letter (S.v5p = 2).
+
 ## Next
 
-Phase 2: credit rating. Hooks are already in place (see notes). Expect it to curb the fair giant's early,
-nearly all-debt sprint; re-run the market-health table and re-tune the competition settings if the best bot
-drops below 1.5 times the biggest rival.
+Phase 3: technology through time to 2030 (see the v5 prompt and the Phase 3 reminders below).
+Run market health over 1905 to 1935 and 1905 to 1975, and watch the long-run items under known issues.
 
 ## Known issues
 
-- Easy lets a gouger off lightly (one Easy run ended at opinion 38). Phase 5 balances Easy and Hard.
-- In 50-year runs a fair giant can sit above 70% of traffic for over ten years (seen once in three seeds before
-  the last tuning; the final 50-year run passed). Phase 3's 1905 to 1975 check must watch this.
+- Easy lets a gouger off lightly (one Easy run ended at opinion 38, before Phase 2). Phase 5 balances Easy and Hard.
+- 50-year runs (to 1955) with Phase 2: all targets met except one fair giant ending at opinion 58, because
+  traffic growth keeps lifting the suggested toll and the bot follows it up (price rises), plus congestion.
+  Phase 3's 1905 to 1975 check must watch this, and the 70% share rule.
+- Under credit, bots that hit trouble early can end as small zombies (one to four roads, CCC) for decades.
+  A careful player can sell roads and pay down debt; Phase 5's share issue will give another way out.
+- A bot that borrows to the limit right up to 1920 can be bankrupted by the 1920 Bank Rate spike (seen in
+  Phase 2 tuning, seed 3). That is intended as a hazard; the splurge test bot stops in 1918 so it tests the
+  grade's fall and recovery rather than that one shock.
 - Nationalisation never fired in normal bot play; it was tested in forced scenarios (executed, dropped on
   recovery, dropped by a new government, never for a champion). Phase 3 runs to 1975 will exercise 1945 to 1951
   and 1964 to 1979.
 - Elections after 2024 have dates but no results.
 - The bots build straight town-to-town roads, never bypasses or branches; a human can do better.
-- Rival AI can be rescued repeatedly (MT twice in four years in one run). Phase 2's ratings should stop rivals
-  re-borrowing straight after a rescue.
+- Rival AI can be rescued repeatedly (MT twice in four years in one run before Phase 2). With credit grades a
+  rescued rival is B or worse and cannot borrow much, which has made this rare.
+
+## Market health, Phase 2 (30 Nov 2026)
+
+30 years from 1905, Normal, seeds 1 to 6, bots none, cautious, aggressive, fair, gouger, splurge.
+Run: `python3 dev/bots.py --strategies none,cautious,aggressive,fair,gouger,splurge --seeds 1,2,3,4,5,6 --years 30`.
+
+| Target | Met | Result |
+|---|---|---|
+| At least three rivals survive in every run | yes | lowest 3 |
+| No company above 70% of toll traffic for more than ten years | yes | worst 1 year |
+| Best bot ends worth 1.5 to 4 times the biggest rival | yes | aggressive averages 1.7×, fair 1.7× |
+| Average tolls 0.6 to 1.3 times the suggested toll | yes | 0.89 to 1.01 |
+| No more than one or two rival busts every 30 years | yes | average 0.1 |
+| Nationalisation in no more than one run in six, never a fair, well-regarded company | yes | 0 of 36 runs |
+| Fair giant: opinion above 60, stance neutral or better | yes | 64/72, 62/70, 70/64, 67/68, 65/70, 70/74 |
+| Gouger: opinion below 35, faces caps or a committee | yes | 19, 15, 18, 17, 19, 8, all capped |
+| Borrowing to the limit drops to BB or B, then recovers once it stops (splurge bot) | yes | lows B or BB in 1905 to 1908, all end AAA |
+| Interest clearly differs between ratings (average spread over Bank Rate paid) | yes | AAA 0.50%, AA 0.75%, A 1.00%, BBB 1.75%, BB 3.00%, B 5.00%, CCC 8.00% |
+
+Fair beats greedy on worth too: fair averages 1.7× the top rival (2.2× on holdout seeds), the gouger 0.2×
+(0.4×), and the gouger goes bust in about half its runs. Holdout seeds 7 to 12 (not used for tuning):
+all targets met. 50 years (seeds 1 to 3): all met but one fair giant at opinion 58 (see known issues).
+Full tables: dev/health-p2.md, dev/health-p2-holdout.md, dev/health-p2-50y.md.
+
+Performance: credit adds about 0.03 ms to a month tick; the register and Finances panels draw in about 1 ms.
 
 ## Market health, Phase 1 (29 Nov 2026)
 
@@ -114,8 +191,8 @@ Performance: standing adds about 0.05 ms to a 33 ms month tick on a 61-road game
 ## Notes for later phases
 
 **Files.** Source lives in parts and is joined by build.sh:
-`p1 v1_utils p2 p3 p6 p7 p8 p11 p12 p9 p10 p4 p5`, wrapped in head2.html with style4.css spliced into its
-`<style>` block. p11.js is Standing (Phase 1). p12.js is reserved for credit (Phase 2). CONFIG stays at the top
+`p1 v1_utils p2 p3 p6 p7 p8 p11 p12 p13 p9 p10 p4 p5`, wrapped in head2.html with style4.css spliced into its
+`<style>` block. p11.js is Standing (Phase 1), p12.js credit and bonds (Phase 2), p13.js the road register. CONFIG stays at the top
 of p1.js. Keep the noindex meta when copying index.html to the site, and bump VERSION in sw.js.
 
 **Saves.** Still key `bridgeTycoon.save.v3` with `v: 3`. New fields are filled in by `standingInit()` in
@@ -127,26 +204,31 @@ S.lastCommittee, S.govt (index into GOVTS), S.govtFrom, S.nat {id, at}, S.natGov
 S.pressAt. Rivals carry the same fields (co.rep, co.gov, co.rec, co.mem, co.good, co.agent, co.champion,
 co.committee). Roads carry r.tRef (smoothed toll for price changes), r.shut (smoothed closures), r.comCap.
 
-**Hooks for Phase 2.** These are called only if they exist:
-- `tenderMinRating(t)` sets t.minRating when a tender or re-let is created.
-- `minRatingCell(t)` replaces the "Bids close" cell on notices when t.minRating is set.
-- `minRatingPanelRow(t)` adds a row to tender cards in Contracts.
-- `ratingOf(co)` (co may be null for you) shows in the Companies card and in the bot output.
-Phase 2 should replace `loanLimit()`, `loanRateNow()`, `debtLimit(co)`, `creditRoom(co)` and CONFIG.coDebtRate,
-and hide tenders from firms below the minimum rating (rivalBids, reletBids, submitBid).
+**Credit (Phase 2).** State: e.cr {s score, n notch 0 CCC to 6 AAA, h history, out outlook, warned},
+e.trk {neg, late} (months), e.crCommit {amt, until}, S.bonds [{id, amt, rate, from, due}], rivals' co.op12
+and co.int12 (smoothed yearly operating profit and interest), S.lastBR. Functions: creditBook(id) (all the
+measures), creditLimit(id), loanLimit() (bank loan room for you), rateFor(id), notchOf(id), ratingOf(co),
+meetsRating(id, t), commitCredit(id, r) (call whenever any company starts a road), bankRate(). Phase 3
+must extend BANK_RATE past 2025 if needed and keep costIdx() in the limits. Phase 5's listing should add a
+share-issue route to equity and can use the grade in the share price.
 
 **Notices.** `notice({ contract, kicker, title, html, btns, alive, short, onTap, kind })` queues a pausing letter;
 `letter(title, html, btns, short)` for game letters. In test mode (window.BT_TEST or localStorage
 `bridgeTycoon.test` = 1) they become telegrams. Phase 5's hostile bids should use notice() with contract: true.
 
 **Bots.** dev/bots.js holds runBot(strategy, seed, diff, months, opts); dev/bots.py runs them in headless Chrome
-and prints the table. Strategies: none, cautious, aggressive, fair, gouger. Serve the game folder first.
-The table's targets are coded in bots.py, so later phases only need to add columns (credit rating is already
-printed if ratingOf exists).
+and prints the table. Strategies: none, cautious, aggressive, fair, gouger, splurge (borrows to the limit
+until 1918, then stops and pays down). Bots match a rival's toll on the same route, pay down debt when their
+grade slips to BB, and sell their weakest road when the bank stops lending and interest cover is under 1.2.
+Serve the game folder first. The targets are coded in bots.py. Always also run holdout seeds (7 to 12) that
+were not used for tuning. dev/sweep.py opens every panel after long games and presses the everyday buttons;
+run it every phase.
 
-**Competition settings** in CONFIG: pressFrom 0.4 (full at 0.55), challengeFund 0.07, spreadWork 1.0,
-mergerCap 0.6. Opinion settings: opinionTollWeight 1.5, memoryKeep 0.99, goodwill 0.35, committeeOpinion 38,
-outcryOpinion 30. Nationalisation: natStance 25, natSpare 35, natPrice 0.7, natChance 0.0025.
+**Settings** in CONFIG. Competition: pressFrom 0.45 (full at 0.6), challengeFund 0.05, spreadWork 1.0,
+mergerCap 0.6. Opinion: opinionSpeed 0.06, opinionTollWeight 1.5, memoryKeep 0.993, goodwill 0.35,
+committeeOpinion 38, outcryOpinion 30, liftOpinion 42, reformOpinion 46 (inquiry penalty 9 is in p11.js).
+Nationalisation: natStance 25, natSpare 35, natPrice 0.7, natChance 0.0025. Credit: loanBaseLimit 50000,
+coBaseLimit 10000, bondMin 50000, bondYears 20, bondCall 0.03, bigContract 60000, valMultMin 7, valMultMax 11.
 
 **Phase 3 reminders.** Extend GOVTS beyond 2024 with a rule for results; extend costIndex and Bank Rate; add
 eras 1965 and 1995 to ERAS in p10.js; run market health over 1905 to 1975 too.

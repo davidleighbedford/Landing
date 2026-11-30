@@ -1,0 +1,44 @@
+// Panel sweep: after a long bot game, open every panel for every road, company and town,
+// press the everyday buttons, and report anything that throws or draws the error note.
+// Run with dev/sweep.py. Not part of the game.
+window.runSweep = function () {
+  const S = BT.S, bad = [], seen = new Set();
+  const check = (what) => {
+    const html = document.getElementById('panelBody').innerHTML;
+    if (/Something went wrong/.test(html) && !seen.has(what)) { seen.add(what); bad.push('panel error: ' + what); }
+  };
+  const errs = [];
+  const oe = console.error; console.error = (...a) => { errs.push(String(a[0] && a[0].stack || a[0]).slice(0, 300)); oe.apply(console, a); };
+  const tryDo = (what, f) => { try { f(); } catch (e) { bad.push(what + ': ' + (e.stack || e).toString().slice(0, 300)); } };
+  // every panel type
+  for (const t of ['companies', 'contracts', 'finances', 'goals', 'menu', 'help', 'regions', 'standing', 'roads']) tryDo('open ' + t, () => { openPanel(t); check(t); });
+  for (const co of S.companies) tryDo('company ' + co.id, () => { openPanel('company', co.id); check('company ' + co.id); });
+  for (let i = 0; i < S.towns.length; i += 7) tryDo('town ' + i, () => { openPanel('town', i); check('town ' + S.towns[i].name); });
+  for (const r of [...S.roads]) tryDo('road ' + r.id, () => { selectRoad(r.id); check(`road ${roadName(r)} (${r.owner || 'mine'}, ${r.status}, ${r.contract ? r.contract.type : 'no contract'})`); });
+  // everyday buttons on your own roads
+  S.cash += 5e6;
+  for (const r of S.roads.filter((x) => !x.owner && (x.status === 'open' || x.status === 'works')).slice(0, 12)) {
+    const A = BT.ACTIONS, d = { id: r.id };
+    tryDo('toll ' + r.id, () => { A.toll({ ...d, k: 'car', d: 1 }); A.toll({ ...d, k: 'lorry', d: -1 }); });
+    tryDo('limit ' + r.id, () => A.limit({ ...d, d: 1 }));
+    tryDo('maint ' + r.id, () => { A.maint({ ...d, v: '0' }); A.maint({ ...d, v: '1' }); });
+    tryDo('resurface ' + r.id, () => A.resurface(d));
+    tryDo('light ' + r.id, () => { if (!r.lighting) A.upLight(d); });
+    tryDo('barrier ' + r.id, () => { if (!r.barriers) A.upBarrier(d); });
+    tryDo('lanes ' + r.id, () => { if (r.status === 'open' && costLanes(r) != null) A.upLanes(d); });
+    if (r.kind === 'road') tryDo('service ' + r.id, () => { if (!r.services.petrol) A.svcAdd({ ...d, k: 'petrol' }); A.svcDel({ ...d, k: 'petrol' }); });
+    if (r.kind === 'road') tryDo('realign ' + r.id, () => { A.realign(d); A.cancelMode(); });
+    check('after buttons ' + roadName(r));
+  }
+  tryDo('borrow', () => { BT.ACTIONS.borrow(); BT.ACTIONS.repay(); });
+  tryDo('bonds', () => { if (notchOf(null) >= 3) { BT.ACTIONS.bondStep({ d: 1 }); BT.ACTIONS.bondIssue(); const b = S.bonds[0]; if (b) BT.ACTIONS.bondRedeem({ v: b.id }); } openPanel('finances'); check('finances after bonds'); });
+  tryDo('sell ask', () => { const r = S.roads.find((x) => !x.owner && x.status === 'open'); if (r) { BT.ACTIONS.roadSellAsk({ id: r.id }); BT.ACTIONS.closeModal(); } });
+  for (const k of REG_SORT.map((x) => x[0])) tryDo('register sort ' + k, () => { openPanel('roads'); BT.ACTIONS.regSort({ v: k }); check('register ' + k); });
+  for (const co of activeCos()) tryDo('dd ' + co.id, () => { BT.ACTIONS.coDD({ id: co.id }); });
+  tryDo('month after buttons', () => { for (let k = 0; k < 3; k++) BT.monthTick(); });
+  tryDo('save and load', () => { BT.saveGame(); const s = BT.loadGame(); BT.initState(s); BT.UI.base = assign(); });
+  for (const t of ['finances', 'roads', 'standing', 'contracts']) tryDo('reopen ' + t, () => { openPanel(t); check('reopen ' + t); });
+  for (const r of S.roads.filter((x) => !x.owner).slice(0, 20)) tryDo('road again ' + r.id, () => { selectRoad(r.id); check('after reload ' + roadName(r)); });
+  closePanel(); console.error = oe;
+  return { bad, errs: [...new Set(errs)].slice(0, 12), roads: S.roads.length, mine: S.roads.filter((r) => !r.owner).length, contracts: S.roads.filter((r) => !r.owner && r.contract).map((r) => r.contract.type) };
+};
