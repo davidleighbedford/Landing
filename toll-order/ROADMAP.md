@@ -1,10 +1,10 @@
 # Toll Order (formerly Bridge Tycoon): version 5 roadmap
 
-Renamed Toll Order on 30 Nov 2026 at David's request (v5.8). The web address stays /bridge-tycoon/ so installed
-copies and saves carry on; save keys keep the old name. Existing players see a one-off telegram about the new name.
+Renamed Toll Order on 30 Nov 2026 at David's request (v5.8). The address moved to /toll-order/ the same evening;
+/bridge-tycoon/ redirects there and its old offline worker clears itself. Saves carry on (save keys keep the old name). Existing players see a one-off telegram about the new name.
 
 Read this at the start of every session and update it at the end of every phase.
-Each phase is built, tested, and published on its own to leighbedford.com/bridge-tycoon/ (noindex kept).
+Each phase is built, tested, and published on its own to leighbedford.com/toll-order/ (noindex kept; was /bridge-tycoon/).
 Never publish a phase that fails its tests. If time runs short, publish the last phase that passes and
 record exactly where work stopped.
 
