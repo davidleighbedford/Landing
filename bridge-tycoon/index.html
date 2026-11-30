@@ -8,16 +8,16 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Bridge Tycoon">
+<meta name="apple-mobile-web-app-title" content="Toll Order">
 <meta name="description" content="Build toll roads and bridges across the United Kingdom from 1905, against rival road companies.">
 <link rel="manifest" href="manifest.json">
 <link rel="preload" href="fonts/libre-caslon-text-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/oswald-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<title>Bridge Tycoon</title>
+<title>Toll Order</title>
 <style>
-/* ===== Bridge Tycoon v4: printed Edwardian stationery. Map untouched. ===== */
+/* ===== Toll Order (Bridge Tycoon v4): printed Edwardian stationery. Map untouched. ===== */
 @font-face{font-family:Caslon;src:url(fonts/libre-caslon-text-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:Caslon;src:url(fonts/libre-caslon-text-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
 @font-face{font-family:Caslon;src:url(fonts/libre-caslon-text-latin-400-italic.woff2) format("woff2");font-style:italic;font-weight:400;font-display:swap}
@@ -443,16 +443,16 @@ button.stat{text-align:left;padding:0}
 <div id="rotate">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg>
   <b>Turn your phone sideways</b>
-  <div style="color:var(--muted)">Bridge Tycoon is played in landscape.</div>
+  <div style="color:var(--muted)">Toll Order is played in landscape.</div>
 </div>
 
 <script src="map-uk.js"></script>
-<noscript><div style="position:fixed;inset:0;background:#16212c;color:#fff;padding:20px;z-index:200">Bridge Tycoon needs JavaScript turned on.</div></noscript>
+<noscript><div style="position:fixed;inset:0;background:#16212c;color:#fff;padding:20px;z-index:200">Toll Order needs JavaScript turned on.</div></noscript>
 
 <script>
 'use strict';
 /* =====================================================================
-   BRIDGE TYCOON  ·  version 5 (built in phases, see ROADMAP.md)
+   TOLL ORDER (formerly Bridge Tycoon)  ·  version 5 (built in phases, see ROADMAP.md)
    The whole UK from 1905, with rival companies, construction risk and
    branching roads. Geography lives in map-uk.js.
    Structure: CONFIG -> DATA -> geometry -> state -> terrain and costs ->
@@ -4873,8 +4873,8 @@ function buildEngravings() {
       .arc(ex + s * 4, 50, 8, 0, PI * 2).arc(ex + s * 4, 50, 4, PI, PI * 2.6, true).hatch([[ex, 33], [ex - s * 0, 79], [ex + s * -18, 70], [ex + s * -24, 56], [ex + s * -18, 41]].map((p) => [p[0], p[1]]), 0.8, 2.4);
   }
   E.line(150, 83, 222, 83, true).line(238, 83, 310, 83, true).poly([[230, 79], [234, 83], [230, 87], [226, 83]], true);
-  E.raw(`<text x="230" y="69" text-anchor="middle" font-family="Caslon,Georgia,serif" font-weight="700" font-size="30" letter-spacing="2" fill="currentColor" stroke="none">BRIDGE TYCOON</text>`);
-  E.raw(`<text x="230" y="41" text-anchor="middle" font-family="Caslon,Georgia,serif" font-style="italic" font-size="13" letter-spacing="2" fill="currentColor" stroke="none">The</text>`);
+  E.raw(`<text x="230" y="69" text-anchor="middle" font-family="Caslon,Georgia,serif" font-weight="700" font-size="30" letter-spacing="3" fill="currentColor" stroke="none">TOLL ORDER</text>`);
+  E.raw(`<text x="230" y="41" text-anchor="middle" font-family="Caslon,Georgia,serif" font-style="italic" font-size="13" letter-spacing="2" fill="currentColor" stroke="none">Roads &amp; Bridges</text>`);
   ENGR.cartouche = E.svg(1.6, 'cartouche');
   // A compass rose
   E = Engr(64, 64, 303, 0.3);
@@ -6022,7 +6022,7 @@ function toast(msg, type = '', onTap = null) {
 }
 function showModal(title, html, btns, isNotice, kicker) {
   if (NOTICES.cur && !isNotice) { NOTICES.q.unshift(NOTICES.cur); NOTICES.cur = null; }   // the notice comes back after this
-  const lh = `<div class="lh"><b>${esc(S && S.coName ? S.coName : 'Bridge Tycoon')}</b><span>${S ? fmtDate(S.m) : ''}</span></div>`;
+  const lh = `<div class="lh"><b>${esc(S && S.coName ? S.coName : 'Toll Order')}</b><span>${S ? fmtDate(S.m) : ''}</span></div>`;
   $('#modalCard').classList.toggle('wide', !!isNotice);
   $('#modalCard').innerHTML = `${lh}${kicker ? `<p class="ntc">${esc(kicker)}</p>` : ''}<h3>${title}</h3>${html}<div class="btns">${(btns || []).map((b) => `<button class="btn ${b.pri ? 'pri' : ''}" data-act="${b.act}" ${b.v != null ? `data-v="${b.v}"` : ''}>${b.label}</button>`).join('')}</div>`;
   $('#modal').classList.remove('hidden');
@@ -6451,7 +6451,7 @@ function panelGoals() {
   return h;
 }
 function panelMenu() {
-  return `<div class="ph">Menu</div><div class="sub">${esc(myName())} · Bridge Tycoon version 5 · ${DIF().name}</div>
+  return `<div class="ph">Menu</div><div class="sub">${esc(myName())} · Toll Order version 5 · ${DIF().name}</div>
   <div class="btns" style="flex-direction:column">${btn('Standing: opinion and government', 'standing', {}, 'full')}${standalone() ? '' : btn('Play full screen', 'full', {}, 'full')}${btn(`Sound: ${SND.on ? 'on' : 'off'}`, 'soundToggle', {}, 'full')}${btn(`Contract notices: ${noticesPopUp() ? 'pop up and pause' : 'telegram only'}`, 'noticesToggle', {}, 'full')}${btn('Rename company', 'rename', {}, 'full')}${btn('Building costs', 'help', {}, 'full')}${btn('Jump to region', 'regions', {}, 'full')}${btn('Save game', 'saveNow', {}, 'full')}${btn('How to play', 'tutorial', {}, 'full')}${btn('New game', 'askNewGame', {}, 'full bad')}</div>
   <div class="sec"><h4>Tips</h4><div class="note">Hold a finger on the map to survey the ground. The £ map button shades the whole country by build cost. Long routes between big towns earn the most, but town land, bog, hills and estuaries are expensive and risky. Start a road on one of your own roads to make a branch. Keep cash back for overruns. Watch the rivals in Companies: an aggressive rival will undercut a road that competes with theirs. Fair tolls and safe roads win public opinion, and the government listens to the public, especially before an election. The game saves every January and when you leave.</div></div>`;
 }
@@ -6724,7 +6724,7 @@ function initState(s) {
 }
 function startNewGame(region = 0, name = '', diff = 1) {
   initState(newGameState(region, diff));
-  S.coName = cleanName(name) || suggestName(); UI.pendingName = null; S.v5 = 1; S.v5p = 5;
+  S.coName = cleanName(name) || suggestName(); UI.pendingName = null; S.v5 = 1; S.v5p = 5; S.flags.renamed = true;
   settleTraffic(); primeProfits();
   $('#start').classList.add('hidden');
   regionView(region);
@@ -6743,6 +6743,7 @@ function continueGame() {
   else if (!S.coName) namePicker('later');
   else if (!S.v5) { S.v5 = 1; S.v5p = 5; letter('Welcome to version 5', `<p>Reputation has become two scores. <b>Public opinion</b> is what drivers think: they like safe, reliable roads at fair tolls. <b>Government stance</b> is what the government of the day thinks, and governments now change at elections.</p><p>Being big is no longer a problem in itself. Being dear, unsafe or late is. Tap the dial at the top to see the working.</p><p class="note">New contracts pause the game so you can review them. The <b>Office</b> lists your whole road stock and flags trouble. Your <b>credit grade</b> in Finances now sets what you pay on loans and how much the bank will lend.</p>`, [{ label: 'Open Standing', act: 'standingFromLetter' }, { label: 'Carry on', act: 'closeModal', pri: true }], 'Welcome to version 5. Tap the dial at the top to see your standing.'); S.v5p = 4; }
   else if ((S.v5p || 1) < 5) { const was = S.v5p || 1; S.v5p = 5; if (was < 4) officeLetter(was); stockLetter(); }
+  if (S.flags && !S.flags.renamed) { S.flags.renamed = true; toast('Bridge Tycoon is now called Toll Order. Your company carries on as before.', 'news'); }
   else toast(`Welcome back to ${S.coName}. It is ${fmtDate(S.m)}.`, 'info');
   if (S.wtLetter) showWeightLetter();
 }

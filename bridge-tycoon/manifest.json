@@ -1,6 +1,6 @@
 {
-  "name": "Bridge Tycoon",
-  "short_name": "Bridge Tycoon",
+  "name": "Toll Order",
+  "short_name": "Toll Order",
   "description": "Build toll roads and bridges across the United Kingdom from 1905, against rival companies and a watchful Parliament.",
   "start_url": "./index.html",
   "scope": "./",
