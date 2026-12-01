@@ -405,6 +405,12 @@ the lowland. The map is rebuilt by mapbuild/ (Python; the data is downloaded, no
   6.0 despite the extra detail. The map file is 238 kB (detail polyline-encoded).
 - Credits for the data are in the menu.
 
+- Follow-up the same day (draw only, no retest at David's request): woods, parks and fens are multiplied over the
+  hill shading so slopes and contours show through them (a wood on a mountain reads as both); the free local roads
+  (still fictional) are drawn along the easier ground between their towns, found on the 1 km height grid inside a
+  corridor about the straight line, avoiding water and steep or high ground, with a gentle seeded meander, and cased
+  like an old touring map when zoomed in. Traffic and journey times still use the old straight lines.
+
 **Tests, 1 Dec 2026**: every market-health target met.
 - 30 years Normal, seeds 1 to 3 (dev/health-map61.md); 70 years, seeds 1 to 6 (dev/health-map61-70y.md); 1905 to 2030,
   seeds 1 and 2 (dev/health-map61-2030.md). Fair giants end with opinion 62 to 76, at least three rivals in every run,

@@ -5300,13 +5300,105 @@ function patternFor(g, key, b, dpr) {
   return p;
 }
 const inBox = (bb, v) => !(bb[2] < v[0] || bb[0] > v[2] || bb[3] < v[1] || bb[1] > v[3]);
-const STREAM_B = [0, 0.7, 1.4, 2.4];   // smaller rivers by size: the zoom (pixels per km) at which each appears
+const STREAM_B = [0, 0.7, 1.4, 2.4];
+// Local roads (fictional, for the look only; traffic still uses e.pts): each is drawn along the easier ground between
+// its towns, found on the 1 km height grid inside a corridor about the straight line, avoiding water, steep slopes and
+// high ground, with a little seeded noise so no two look alike; then smoothed into curves.
+const ROAD_SHAPES = new Map();
+function roadShape(e) {
+  if (e.kind === 'trunk') return e._sh || (e._sh = { pts: e.pts, path: polyPath(e.pts, false), bb: bboxOf(e.pts) });   // built in this game
+  const k = e.kind + ':' + (e.id || e.a + '-' + e.b);
+  let s = ROAD_SHAPES.get(k);
+  if (!s) {
+    let pts = e.drawPts || e.pts;
+    if (e.kind === 'free') { const r = localRoute(e.pts, k); if (r) pts = r; }
+    s = { pts, path: polyPath(pts, false), bb: bboxOf(pts) }; ROAD_SHAPES.set(k, s);
+  }
+  return s;
+}
+function localRoute(way, key) {
+  let seed = 0; for (let i = 0; i < key.length; i++) seed = (seed * 31 + key.charCodeAt(i)) | 0;
+  const out = [];
+  for (let i = 0; i < way.length - 1; i++) {
+    const seg = lowRoute(way[i], way[i + 1], (seed % 1000) + i * 17); if (!seg) return null;
+    out.push(...(out.length ? seg.slice(1) : seg));
+  }
+  return out;
+}
+let RG = null;   // shared route grid: passable cells, the cost of the ground, and reusable search arrays
+function routeGrid() {
+  if (RG) return RG;
+  const { w, h } = HG, n = w * h, pass = new Uint8Array(n), base = new Float32Array(n), PEN = { 2: 0.12, 4: 0.3, 5: 0.6, 6: 0.25, 7: 0.7 };
+  for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
+    const i = r * w + c, x = HG.x0 + c + 0.5, y = HG.y0 + r + 0.5, v = cellAt(x, y);
+    pass[i] = isLandCell(v) ? 1 : 0; base[i] = (PEN[v] || 0) + 0.2 * vnoise(x / 5 + 7, y / 5 - 3) + 0.15 * vnoise(x / 2.2 - 11, y / 2.2 + 5);
+  }
+  return (RG = { pass, base, g: new Float64Array(n), stamp: new Int32Array(n), from: new Int32Array(n), run: 0 });
+}
+function lowRoute(a, b, seed) {
+  const H = heights(), { w, h } = HG, R = routeGrid(), L = dist(a, b), half = clamp(0.3 * L, 3, 14);
+  const cell = (p) => [clamp(Math.floor(p[0] - HG.x0), 0, w - 1), clamp(Math.floor(p[1] - HG.y0), 0, h - 1)];
+  const [c0, r0] = cell(a), [c1, r1] = cell(b), s = c0 + r0 * w, goal = c1 + r1 * w;
+  if (s === goal) return [a, b];
+  const ax = a[0] - HG.x0 - 0.5, ay = a[1] - HG.y0 - 0.5, dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1, half2 = half * half;
+  const run = ++R.run, G = R.g, ST = R.stamp, FR = R.from;
+  const heap = [], push = (f, i) => { heap.push([f, i]); let k = heap.length - 1; while (k > 0) { const p = (k - 1) >> 1; if (heap[p][0] <= heap[k][0]) break; [heap[p], heap[k]] = [heap[k], heap[p]]; k = p; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let k = 0; for (;;) { const l = 2 * k + 1, r = l + 1; let m = k; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === k) break; [heap[m], heap[k]] = [heap[k], heap[m]]; k = m; } } return top; };
+  ST[s] = run; G[s] = 0; FR[s] = -1; push(0, s);
+  const jit = (seed % 7) * 0.01;
+  let n = 0, found = false;
+  while (heap.length && n++ < 40000) {
+    const [f, i] = pop(); if (i === goal) { found = true; break; }
+    const gi = G[i]; if (f - 0.78 * Math.hypot((i % w) - c1, Math.floor(i / w) - r1) > gi + 1e-9) continue;
+    const c = i % w, r = (i - c) / w;
+    for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
+      if (!ox && !oy) continue;
+      const nc = c + ox, nr = r + oy; if (nc < 0 || nr < 0 || nc >= w || nr >= h) continue;
+      const j = nc + nr * w;
+      if (j !== goal) {
+        if (!R.pass[j]) continue;
+        const px = nc - ax, py = nr - ay; let tt = (px * dx + py * dy) / L2; tt = tt < 0 ? 0 : tt > 1 ? 1 : tt;
+        const ex = px - tt * dx, ey = py - tt * dy; if (ex * ex + ey * ey > half2) continue;
+      }
+      const step = ox && oy ? 1.414 : 1, climb = Math.abs(H[j] - H[i]) / step / 45;
+      const ng = gi + step * (1 + climb * climb + climb + R.base[j] + jit);
+      if (ST[j] !== run || ng < G[j]) { ST[j] = run; G[j] = ng; FR[j] = i; push(ng + 0.78 * Math.hypot(nc - c1, nr - r1), j); }
+    }
+  }
+  if (!found) return null;
+  const cells = []; for (let i = goal; i !== s; i = FR[i]) cells.push(i); cells.reverse();
+  let pts = [a, ...cells.slice(0, -1).map((i) => [HG.x0 + (i % w) + 0.5, HG.y0 + Math.floor(i / w) + 0.5]), b];
+  pts = rdp(pts, 0.45);
+  // old roads seldom run dead straight: a gentle seeded meander, fading out at the towns, before smoothing
+  {
+    const dense = [pts[0]];
+    for (let i = 1; i < pts.length; i++) { const p = pts[i - 1], q = pts[i], m = Math.max(1, Math.round(dist(p, q) / 0.6)); for (let k = 1; k <= m; k++) dense.push([p[0] + (q[0] - p[0]) * k / m, p[1] + (q[1] - p[1]) * k / m]); }
+    const cum = [0]; for (let i = 1; i < dense.length; i++) cum.push(cum[i - 1] + dist(dense[i - 1], dense[i]));
+    const T = cum[cum.length - 1], amp = clamp(T / 40, 0.15, 0.45);
+    pts = dense.map((p, i) => {
+      if (i === 0 || i === dense.length - 1) return p;
+      const q0 = dense[i - 1], q1 = dense[i + 1], dx = q1[0] - q0[0], dy = q1[1] - q0[1], l = Math.hypot(dx, dy) || 1, s = cum[i];
+      const o = amp * Math.min(1, s / 3, (T - s) / 3) * (vnoise(s / 4.5 + seed * 0.37, seed * 0.11) + 0.5 * vnoise(s / 1.8 + 50 + seed, seed));
+      const x = p[0] - dy / l * o, y = p[1] + dx / l * o;
+      return isLandCell(cellAt(x, y)) ? [x, y] : p;
+    });
+    pts = rdp(pts, 0.08);
+  }
+  for (let k = 0; k < 3; k++) {   // Chaikin corners into curves, ends kept
+    const o = [pts[0]];
+    for (let i = 0; i < pts.length - 1; i++) { const p = pts[i], q = pts[i + 1]; o.push([p[0] * 0.75 + q[0] * 0.25, p[1] * 0.75 + q[1] * 0.25], [p[0] * 0.25 + q[0] * 0.75, p[1] * 0.25 + q[1] * 0.75]); }
+    o.push(pts[pts.length - 1]); pts = o;
+  }
+  return pts;
+}   // smaller rivers by size: the zoom (pixels per km) at which each appears
 // Woods: a soft fill and an outline, with trees scattered on a jittered grid in world space so tiles meet without seams.
 function paintWoods(g, b, view, px) {
   for (const f of PATHS.forest) {
     if (!inBox(f.bb, view)) continue;
     const park = f.kind === 'park';
-    g.globalAlpha = park ? 0.6 : 0.8; g.fillStyle = park ? COL.park : COL.forest; g.fill(f.path); g.globalAlpha = 1;
+    // multiplied over the hill shading, so slopes and contours still read through the wood
+    g.globalCompositeOperation = 'multiply'; g.globalAlpha = park ? 0.55 : 0.85; g.fillStyle = park ? COL.park : COL.forest; g.fill(f.path);
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     if (b < 0.9) continue;
     g.strokeStyle = park ? 'rgba(110,135,80,.45)' : 'rgba(80,110,60,.4)'; g.lineWidth = 0.8 * px; g.setLineDash(park ? [2 * px, 2.5 * px] : []); g.stroke(f.path); g.setLineDash([]);
     const sp = (park ? 20 : 9.5) * px, R = (park ? 2.9 : 2.5) * px;
@@ -5315,9 +5407,9 @@ function paintWoods(g, b, view, px) {
       const h1 = hashN(gx, gy), h2 = hashN(gy + 911, gx - 37), x = (gx + 0.5 + 0.45 * h1) * sp, y = (gy + 0.5 + 0.45 * h2) * sp;
       if (!pip(x, y, f.poly)) continue;
       const r = R * (0.8 + 0.3 * h2);
-      g.fillStyle = 'rgba(70,50,30,.55)'; g.fillRect(x - 0.35 * px, y + r * 0.4, 0.7 * px, r * 0.9);
-      g.fillStyle = h1 > 0.3 ? COL.treeDark : COL.tree; g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fill();
-      g.fillStyle = 'rgba(255,255,230,.18)'; g.beginPath(); g.arc(x - r * 0.3, y - r * 0.3, r * 0.45, 0, 6.3); g.fill();
+      g.fillStyle = 'rgba(70,50,30,.45)'; g.fillRect(x - 0.35 * px, y + r * 0.4, 0.7 * px, r * 0.9);
+      g.globalAlpha = 0.78; g.fillStyle = h1 > 0.3 ? COL.treeDark : COL.tree; g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fill(); g.globalAlpha = 1;
+      g.fillStyle = 'rgba(255,255,230,.16)'; g.beginPath(); g.arc(x - r * 0.3, y - r * 0.3, r * 0.45, 0, 6.3); g.fill();
     }
   }
 }
@@ -5352,7 +5444,9 @@ function paintMap(g, b, ox, oy, wk, hk, dpr) {
   if (b >= 2) paintFields(g, b, view, px);
   paintTerrain(g, b, view, px);   // hill shading and contours (Phase 5)
   const pats = b >= 0.9;
-  const layer = (list, col, pat) => { for (const f of list) if (inBox(f.bb, view)) { g.fillStyle = col; g.fill(f.path); if (pats && pat) { g.fillStyle = patternFor(g, pat, b, dpr); g.fill(f.path); } } };
+  const layer = (list, col, pat) => { for (const f of list) if (inBox(f.bb, view)) {
+    g.globalCompositeOperation = 'multiply'; g.fillStyle = col; g.fill(f.path); g.globalCompositeOperation = 'source-over';
+    if (pats && pat) { g.fillStyle = patternFor(g, pat, b, dpr); g.fill(f.path); } } };
   paintWoods(g, b, view, px);
   g.strokeStyle = COL.flood; g.lineWidth = 3.2; for (const p of PATHS.floods) g.stroke(p);
   layer(PATHS.bog, COL.bog, 'bog');
@@ -5397,15 +5491,19 @@ function paintMap(g, b, ox, oy, wk, hk, dpr) {
     g.lineCap = 'round';
   }
   // free roads, trunk roads and ferries
+  const frees = [];
   for (const e of FE) {
-    const pts = b >= 1 ? e.drawPts : e.pts;
-    if (!e._bb) e._bb = bboxOf(e.drawPts);
-    if (!inBox(e._bb, view)) continue;
-    const path = polyPath(pts, false);
-    if (e.kind === 'ferry') { g.strokeStyle = '#3f6f86'; g.lineWidth = 1.4 * px; g.setLineDash([4 * px, 4 * px]); g.stroke(path); g.setLineDash([]); }
-    else if (e.kind === 'trunk') { g.strokeStyle = '#fff8ea'; g.lineWidth = 4.5 * px; g.stroke(path); g.strokeStyle = '#8a8170'; g.lineWidth = 2.6 * px; g.stroke(path); }
-    else { g.strokeStyle = e.mod > 1 ? COL.roadMod : COL.road; g.lineWidth = (b < 1 ? 0.8 : e.mod > 1 ? 2 : 1.4) * px; g.stroke(path); }
+    const sh = roadShape(e);
+    if (!inBox(sh.bb, view)) continue;
+    if (e.kind === 'ferry') { g.strokeStyle = '#3f6f86'; g.lineWidth = 1.4 * px; g.setLineDash([4 * px, 4 * px]); g.stroke(sh.path); g.setLineDash([]); }
+    else if (e.kind === 'trunk') { g.strokeStyle = '#fff8ea'; g.lineWidth = 4.5 * px; g.stroke(sh.path); g.strokeStyle = '#8a8170'; g.lineWidth = 2.6 * px; g.stroke(sh.path); }
+    else if (b < 1.2) { g.strokeStyle = e.mod > 1 ? COL.roadMod : COL.road; g.lineWidth = (b < 0.8 ? 0.8 : e.mod > 1 ? 1.6 : 1.15) * px; g.stroke(sh.path); }
+    else frees.push([e, sh]);
   }
+  // nearer in, local roads are cased like an old touring map: dark edges first, then the pale fill, so junctions join cleanly
+  const wd = (e) => (e.mod > 1 ? 3.1 : 2.3) * clamp(b / 4, 0.85, 1.35) * px;
+  for (const [e, sh] of frees) { g.strokeStyle = 'rgba(112,92,62,.85)'; g.lineWidth = wd(e); g.stroke(sh.path); }
+  for (const [e, sh] of frees) { g.strokeStyle = e.mod > 1 ? '#efd596' : '#f8f0dc'; g.lineWidth = wd(e) - 1.25 * px; g.stroke(sh.path); }
   for (const f of M.decorFerries) { g.strokeStyle = '#3f6f86'; g.lineWidth = 1.4 * px; g.setLineDash([3 * px, 3 * px]); g.stroke(polyPath(f.pts, false)); g.setLineDash([]); }
 }
 

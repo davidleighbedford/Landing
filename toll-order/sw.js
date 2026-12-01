@@ -1,6 +1,6 @@
 // Toll Order (formerly Bridge Tycoon) service worker: lets the game install and run offline.
 // Bump VERSION whenever you upload new files so phones pick up the update.
-const VERSION = 'toll-order-v6.1';
+const VERSION = 'toll-order-v6.1b';
 const ASSETS = [
   './',
   './index.html',
