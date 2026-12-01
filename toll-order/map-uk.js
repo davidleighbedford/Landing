@@ -202,6 +202,11 @@ const MAP_RAW = {
     ['Derry', 'Belfast', [[-6.67, 55.10], [-6.28, 54.86], [-6.10, 54.72]]], ['Dover', 'Chatham', []], ['Glasgow', 'Edinburgh', []],
     ['Carlisle', 'Glasgow', [[-3.25, 55.12], [-3.65, 55.45], [-3.90, 55.70]]], ['Carlisle', 'Newcastle', [[-2.30, 54.97]]], ['Swansea', 'Cardiff', [[-3.60, 51.53]]],
     ['Lincoln', 'Grimsby', []], ['Aberdeen', 'Dundee', [[-2.47, 56.70]]], ['Perth', 'Stirling', []], ['Larne', 'Belfast', []],
+    // Portsmouth is on an island: its old roads leave by Portsbridge to Cosham, then west by Fareham or east by Havant
+    ['Portsmouth', 'Southampton', [[-1.07, 50.845], [-1.18, 50.853], [-1.31, 50.89]]], ['Portsmouth', 'Brighton', [[-1.0, 50.855], [-0.78, 50.836], [-0.37, 50.815]]],
+    // along the shores of the Tay and the Forth, where the finer coast now blocks the straight line
+    ['Dundee', 'Perth', [[-3.15, 56.46], [-3.30, 56.42]]], ['Stirling', 'Dunfermline', [[-3.79, 56.12], [-3.70, 56.07], [-3.55, 56.065]]], ['Edinburgh', 'Stirling', [[-3.6, 55.97], [-3.79, 56.0]]],
+    ['Birkenhead', 'Warrington', [[-2.90, 53.28], [-2.73, 53.29], [-2.66, 53.33]]],
   ],
   // Great crossings the player can beat history to
   historic: [

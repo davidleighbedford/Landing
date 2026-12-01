@@ -445,7 +445,7 @@ table.cardt{width:100%;border-collapse:collapse;margin:4px 0}table.cardt td{padd
     <div id="startBtns"></div>
     <div id="startRes"></div>
     <div id="startNote" class="startnote"></div>
-    <div class="ver">Version 6.1</div>
+    <div class="ver">Version 6.2</div>
     <div class="rose" id="rose"></div>
   </div>
 </div>
@@ -514,9 +514,11 @@ const CONFIG = {
 
   // ---- JUNCTIONS AND BRANCHES ----
   junctionBase: 500,           // plus one km of the ground rate where the junction sits
+  pricing: 'saving', savingCap: 2, savingNewRoad: 0.7, savingFloor: 0, jamPremium: 2.5,   // see SAVE_PRICING in p3.js ('road' and 'savingKm' kept for tests); a floor of 0.5 of the distance toll was tried and did not ease 2030 jams
   junctionTurnMin: 0.5,        // minutes added to traffic turning from one road to another
   junctionRisk: 0.03,          // accident risk added per junction on a road
-  maxJunctions: 40,
+  maxJunctions: 100, rivalJunctionsMax: 70,   // all junctions on the map; rivals stop adding branches at 70
+  rivalNetworks: 0.5,          // chance each time a rival looks at building that it first tries a branch or bypass (version 6.2)
   junctionSnapPx: 16,
 
   // ---- CONSTRUCTION RISK ----
@@ -1276,6 +1278,9 @@ function roadTime(r, c) {
 }
 function centreBase(i) { return CONFIG.townDelayBase + CONFIG.townDelaySqrt * Math.sqrt(S.towns[i].pop); }
 function centreDelay(i) { const t = S.towns[i]; return centreBase(i) * bpr((t.thru || 0) / (CONFIG.townCapBase + t.pop * CONFIG.townCapPerK)); }
+// Through traffic round a bypass only uses the arc between its two roads, so any one stretch carries a share of it.
+function bypassShare(b) { return clamp(Math.PI * (b.R || 1) * CONFIG.bypassTransitFactor / Math.max(1, b.len), 0.2, 1); }
+function tripKm(r) { return r.kind === 'bypass' ? r.len * bypassShare(r) : r.len; }   // vehicle km on a road = vehicles x this
 function bypassTime(b, c) {
   const len = Math.PI * b.R * CONFIG.bypassTransitFactor, lim = effLimit(b), mph = c ? Math.min(lim, lorryMph()) : lim;
   return len / (mph * 1.609) * 60 * bpr((b.vol || 0) / roadCap(b));
@@ -1318,6 +1323,14 @@ function ownerRep(r) { if (!r.owner) return S.rep; const co = coById(r.owner); r
 function repPenalty(rep) { return rep < 50 ? (50 - rep) * 0.25 : -(rep - 50) * 0.05; }
 function repTollFactor(rep) { return rep < 50 ? 1 + CONFIG.opinionTollWeight * (50 - rep) / 50 : 1 - 0.15 * (rep - 50) / 50; }
 
+// Pricing (version 6.2; 'saving' is the game's rule, the others are kept for the tests). 'road': each road charges its posted toll, part journeys pro rata (the old rule).
+// 'saving': a journey pays each road's share of the time the journey saves, at that road's rate (its posted toll as a
+// share of its own time saved); shares by distance weighted by each road's time saved per km, so short crossings that
+// save a lot earn more per km. 'savingKm': the same with shares by distance only. A journey pays at least 1d and at most
+// CONFIG.savingCap times the posted toll on each road.
+const SAVE_PRICING = () => CONFIG.pricing === 'saving' || CONFIG.pricing === 'savingKm';
+function flowInc(r, v) { if (!v) return [0, 0]; if (SAVE_PRICING() && v.incC != null) return [v.incC, v.incL]; return [v.cars * r.tollCar, v.lorries * r.tollLorry]; }
+function setFlow(r, v) { r.cars = v ? v.cars : 0; r.lorries = v ? v.lorries : 0; const [ic, il] = flowInc(r, v); r.incC = ic; r.incL = il; }
 // Small binary heap for Dijkstra.
 class Heap {
   constructor() { this.k = []; this.v = []; }
@@ -1359,17 +1372,30 @@ function assign(extra) {
   // a journey along part or all of one road pays once, pro rata with a 1d minimum
   const pay = (r, c, v, frac) => {
     const t = tollOf(r, c), pf = t > 0 ? Math.max(t * frac, Math.min(t, 1)) / t : frac;
-    const o = out.road[r.id] || (out.road[r.id] = { cars: 0, lorries: 0 }); if (c) o.lorries += v * pf; else o.cars += v * pf;
+    const o = out.road[r.id] || (out.road[r.id] = { cars: 0, lorries: 0, incC: 0, incL: 0, svC: 0, eqC: 0 }); if (c) o.lorries += v * pf; else o.cars += v * pf;
   };
-  const addB = (b, c, v) => { const o = out.road[b.id] || (out.road[b.id] = { cars: 0, lorries: 0 }); if (c) o.lorries += v; else o.cars += v; };
+  const addB = (b, c, v) => { const o = out.road[b.id] || (out.road[b.id] = { cars: 0, lorries: 0, incC: 0, incL: 0, svC: 0, eqC: 0 }); if (c) o.lorries += v; else o.cars += v; };
   const dem0 = towns.map((t, o) => towns.map((u, d) => (o === d ? 0 : demand(o, d))));
   const turn = CONFIG.junctionTurnMin;
+  const SAVE = SAVE_PRICING(), byKm = CONFIG.pricing === 'savingKm', sav = new Map();
+  if (SAVE) for (const r of [...roads, ...byp.filter(Boolean)]) {   // each road's own time saved, and its weight per km
+    const s = Math.max(2, UI.base ? roadSaving(r) : r.len);
+    // the posted toll is what an average journey along the whole road pays: rates are set against the time its users
+    // actually save (remembered from earlier months; a new road starts from three quarters of its own end-to-end saving)
+    const u = Math.max(2, r.svAvg != null ? r.svAvg : s * CONFIG.savingNewRoad);
+    // a jam premium: a road running over 90% of its capacity charges a higher share, up to double, so journeys that
+    // save little go back to the free roads (the posted toll does not change)
+    const jam = clamp(1 + CONFIG.jamPremium * ((r.vol || 0) / Math.max(1, roadCap(r)) - 0.9), 1, 2);
+    sav.set(r, { s, u, jam, dens: byKm ? 1 : Math.max(0.15, s / Math.max(0.5, r.len)) });
+  }
+  out.stats = UI.netStats ? { trips: 0, multi: 0 } : null;   // test measure: journeys over two or more toll roads
   for (let c = 0; c < 2; c++) {
     const vt = vot(c), pcu = c ? 2 : 1;
     const ec = new Map();
     for (const e of FE) ec.set(e, feTime(e, c));
-    for (const r of roads) { const or = ownerRep(r), rp = repPenalty(or), tf = repTollFactor(or); for (const L of r._links) ec.set(L, c && r.wtLim ? Infinity : linkTime(L, c) + linkToll(L, c) * tf / vt + rp * L.frac); }   // a weight limit turns heavy lorries away
-    const bc = byp.map((b) => (b ? bypassTime(b, c) + tollOf(b, c) * repTollFactor(ownerRep(b)) / vt + repPenalty(ownerRep(b)) : Infinity));
+    for (const r of roads) { const or = ownerRep(r), rp = repPenalty(or), tf = repTollFactor(or); for (const L of r._links) ec.set(L, c && r.wtLim ? Infinity : linkTime(L, c) + (SAVE ? 0 : linkToll(L, c) * tf / vt) + rp * L.frac); }   // a weight limit turns heavy lorries away
+    const bc = byp.map((b) => (b ? bypassTime(b, c) + (SAVE ? 0 : tollOf(b, c) * repTollFactor(ownerRep(b)) / vt) + repPenalty(ownerRep(b)) : Infinity));
+    const rate = new Map(); if (SAVE) for (const [r, x] of sav) rate.set(r, clamp(tollOf(r, c) / (x.u * vt), 0, 3) * x.jam);
     for (let o = 0; o < NT; o++) {
       const D = [new Float64Array(NN).fill(Infinity), new Float64Array(NN).fill(Infinity)];
       const pred = [new Array(NN).fill(null), new Array(NN).fill(null)];
@@ -1391,23 +1417,52 @@ function assign(extra) {
           if (useB) { nd = bd + bc[bn] + w; if (nd < D[1][to]) { D[1][to] = nd; pred[1][to] = { s: bs, n: bn, e, isP, b: true }; hp.push(nd, NN + to); } }
         }
       }
-      const trace = (s, n, v) => {
+      const earn = (r, v, tolls, frac) => {
+        if (!tolls) return; const o2 = out.road[r.id], x = tolls.get(r); if (!x) return;
+        if (c) o2.incL += v * x.t; else { o2.incC += v * x.t; o2.svC += v * x.sv; o2.eqC += v * frac; }   // minutes saved, per car on the whole road
+      };
+      const trace = (s, n, v, tolls) => {
         let k = 0, cr = null, cf = 0;
-        const flush = () => { if (cr) pay(cr, c, v, Math.min(1, cf)); cr = null; cf = 0; };
+        const flush = () => { if (cr) { pay(cr, c, v, Math.min(1, cf)); earn(cr, v, tolls, Math.min(1, cf)); } cr = null; cf = 0; };
         while (!(n === o && s === 0) && k++ < 200) {
           const p = pred[s][n]; if (!p) break;
           if (p.isP) { addL(p.e, c, v); if (p.e.r !== cr) { flush(); cr = p.e.r; } cf += p.e.frac; }
           else { flush(); out.free[p.e.id] = (out.free[p.e.id] || 0) + v * pcu; }
-          if (p.n !== o && p.n < NT) { flush(); if (p.b) addB(byp[p.n], c, v); else out.thru[p.n] += v * pcu; }
+          if (p.n !== o && p.n < NT) { flush(); if (p.b) { addB(byp[p.n], c, v); earn(byp[p.n], v, tolls, 1); } else out.thru[p.n] += v * pcu; }
           s = p.s; n = p.n;
         }
         flush();
+      };
+      // the toll roads (and bypasses) on the best toll route to d, with each one's weight in the journey
+      const usedOn = (d) => {
+        const used = new Map(); let W = 0, s = 1, n = d, k = 0;
+        while (!(n === o && s === 0) && k++ < 200) {
+          const p = pred[s][n]; if (!p) break;
+          if (p.isP) { const r = p.e.r, w = p.e.frac * r.len * (sav.get(r) || { dens: 1 }).dens, u = used.get(r) || { w: 0, f: 0 }; u.w += w; u.f += p.e.frac; used.set(r, u); W += w; }
+          if (p.n !== o && p.n < NT && p.b) { const b = byp[p.n], w = b.len * (sav.get(b) || { dens: 1 }).dens, u = used.get(b) || { w: 0, f: 0 }; u.w += w; u.f = 1; used.set(b, u); W += w; }
+          s = p.s; n = p.n;
+        }
+        return { used, W };
       };
       const D0 = D[0], D1 = D[1];
       for (let d = 0; d < NT; d++) {
         if (d === o) continue;
         if (c === 0) out.freeTime[o][d] = D0[d];
-        const g0 = D0[d], g1 = D1[d], th = CONFIG.logitTheta;
+        const g0 = D0[d], th = CONFIG.logitTheta;
+        let g1 = D1[d], tolls = null, nUsed = 0;
+        if (g1 < Infinity && (SAVE || out.stats)) {
+          const { used, W } = usedOn(d); nUsed = used.size;
+          if (SAVE) {   // each road takes its share of the time this journey saves, at its own rate, never above its posted toll
+            const save = Math.max(0, (g0 < Infinity ? g0 : 2 * g1) - g1); let extra = 0; tolls = new Map();
+            for (const [r, { w, f }] of used) {
+              // never less than 1d, nor less than a share of the distance toll (so trips that save little do not crowd the road)
+              const full = tollOf(r, c), lo = Math.max(Math.min(full, 1), full * Math.min(1, f) * CONFIG.savingFloor);
+              const t2 = full > 0 ? clamp(rate.get(r) * (W ? w / W : 1) * save * vt, lo, full * CONFIG.savingCap * (sav.get(r) || { jam: 1 }).jam) : 0;
+              tolls.set(r, { t: t2, sv: (W ? w / W : 1) * save }); extra += t2 * repTollFactor(ownerRep(r)) / vt;
+            }
+            g1 += extra;
+          }
+        }
         let p1 = 0, best = g0;
         if (g1 < Infinity) {
           if (g0 < Infinity) { const mn = Math.min(g0, g1); p1 = 1 / (1 + Math.exp(th * (g1 - g0))); best = mn - Math.log(Math.exp(-th * (g0 - mn)) + Math.exp(-th * (g1 - mn))) / th; }
@@ -1418,7 +1473,8 @@ function assign(extra) {
         const dem = dem0[o][d] * g * 0.5 * (c ? ls : 1 - ls) * elast;
         if (dem < 0.01) continue;
         if (p1 < 1) trace(0, d, dem * (1 - p1));
-        if (p1 > 0) trace(1, d, dem * p1);
+        if (p1 > 0) trace(1, d, dem * p1, tolls);
+        if (out.stats && p1 > 0) { const v = dem * p1 * pcu; out.stats.trips += v; if (nUsed >= 2) out.stats.multi += v; }
       }
     }
   }
@@ -1428,12 +1484,16 @@ function applyAssign(A, w = 0.5) {
   for (const r of S.roads) {
     const v = A.road[r.id], cars = v ? v.cars : 0, lor = v ? v.lorries : 0;
     r.cars = r.cars * (1 - w) + cars * w; r.lorries = r.lorries * (1 - w) + lor * w;
+    if (SAVE_PRICING()) {
+      const [ic, il] = flowInc(r, v); r.incC = r.incC == null || w === 1 ? ic : r.incC * (1 - w) + ic * w; r.incL = r.incL == null || w === 1 ? il : r.incL * (1 - w) + il * w;
+      if (v && v.eqC > 1) { const sa = v.svC / v.eqC; r.svAvg = r.svAvg == null ? sa : r.svAvg * (1 - w) + sa * w; }
+    } else { r.incC = null; r.incL = null; r.svAvg = null; }
     if (r.kind === 'road' && r._links && r._links.length) {
       const nl = r._links.length, lv = A.lv[r.id];
       if (!r.lv || r.lv.length !== nl) r.lv = new Array(nl).fill(nl === 1 ? r.vol || 0 : 0);
       for (let k = 0; k < nl; k++) r.lv[k] = r.lv[k] * (1 - w) + (lv ? lv[k] : 0) * w;
       r.vol = Math.max(...r.lv);
-    } else r.vol = r.vol * (1 - w) + (cars + 2 * lor) * w;
+    } else r.vol = r.vol * (1 - w) + (cars + 2 * lor) * (r.kind === 'bypass' ? bypassShare(r) : 1) * w;
   }
   S.towns.forEach((t, i) => { t.thru = (t.thru || 0) * (1 - w) + A.thru[i] * w; });
   for (const e of FE) S.freeVol[e.id] = (S.freeVol[e.id] || 0) * (1 - w) + (A.free[e.id] || 0) * w;
@@ -1502,6 +1562,7 @@ function roadMonthly(r) {
   const days = 30 * (r.openFrac == null ? 1 : r.openFrac);
   if (isOpen(r)) {
     if (r.contract && r.contract.type === 'shadow') inc = (r.cars + r.lorries) * rateNow(r.contract) / 240 * days;
+    else if (SAVE_PRICING() && r.incC != null) inc = (r.incC * carIncomeFactor(r) + r.incL) / 240 * days;   // what journeys actually paid
     else inc = (r.cars * r.tollCar * carIncomeFactor(r) + r.lorries * r.tollLorry) / 240 * days;
     const veh = r.cars + r.lorries;
     for (const k in r.services) {
@@ -1631,7 +1692,7 @@ function monthTick() {
       if (before >= 15 && r.cond < 15) toast(`The ${roadName(r)} is unsafe and has been closed until it is resurfaced.`, 'bad', () => selectRoad(r.id));
     }
     if (isOpen(r)) {
-      const lam = CONFIG.accidentBase * ((r.cars + r.lorries) / 1000) * r.len * riskOf(r) * accRate();
+      const lam = CONFIG.accidentBase * ((r.cars + r.lorries) / 1000) * tripKm(r) * riskOf(r) * accRate();
       if (rand() < 1 - Math.exp(-lam)) { if (mine) { accident(r); accidentsThisMonth++; } else rivalAccident(r); }
     }
   }
@@ -2287,32 +2348,83 @@ function rivalTolls(co, r, quiet) {
 function maxRoads(co) { return Math.min(yearOf(S.m) < 1945 ? 25 : 45, 8 + Math.floor(Math.max(0, coValue(co).value) / (100000 * Math.max(1, costIdx() / costIdx(480))))); }   // money of 1945 and later is deflated
 function maxBuilding(co) { return roadsOf(co).length >= 5 ? 2 : 1; }
 // Try one route for a rival: one traffic forecast, then build if it pays.
-function rivalTry(co, i, j, pts, attack) {
-  const st = styleOf(co), info = coInfo(co), yr = yearOf(S.m);
+function rivalStd() { const yr = yearOf(S.m); return yr < 1920 ? 0 : yr < 1935 ? (rand() < 0.5 ? 1 : 0) : yr < 1950 ? (rand() < 0.3 ? 2 : 1) : yr < 1962 ? (rand() < 0.4 ? 3 : 2) : rand() < 0.5 ? 4 : 3; }
+// host: when set, the road is a branch that starts at a new junction on this road of the company's (pts[0])
+function rivalTry(co, i, j, pts, attack, host) {
+  const st = styleOf(co), info = coInfo(co);
   const credit = creditRoom(co) * (info.style === 'aggressive' ? 1 : 0.5), equity = info.style === 'aggressive' ? 0.25 : 0.4;
   const budget = co.cash - 3000 * costIdx() + credit;
-  const std = yr < 1920 ? 0 : yr < 1935 ? (rand() < 0.5 ? 1 : 0) : yr < 1950 ? (rand() < 0.3 ? 2 : 1) : yr < 1962 ? (rand() < 0.4 ? 3 : 2) : rand() < 0.5 ? 4 : 3;
-  const an = analyseRoute(pts, std);
+  const std = rivalStd();
+  if (host && S.junctions.length >= CONFIG.rivalJunctionsMax) return 'skip';
+  const an = analyseRoute(pts, std, {}, host ? { endJ: [{ x: pts[0][0], y: pts[0][1], rn: roadName(host) }] } : {});
   if (!an.valid || an.runs.length) return 'skip';
   const rk = riskAssess(an, 'target', false, { std });
   if (rk.upfront + (rk.high - rk.upfront) * 0.6 > budget || co.cash < rk.upfront * equity) return 'skip';   // room for overruns
-  const hyp = hypRoad(pts, std, {}, i, j, 'rivalhyp', an); hyp.owner = co.id;
-  const sug = suggestTolls(hyp); hyp.tollCar = Math.max(1, niceToll(sug.car * st.toll * (attack ? DIF().war : 1))); hyp.tollLorry = niceToll(hyp.tollCar * 1.8);
-  const v = assign(hyp).road.rivalhyp || { cars: 0, lorries: 0 };
-  hyp.cars = v.cars; hyp.lorries = v.lorries;
-  const m = roadMonthly(hyp), net = (m.inc + m.svc - m.run) * 12;
+  let undo = null, a = i, hyp, net;
+  if (host) { undo = tempJunctions([{ x: pts[0][0], y: pts[0][1], on: [host.id] }]); a = S.towns.length + S.junctions.length - 1; }
+  try {
+    hyp = hypRoad(pts, std, {}, a, j, 'rivalhyp', an); hyp.owner = co.id;
+    const sug = suggestTolls(hyp); hyp.tollCar = Math.max(1, niceToll(sug.car * st.toll * (attack ? DIF().war : 1))); hyp.tollLorry = niceToll(hyp.tollCar * 1.8);
+    const v = assign(hyp).road.rivalhyp || { cars: 0, lorries: 0 };
+    setFlow(hyp, v);
+    const m = roadMonthly(hyp); net = (m.inc + m.svc - m.run) * 12;
+  } finally { if (undo) undo(); }
   if (rk.upfront / Math.max(1, net) > st.payback * (attack ? 1.3 : 1)) return 'no';
   // the company must still cover its interest twice over with the new loan
   const newDebt = co.debt + Math.max(0, rk.upfront - co.cash + 3000);
   if (co.pm * 12 + net < 2 * newDebt * rateFor(co.id)) return 'no';
-  const r = makeRoad({ owner: co.id, a: i, b: j, pts, std, status: 'act', sm: CONFIG.actMonths, smTotal: CONFIG.actMonths, buildMonths: an.months, cost: rk.upfront, bill: billSnapshot(an), tollCar: hyp.tollCar, tollLorry: hyp.tollLorry });
+  if (host) { S.junctions.push({ x: pts[0][0], y: pts[0][1], on: [host.id], name: junctionName(pts[0][0], pts[0][1], [j]) }); a = S.towns.length + S.junctions.length - 1; }
+  const r = makeRoad({ owner: co.id, a, b: j, pts, std, status: 'act', sm: CONFIG.actMonths, smTotal: CONFIG.actMonths, buildMonths: an.months, cost: rk.upfront, bill: billSnapshot(an), tollCar: hyp.tollCar, tollLorry: hyp.tollLorry });
   r.cb = Math.round(between(...st.condBias));
   prepRoad(r); r.limit = designSpeed(r); r.maint = st.maint;
   r.risk = makeRegister(an, 'target', false, { std });
-  S.roads.push(r); commitCredit(co.id, r);
+  S.roads.push(r); commitCredit(co.id, r); if (host) prepLinks(host);
+  if (host) co.branches = (co.branches || 0) + 1;
   co.cash -= rk.upfront; co.built++;
   if (attack) toast(`${info.name} is building its own ${roadName(r)} alongside yours, ${GAP_WHY[attack] || 'to take your traffic'}.`, 'bad', () => { selectRoad(r.id); const p = roadMid(r); panTo(p[0], p[1]); });
   else wire(`${info.name} has started on a new ${roadName(r)}.`);
+  return 'built';
+}
+// Network moves for a company (owner id, or null for you): branches from its open roads to towns nearby that its
+// roads do not reach, kept clear of the road's ends and of other junctions; and bypasses in towns where two or more
+// of its roads meet. Scored by the trips the new link would join up, nearer first.
+function networkCands(owner) {
+  const T = S.towns, N = T.length, own = S.roads.filter((r) => (owner ? r.owner === owner : isMine(r)) && r.kind === 'road' && r.status === 'open' && r._pts);
+  const served = new Set(own.flatMap((r) => [r.a, r.b]).filter((n) => n < N)), out = [];
+  for (const r of own) {
+    if ((r._jn || 0) >= 3 || r.len < 15) continue;
+    const ends = [r.a, r.b].filter((n) => n < N), L = r._cum[r._cum.length - 1];
+    const js = S.junctions.filter((jj) => jj.on && jj.on.includes(r.id));
+    for (let j = 0; j < N; j++) {
+      if (served.has(j) || ends.includes(j)) continue;
+      const q = nearestOnLine(r._pts, T[j].x, T[j].y);
+      if (q.d < 8 || q.d > 55 || q.s < 6 || q.s > L - 6 || js.some((jj) => Math.hypot(jj.x - q.x, jj.y - q.y) < 5)) continue;
+      if (!isLandCell(cellAt(q.x, q.y))) continue;
+      const score = ends.reduce((s, e) => s + demand(j, e), 0) / (q.d + 15);
+      out.push({ kind: 'branch', host: r, p: [+q.x.toFixed(3), +q.y.toFixed(3)], j, score });
+    }
+  }
+  const meet = new Map(); for (const r of own) for (const n of [r.a, r.b]) if (n < N) meet.set(n, (meet.get(n) || 0) + 1);
+  for (const [t, k] of meet) if (k >= 2 && T[t].pop >= 30 && !S.roads.some((r) => r.kind === 'bypass' && r.a === t)) out.push({ kind: 'bypass', t, score: (T[t].thru || 0) / 400 });
+  return out.sort((p, q) => q.score - p.score);
+}
+function rivalTryBypass(co, ti) {
+  const st = styleOf(co), info = coInfo(co), std = rivalStd();
+  const budget = co.cash - 3000 * costIdx() + creditRoom(co) * (info.style === 'aggressive' ? 1 : 0.5);
+  const an = analyseBypass(ti, std); if (!an.valid) return 'skip';
+  const rk = riskAssess(an, 'target', false, { std });
+  if (rk.upfront + (rk.high - rk.upfront) * 0.6 > budget) return 'skip';
+  const hyp = makeRoad({ id: 'rivalhyp', kind: 'bypass', owner: co.id, a: ti, b: ti, R: an.R, len: an.len, std, status: 'open' }); S.nextId--;
+  hyp._an = an; hyp.limit = designSpeed(hyp);
+  const cd = centreDelay(ti), bt = bypassTime(hyp, 0);
+  hyp.tollCar = clamp(niceToll(Math.max(0, cd - bt) * vot(0) * 0.5 * st.toll * 1.2), 1, maxToll(false) / 2); hyp.tollLorry = niceToll(hyp.tollCar * 1.8);
+  setFlow(hyp, assign(hyp).road.rivalhyp);
+  const m = roadMonthly(hyp), net = (m.inc + m.svc - m.run) * 12;
+  if (rk.upfront / Math.max(1, net) > st.payback) return 'no';
+  const r = makeRoad({ owner: co.id, kind: 'bypass', a: ti, b: ti, R: an.R, len: an.len, std, status: 'act', sm: CONFIG.actMonths, smTotal: CONFIG.actMonths, buildMonths: an.months, cost: rk.upfront, bill: billSnapshot(an), tollCar: hyp.tollCar, tollLorry: hyp.tollLorry });
+  r.cb = Math.round(between(...st.condBias)); prepRoad(r); r.limit = designSpeed(r); r.maint = st.maint; r.risk = makeRegister(an, 'target', false, { std });
+  S.roads.push(r); commitCredit(co.id, r); co.cash -= rk.upfront; co.built++; co.bypasses = (co.bypasses || 0) + 1;
+  wire(`${info.name} has started on the ${roadName(r)}.`);
   return 'built';
 }
 // A route that runs beside an existing road, bowed out so the two are separate.
@@ -2346,6 +2458,13 @@ function rivalConsiderBuild(co, challenge) {
     const T = S.towns, targets = S.roads.filter((r) => isMine(r) && r.kind === 'road' && r.status === 'open' && isTownNode(r.a) && isTownNode(r.b) && (r.pm || 0) > 100 && routeGap(r) &&
       !S.roads.some((q) => q.owner && q.kind === 'road' && ((q.a === r.a && q.b === r.b) || (q.a === r.b && q.b === r.a)))).sort((a, b) => b.pm - a.pm);
     if (targets.length) { const t = targets[0]; if (rivalTry(co, t.a, t.b, parallelRoute(t.a, t.b, rand() < 0.5 ? 1 : -1), routeGap(t)) !== 'skip') return; }
+  }
+  // networks: a branch off one of its roads to a town nearby, or a bypass where its roads meet in a town
+  if (CONFIG.rivalNetworks && rand() < CONFIG.rivalNetworks) {
+    for (const c of networkCands(co.id).slice(0, 3)) {
+      const res = c.kind === 'bypass' ? rivalTryBypass(co, c.t) : rivalTry(co, null, c.j, [c.p, [S.towns[c.j].x, S.towns[c.j].y]], false, c.host);
+      if (res !== 'skip') return;
+    }
   }
   const anchors = [co.home, ...roads.flatMap((r) => [r.a, r.b]).filter(isTownNode)];
   const reach = 90 + Math.min(200, S.m * 0.6), T = S.towns, cands = [];
@@ -2972,7 +3091,7 @@ function trafficShares() {
   const out = {}; let tot = 0;
   for (const r of S.roads) {
     if (r.status !== 'open' && r.status !== 'works') continue;
-    const v = (r.cars + r.lorries) * r.len, k = r.owner || 'me'; out[k] = (out[k] || 0) + v; tot += v;
+    const v = (r.cars + r.lorries) * tripKm(r), k = r.owner || 'me'; out[k] = (out[k] || 0) + v; tot += v;
   }
   for (const k in out) out[k] = tot > 0 ? out[k] / tot : 0;
   return out;
@@ -2984,7 +3103,7 @@ function opinionParts(id) {
   const roads = liveRoads(id), e = entOf(id), P = { safety: 0, value: 0, price: 0, rel: 0, local: 0, past: ((e && e.mem) || 0) + ((e && e.good) || 0), inquiry: e && e.committee ? -9 : 0 };
   let wlim = 0, W = 0, risk = 0, rho = 0, rise = 0, cond = 0, shut = 0, cong = 0, poor = 0, unkept = 0, cafes = 0, lit = 0, works = 0, byp = 0, townKm = 0;
   for (const r of roads) {
-    const w = Math.max(100, r.cars + r.lorries) * Math.max(1, r.len);
+    const w = Math.max(100, r.cars + r.lorries) * Math.max(1, tripKm(r));
     W += w;
     risk += riskOf(r) * w; rho += valueRatio(r) * w;
     const ref = r.tRef || realToll(r); rise += (ref > 0 && !(r.contract && r.contract.type === 'shadow') ? (realToll(r) - ref) / ref : 0) * w;   // in real terms
@@ -4165,7 +4284,7 @@ function techTick() {
       // old roads brought up to the standard of the day
       // and, like a good player, a jammed road already at full width goes up a standard
       const jammed = r.lanes >= maxLanes(r) && (r.vol || 0) / roadCap(r) > 1.05 && r.std < STANDARDS.length - 1;
-      if ((r.std < expStd() || jammed) && st !== 'cheapskate' && r.kind === 'road' && (r.vol || 0) > 800) {
+      if ((r.std < expStd() || jammed) && st !== 'cheapskate' && (r.vol || 0) > 800) {   // bypasses too
         const c = costStd(r), res = CONFIG.coReserve * costIdx();
         if (c != null && co.cash + creditRoom(co) * 0.5 - c > res) {
           const need = Math.max(0, c + res - co.cash); co.debt += need; co.cash += need - c;
@@ -4514,7 +4633,7 @@ function commissionReport(lv) {
     const pts = [[T[i].x, T[i].y], [T[j].x, T[j].y]], an = analyseRoute(pts, std); if (!an.valid || an.runs.length > 1) continue;
     if ((L.k === 2 ? riskAssess(an, 'target', false, { mine: true, std }).high : an.total * 1.15) > means * reach) continue;   // the study allows for overruns
     const hyp = hypRoad(pts, std, {}, i, j, 'preview', an), sg = suggestTolls(hyp, S.tariff ? S.tariff.lv : 0.5); hyp.tollCar = sg.car; hyp.tollLorry = sg.lorry;
-    const v = assign(hyp).road.preview || { cars: 0, lorries: 0 }; hyp.cars = v.cars; hyp.lorries = v.lorries;
+    const v = assign(hyp).road.preview || { cars: 0, lorries: 0 }; setFlow(hyp, v);
     const mo = roadMonthly(hyp), net = (mo.inc + mo.svc - mo.run) * 12;
     routes.push({ i, j, std, cost: noisy(an.total), pay: noisy(an.total / Math.max(1, net)), veh: noisy(v.cars + v.lorries) });
   }
@@ -4534,7 +4653,7 @@ function commissionReport(lv) {
   for (const r of mine) {
     const vc = (r.vol || 0) / roadCap(r);
     if (vc > 0.9 && costLanes(r) != null) scored.push([vc, { kind: 'lanes', id: r.id, text: `Widen the ${roadName(r)}`, why: `It runs at ${Math.round(vc * 100)}% of capacity. Extra lanes cost about ${fmtMoney(costLanes(r))}.` }]);
-    if (r.kind === 'road' && r.std < expStd() && costStd(r) != null && (r.vol || 0) > 800) scored.push([0.8, { kind: 'std', id: r.id, text: `Bring the ${roadName(r)} up to ${STANDARDS[r.std + 1].short}`, why: `An old standard for its traffic; about ${fmtMoney(costStd(r))}.` }]);
+    if (r.std < expStd() && costStd(r) != null && (r.vol || 0) > 800) scored.push([0.8, { kind: 'std', id: r.id, text: `Bring the ${roadName(r)} up to ${STANDARDS[r.std + 1].short}`, why: `An old standard for its traffic; about ${fmtMoney(costStd(r))}.` }]);
     if (riskOf(r) > 1.3) scored.push([riskOf(r) / 2, { kind: 'safety', id: r.id, text: `Make the ${roadName(r)} safer`, why: `Accident risk is high. ${kitMissing(r, false).length ? 'Fit the safety kit of the day.' : !r.barriers ? 'Crash barriers would help.' : 'Lower the speed limit.'}` }]);
     if (r.cond < 45) scored.push([1 - r.cond / 100, { kind: 'resurface', id: r.id, text: `Resurface the ${roadName(r)}`, why: `The surface is at ${Math.round(r.cond)}%; about ${fmtMoney(costResurface(r))}.` }]);
     if (r.wtLim || r.wtRisk) scored.push([0.7, { kind: 'bridge', id: r.id, text: `Strengthen the bridges on the ${roadName(r)}`, why: `${r.wtLim ? 'Its weight limit sends lorries elsewhere.' : 'An accepted risk can close it at short notice.'} About ${fmtMoney(strengthenCost(r))}.` }]);
@@ -4688,7 +4807,7 @@ function divestCheck() {
   if (!S.over70 || S.over70.k !== k) S.over70 = { k, n: 0 };
   if (++S.over70.n < 3) return;
   S.over70 = null;
-  const live = S.roads.filter((r) => r.status === 'open' || r.status === 'works'), vk = (r) => (r.cars + r.lorries) * r.len;
+  const live = S.roads.filter((r) => r.status === 'open' || r.status === 'works'), vk = (r) => (r.cars + r.lorries) * tripKm(r);
   const tot = live.reduce((s, r) => s + vk(r), 0); let have = L.share * tot;
   const own = live.filter((r) => (r.owner || 'me') === k && r.owner !== 'rcv' && !(r.contract && r.contract.type === 'dandb')).sort((a, b) => vk(b) - vk(a));
   const sold = [], seller = k === 'me' ? null : coById(k);
@@ -4947,7 +5066,7 @@ async function startLaterGame(region, name, diff, era) {
   try { const res = await fetch(`starts/${era}-${region}.json`); if (res.ok) s = await res.json(); } catch (e) {}
   if (!s) return toast('That start could not be loaded. Check your connection and try again.', 'bad');
   initState(s);
-  Object.assign(S, { coName: cleanName(name) || suggestName(), diff, over: false, tutorialDone: true, v5: 1, v5p: 5, v6: 1, chapter: chapterOf(era), startEra: era, cards: [], region });
+  Object.assign(S, { coName: cleanName(name) || suggestName(), diff, over: false, tutorialDone: true, v5: 1, v5p: 5, v6: 1, v62: 1, chapter: chapterOf(era), startEra: era, cards: [], region });
   S.flags = S.flags || {}; S.flags.renamed = true; delete S.prog; progInit();
   delete S.wire; S.offers = []; UI.pendingName = null;
   settleTraffic();
@@ -4961,6 +5080,10 @@ const CHAPTER_ACTIONS = {
   pickEra: (d) => { UI.pendingEra = +d.v; regionPicker(); },
 };
 
+function v62Letter() {
+  letter('New in version 6.2: tolls by time saved', `<p><b>Each journey now pays a share of the time it saves.</b> The toll you post on a road is what an average journey along the whole road pays. Journeys that save more pay more, short or slower ones pay less, and a journey over several of your roads, through a junction, a town or a bypass, shares its payment between them, so networks pay. Roads that save a lot for their length, such as short river crossings, take a bigger share.</p><p><b>Old roads are back</b> for Portsmouth and along the Tay, the Forth and the Mersey, so tolls near them are set fairly.</p><p><b>Rivals build networks</b> too: branches off their roads and bypasses where their roads meet.</p>`,
+    [{ label: 'Carry on', act: 'closeModal', pri: true }], 'New in version 6.2: tolls by time saved, and road networks.');
+}
 function v6Letter() {
   progInit();
   letter('New in version 6', `<p><b>The upgrade programme.</b> Your company now widens jammed roads, brings old roads up to the day's standard and strengthens weak bridges by itself, paid from 30% of last year's profit. It never borrows. Set the rules and the share in the Office, on the Roads page.</p><p><b>A calmer map.</b> The button at the top right switches between your roads, problems, traffic and everything.</p><p><b>Chapters.</b> The game runs in three chapters, 1905 to 1945, 1945 to 1975 and 1975 to 2030. Each ends with a graded scorecard, and you can finish there or carry on. A new game can start in 1945 or 1975.</p>`,
@@ -6341,8 +6464,8 @@ function computeBuildEstimate() {
   try {
     const hyp = hypRoad(E.pts, B.std, B.choices, ends[0], ends[1], 'preview', E.an);
     const sug = suggestTolls(hyp); hyp.tollCar = sug.car; hyp.tollLorry = sug.lorry;
-    const v = assign(hyp).road.preview || { cars: 0, lorries: 0 };
-    B.est = { sug, cars: v.cars, lorries: v.lorries, yearInc: (v.cars * sug.car + v.lorries * sug.lorry) / 240 * 365 };
+    const v = assign(hyp).road.preview || { cars: 0, lorries: 0 }, [ic, il] = flowInc(hyp, v);
+    B.est = { sug, cars: v.cars, lorries: v.lorries, yearInc: (ic + il) / 240 * 365 };
   } finally { undo(); }
 }
 function billSnapshot(an, rk) {
@@ -6398,8 +6521,8 @@ function computeBypassEstimate() {
   const cd = centreDelay(B.bypass), bt = bypassTime(hyp, 0);
   const car = clamp(niceToll(Math.max(0, cd - bt) * vot(0) * (S.tariff ? S.tariff.lv : 0.5) * 1.2), 1, maxToll(false) / 2);
   hyp.tollCar = car; hyp.tollLorry = niceToll(car * (S.tariff ? S.tariff.lorry : 1.8));
-  const v = assign(hyp).road.preview || { cars: 0, lorries: 0 };
-  B.est = { car, lorry: hyp.tollLorry, cars: v.cars, lorries: v.lorries, cd, bt, yearInc: (v.cars * car + v.lorries * hyp.tollLorry) / 240 * 365 };
+  const v = assign(hyp).road.preview || { cars: 0, lorries: 0 }, [ic, il] = flowInc(hyp, v);
+  B.est = { car, lorry: hyp.tollLorry, cars: v.cars, lorries: v.lorries, cd, bt, yearInc: (ic + il) / 240 * 365 };
   B.rk = an.valid ? riskAssess(an, B.contract, B.gi, { std: B.std, mine: true }) : null;
 }
 function confirmBypass() {
@@ -6679,6 +6802,7 @@ function panelRoad(r) {
   else {
     h += `<div class="seg tmode"><button class="${!r.own ? 'on' : ''}" data-act="tollMode" data-id="${r.id}" data-v="tariff">Company tariff · ${Math.round(S.tariff.lv * 100)}%</button><button class="${r.own ? 'on' : ''}" data-act="tollMode" data-id="${r.id}" data-v="own">Own price</button></div>`;
     h += row('Cars', stepper('toll', r.id, 'car', fmtD(r.tollCar))) + row('Lorries', stepper('toll', r.id, 'lorry', fmtD(r.tollLorry)));
+    if (SAVE_PRICING() && r.incC != null && r.cars > 0) h += row('Average paid', `${fmtD(Math.round(r.incC / r.cars * 2) / 2)} a car`) + `<div class="note">These are the tolls for a journey along the whole road. Each journey pays the same share of the time it saves, so shorter or slower journeys pay less, and journeys over several roads share their payment between them.</div>`;
     if (!r.own) h += `<div class="note">Follows the company tariff, repriced each January. Pressing + or − gives this road its own price.</div>`;
     if (r.contract && r.contract.cap) h += `<div class="note">Concession cap: ${fmtD(capNow(r.contract))} for cars, ${fmtD(capNow(r.contract) * 2)} for lorries, rising with prices.</div>`;
     if (r.tollCap) h += `<div class="note">Parliament capped this road's car toll at ${fmtD(parlCap(r))} when it was approved (rising with prices).</div>`;
@@ -6914,9 +7038,9 @@ function panelGoals() {
   return h;
 }
 function panelMenu() {
-  return `<div class="ph">Menu</div><div class="sub">${esc(myName())} · Toll Order version 6.1 · ${DIF().name}</div>
+  return `<div class="ph">Menu</div><div class="sub">${esc(myName())} · Toll Order version 6.2 · ${DIF().name}</div>
   <div class="btns" style="flex-direction:column">${btn('Standing: opinion and government', 'standing', {}, 'full')}${standalone() ? '' : btn('Play full screen', 'full', {}, 'full')}${btn(`Sound: ${SND.on ? 'on' : 'off'}`, 'soundToggle', {}, 'full')}${btn(`Contract notices: ${noticesPopUp() ? 'pop up and pause' : 'telegram only'}`, 'noticesToggle', {}, 'full')}${btn('Rename company', 'rename', {}, 'full')}${btn('Building costs', 'help', {}, 'full')}${btn('Jump to region', 'regions', {}, 'full')}${btn('Save game', 'saveNow', {}, 'full')}${btn('How to play', 'tutorial', {}, 'full')}${btn('New game', 'askNewGame', {}, 'full bad')}</div>
-  <div class="sec"><h4>Tips</h4><div class="note">Hold a finger on the map to survey the ground. The £ map button shades the whole country by build cost. Long routes between big towns earn the most, but town land, bog, hills and estuaries are expensive and risky. Start a road on one of your own roads to make a branch. Keep cash back for overruns. Watch the rivals in Companies: an aggressive rival will undercut a road that competes with theirs. Fair tolls and safe roads win public opinion, and the government listens to the public, especially before an election. The game saves every January and when you leave.</div></div><div class="sec"><h4>Map</h4><div class="note">Coast and lakes © OpenStreetMap contributors (ODbL), via geo-maps. Rivers and canals: contains OS data © Crown copyright and database right (OS Open Rivers, Open Government Licence). Railways and some lochs: Natural Earth. Woods, moors and hills drawn by hand for the game.</div></div>`;
+  <div class="sec"><h4>Tips</h4><div class="note">Hold a finger on the map to survey the ground. The £ map button shades the whole country by build cost. Long routes between big towns earn the most, but town land, bog, hills and estuaries are expensive and risky. Start a road on one of your own roads to make a branch. Each journey pays a share of the time it saves, split between the roads it uses, so roads that join up through junctions, towns and bypasses earn from the traffic they carry together. Keep cash back for overruns. Watch the rivals in Companies: an aggressive rival will undercut a road that competes with theirs. Fair tolls and safe roads win public opinion, and the government listens to the public, especially before an election. The game saves every January and when you leave.</div></div><div class="sec"><h4>Map</h4><div class="note">Coast and lakes © OpenStreetMap contributors (ODbL), via geo-maps. Rivers and canals: contains OS data © Crown copyright and database right (OS Open Rivers, Open Government Licence). Railways and some lochs: Natural Earth. Woods, moors and hills drawn by hand for the game.</div></div>`;
 }
 function panelHelp() {
   const sm = (v) => fmtMoney(v);
@@ -7040,7 +7164,7 @@ function updateHUD(dt) {
 function findRoad(id) { return S.roads.find((r) => r.id === id); }
 function forecast(r) {
   const A = assign(), v = A.road[r.id] || { cars: 0, lorries: 0 };
-  const inc = r.contract && r.contract.type === 'shadow' ? (v.cars + v.lorries) * rateNow(r.contract) / 240 * 30 : (v.cars * r.tollCar * carIncomeFactor(r) + v.lorries * r.tollLorry) / 240 * 30;
+  const [ic, il] = flowInc(r, v), inc = r.contract && r.contract.type === 'shadow' ? (v.cars + v.lorries) * rateNow(r.contract) / 240 * 30 : (ic * carIncomeFactor(r) + il) / 240 * 30;
   UI.forecast = { id: r.id, veh: v.cars + v.lorries, inc };
 }
 function regionView(i) { const r = M.regions[i]; panTo(r.x, r.y, Math.max(cam.minZ, (H - VT - VB) / 140)); }
@@ -7187,7 +7311,7 @@ function initState(s) {
 }
 function startNewGame(region = 0, name = '', diff = 1) {
   initState(newGameState(region, diff));
-  S.coName = cleanName(name) || suggestName(); UI.pendingName = null; S.v5 = 1; S.v5p = 5; S.v6 = 1; S.chapter = 0; S.flags.renamed = true;
+  S.coName = cleanName(name) || suggestName(); UI.pendingName = null; S.v5 = 1; S.v5p = 5; S.v6 = 1; S.v62 = 1; S.chapter = 0; S.flags.renamed = true;
   settleTraffic(); primeProfits();
   $('#start').classList.add('hidden');
   regionView(region);
@@ -7207,6 +7331,7 @@ function continueGame() {
   else if (!S.v5) { S.v5 = 1; S.v5p = 5; letter('Welcome to version 5', `<p>Reputation has become two scores. <b>Public opinion</b> is what drivers think: they like safe, reliable roads at fair tolls. <b>Government stance</b> is what the government of the day thinks, and governments now change at elections.</p><p>Being big is no longer a problem in itself. Being dear, unsafe or late is. Tap the dial at the top to see the working.</p><p class="note">New contracts pause the game so you can review them. The <b>Office</b> lists your whole road stock and flags trouble. Your <b>credit grade</b> in Finances now sets what you pay on loans and how much the bank will lend.</p>`, [{ label: 'Open Standing', act: 'standingFromLetter' }, { label: 'Carry on', act: 'closeModal', pri: true }], 'Welcome to version 5. Tap the dial at the top to see your standing.'); S.v5p = 4; }
   else if ((S.v5p || 1) < 5) { const was = S.v5p || 1; S.v5p = 5; if (was < 4) officeLetter(was); stockLetter(); }
   if (S.v5 && !S.v6) { S.v6 = 1; v6Letter(); }
+  if (S.v6 && !S.v62) { S.v62 = 1; v62Letter(); }
   if (S.flags && !S.flags.renamed) { S.flags.renamed = true; toast('Bridge Tycoon is now called Toll Order. Your company carries on as before.', 'news'); }
   else toast(`Welcome back to ${S.coName}. It is ${fmtDate(S.m)}.`, 'info');
   if (S.wtLetter) showWeightLetter();

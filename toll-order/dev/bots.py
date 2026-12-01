@@ -12,6 +12,7 @@ from playwright.async_api import async_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BOTS = open(os.path.join(HERE, 'bots.js')).read()
+PRICING, NETWORKS = 'saving', True   # set from the command line
 
 
 async def run_one(browser, url, strat, seed, diff, months, region):
@@ -22,7 +23,7 @@ async def run_one(browser, url, strat, seed, diff, months, region):
     await page.wait_for_function('() => window.BT && BT.S')
     await page.evaluate(BOTS)
     t0 = time.time()
-    res = await page.evaluate('([s, seed, d, m, r]) => runBot(s, seed, d, m, { region: r })', [strat, seed, diff, months, region])
+    res = await page.evaluate('([s, seed, d, m, r, pr, nw]) => runBot(s, seed, d, m, { region: r, pricing: pr, networks: nw })', [strat, seed, diff, months, region, PRICING, NETWORKS])
     res['secs'] = round(time.time() - t0)
     res['errors'] = errs[:3]
     await page.close()
@@ -38,8 +39,12 @@ async def main():
     ap.add_argument('--diff', type=int, default=1)
     ap.add_argument('--region', type=int, default=0)
     ap.add_argument('--parallel', type=int, default=2)
+    ap.add_argument('--pricing', default='saving')   # saving (the game), savingKm or road (the old rule)
+    ap.add_argument('--networks', type=int, default=1)   # 0: test bots and rivals build only town-to-town roads, as before 6.2
     ap.add_argument('--out', default=os.path.join(HERE, 'health-latest.json'))
     a = ap.parse_args()
+    global PRICING, NETWORKS
+    PRICING, NETWORKS = a.pricing, bool(a.networks)
     jobs = [(s, int(x)) for s in a.strategies.split(',') for x in a.seeds.split(',')]
     chrome = os.environ.get('CHROME', '/usr/bin/google-chrome')
     results = []
@@ -59,6 +64,16 @@ async def main():
     results.sort(key=lambda r: (jobs.index((r['strategy'], r['seed']))))
     json.dump(results, open(a.out, 'w'), indent=1)
     print(table(results, a))
+    print(nettable(results, a))
+
+
+def nettable(R, a):
+    out = ['', f"Networks: pricing {a.pricing}, network building {'on' if a.networks else 'off'}", '',
+           '| Bot | Seed | Your branches | Your bypasses | Junctions on your roads | Rival branches | Rival bypasses | Toll journeys over 2+ roads |', '|---|---|---|---|---|---|---|---|']
+    for r in R:
+        n = r.get('net') or {}
+        out.append(f"| {r['strategy']} | {r['seed']} | {n.get('branches', 0)} | {n.get('bypasses', 0)} | {n.get('myJunctions', 0)} | {n.get('rivalBranches', 0)} | {n.get('rivalBypasses', 0)} | {round(100 * n.get('multiShare', 0))}% |")
+    return '\n'.join(out)
 
 
 def table(R, a):

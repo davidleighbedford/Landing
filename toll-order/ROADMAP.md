@@ -428,13 +428,61 @@ the lowland. The map is rebuilt by mapbuild/ (Python; the data is downloaded, no
 - A 25-year game from version 6.0 loads and runs on the new map; all its roads are still valid. Sweeps at 25 and
   82 years OK. Towns all on land; the Dartford and Tay crossings now sit on water as they should.
 
+### Version 6.2: networks and tolls as a share of time saved, 1 Dec 2026
+David's question: does Brighton to Southampton traffic use a road joined at a junction near Portsmouth, and do towns
+linked through other towns trade through them? The routing always allowed both; what stopped it was price. Each road
+charged its own toll, and Portsmouth had free roads only to London and Reading (it is on an island), so suggested tolls
+round it were inflated and a through trip paid two of them. His direction: tolls as a share of time saved, shared
+between the roads used, short costly crossings earning more per km, bypasses as hubs, and bots that build networks.
+- **Free roads restored**: Portsmouth to Southampton (Fareham) and to Brighton (Chichester), Dundee to Perth, Stirling to
+  Dunfermline, Edinburgh to Stirling and Birkenhead to Warrington along the shores. With these alone, 97 to 99% of
+  Brighton to Southampton trips take a toll route through the junction, under the old rule too.
+- **CONFIG.pricing** ('road' as before; 'saving'; 'savingKm'). Under 'saving' each journey pays each road on its toll
+  route that road's rate times its share of the time the journey saves against its best free route; shares are by
+  distance weighted by the road's own time saved per km (a short crossing that saves a lot earns more per km), or by
+  distance only ('savingKm'). A road's rate is its posted toll over the time its users actually save (remembered month
+  to month; new roads start from 70% of their end-to-end saving), so the posted toll is what an average journey along
+  the whole road pays. At least 1d and at most twice the posted toll per road per journey. Bypasses take a share too.
+  The tariff, opinion, caps and rivals' pricing still work on the posted toll. The road page shows the average paid.
+- **First try failed**: rates set against each road's end-to-end saving undercharged by about a third (most journeys
+  save less than the whole road does), companies stalled and the 70-year targets failed. Fixed as above.
+- **Network bots**: rivals (CONFIG.rivalNetworks, half the time they look at building) and the test bots
+  (opts.networks) consider branches off their own roads (a new junction at least 6 km from the ends and 5 km from
+  other junctions, to a town 8 to 55 km away that their roads do not reach) and bypasses where two or more of their
+  roads meet. Junction limit raised from 40 to 100 (rivals stop at 70).
+- **Comparison** (dev/networks-compare.md, dev/health-*-net*-30.md and -70.md; 30 years seeds 1 to 3, 70 years
+  seeds 1 to 6): old rule with today's bots misses the worth target at 70 years; old rule with network bots misses the
+  70% share target (11 years); both share-of-time-saved rules meet every target. Toll journeys over two or more roads:
+  12 to 29% now, 26 to 43% with network bots, 31 to 41% with the new rules. The fair bot ends 70 years with 83 roads
+  ('saving') or 73 ('savingKm') against 62 now; the bots build many bypasses (fair 18, aggressive 24 in 70 years).
+- **David chose the weighted rule** (bridges and other roads that save a lot for their length earn more per km). It is now
+  the default, with rivals building networks; the test bots use the game's rules unless told otherwise
+  (dev/bots.py --pricing road --networks 0 gives the old ones). Games under way get a one-off letter (S.v62).
+  Later starts rebuilt under the new rules.
+- **2030 check missed first** (fair giant ending at opinion 51 to 59 against "above 60"). The cause was bypass
+  accounting: all through traffic at a town was loaded onto every stretch of its bypass and counted over the full ring,
+  so busy bypasses showed 20 to 40 times capacity, which drove accidents (risk rises with crowding), closures and the
+  reliability score. Now a bypass stretch carries the share of through traffic that matches the arc a through trip
+  uses (the trip length over the ring length, 0.2 to 1), and accidents, opinion weights and traffic shares use the
+  same vehicle km. Bots and rivals can now bring bypasses up a standard like other roads (they could only widen them),
+  and reports suggest it. A jam premium also lifts a road's rate when it runs over 90% of capacity
+  (CONFIG.jamPremium 2.5, up to double); it eased opinion a little and is kept. A floor of half the distance toll was
+  tried and dropped (no effect on jams).
+- **Tests** (dev/health-v62-30.md, -70.md, -2030.md, -2030b.md, laterstarts-v62.md): every target met. 30 years
+  (none, fair, gouger, splurge; seeds 1 to 3): fair opinion 76 to 78, worst 2 years over 70%. 70 years (fair,
+  cautious, aggressive, gouger; seeds 1 to 6): fair opinion 70 to 76, fair worth 3.3 times the top rival on average,
+  one nationalisation in 24 runs (a poorly regarded rival, opinion 8, in 1950). 1905 to 2030 (fair and gouger, seeds
+  1 to 4): fair giant ends at opinion 62 to 63 and Calm; that 1950 nationalisation is the only one in 8 runs. Later
+  starts: 3 to 5 rivals, no years over 70%, opinion 68 to 82.
+
 ## Next
 
-Version 6: phases 6A to 6C are live (v6.0), and the finer map (v6.1). Still to do from the version 6 prompt: 6D big late projects (a few
+Version 6: phases 6A to 6C are live (v6.0), the finer map (v6.1), and networks with tolls by time saved (v6.2). Still to do from the version 6 prompt: 6D big late projects (a few
 large schemes after 1960 such as estuary crossings and orbitals, tendered against rivals) and 6E simple mode on
 Easy (hide bonds and the Stock Exchange, politics detail and routine letters). Open: Easy over 70 years lets a
-careful player run far ahead when rivals stay small (accepted). The bots never build junction roads, bypasses or buy roads, so a human can
-do better than any of them.
+careful player run far ahead when rivals stay small (accepted). Since 6.2 the bots and rivals build bypasses and branches off their own roads; they still never buy roads, so a
+human can do better than any of them. By 2030 the busiest motorways run far over capacity even at five lanes (the
+bots never build relief roads alongside); opinion still holds above 60.
 
 ## Known issues
 
