@@ -445,7 +445,7 @@ table.cardt{width:100%;border-collapse:collapse;margin:4px 0}table.cardt td{padd
     <div id="startBtns"></div>
     <div id="startRes"></div>
     <div id="startNote" class="startnote"></div>
-    <div class="ver">Version 6</div>
+    <div class="ver">Version 6.1</div>
     <div class="rose" id="rose"></div>
   </div>
 </div>
@@ -901,26 +901,41 @@ function prepLines() {
   const mk = (type, l) => {
     const cum = cumLen(l.pts), boxes = [];
     for (let i = 1; i < l.pts.length; i++) { const a = l.pts[i - 1], b = l.pts[i]; boxes.push([Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]); }
-    return { type, name: l.name, pts: l.pts, cum, total: cum[cum.length - 1], boxes, w: l.w, nav: l.nav == null ? 0 : l.nav };
+    return { type, name: l.name, pts: l.pts, cum, total: cum[cum.length - 1], boxes, w: l.w, nav: l.nav == null ? 0 : l.nav, tier: l.tier || 0 };
   };
-  LINES = [...M.rivers.map((r) => mk('river', r)), ...M.canals.map((r) => mk('canal', r)), ...M.railways.map((r) => mk('rail', r))];
+  LINES = [...M.rivers.map((r) => mk('river', r)), ...(M.streams || []).map((r) => mk('river', r)), ...M.canals.map((r) => mk('canal', r)), ...M.railways.map((r) => mk('rail', r))];
+  // index every segment by 10 km cell, so crossing checks look only at segments nearby
+  LINE_IDX = new Map();
+  LINES.forEach((l, li) => l.boxes.forEach((bx, j) => {
+    for (let cx = Math.floor(bx[0] / 10); cx <= Math.floor(bx[2] / 10); cx++) for (let cy = Math.floor(bx[1] / 10); cy <= Math.floor(bx[3] / 10); cy++) {
+      const k = cx * 4096 + cy; let a = LINE_IDX.get(k); if (!a) LINE_IDX.set(k, a = []); a.push(li * 65536 + j);
+    }
+  }));
 }
-function lineDisplayName(l) { return l.type === 'river' && !/\s/.test(l.name) ? 'River ' + l.name : l.name; }
+let LINE_IDX = null;
+function lineDisplayName(l) { return l.type === 'river' && !/\s/.test(l.name) && l.name !== 'Stream' ? 'River ' + l.name : l.name === 'Stream' ? 'Unnamed stream' : l.name; }
 function crossingsOnSegment(a, b) {
   const out = [], x0 = Math.min(a[0], b[0]), y0 = Math.min(a[1], b[1]), x1 = Math.max(a[0], b[0]), y1 = Math.max(a[1], b[1]);
-  const ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
-  for (const l of LINES) for (let j = 0; j < l.boxes.length; j++) {
-    const bx = l.boxes[j];
-    if (bx[2] < x0 || bx[0] > x1 || bx[3] < y0 || bx[1] > y1) continue;
-    const p = segX(a, b, l.pts[j], l.pts[j + 1]); if (!p) continue;
-    const c = { type: l.type, name: lineDisplayName(l), x: p[0], y: p[1], ang };
-    if (l.type === 'river') {
-      const f = clamp((l.cum[j] + dist(l.pts[j], p)) / l.total, 0, 1);
-      c.width = Math.round((l.w[0] + (l.w[1] - l.w[0]) * Math.pow(f, 1.5)) / 5) * 5;
-      c.navigable = l.nav >= 0 && j >= l.nav;
-    } else if (l.type === 'canal') c.navigable = true;
-    out.push(c);
+  const ang = Math.atan2(b[1] - a[1], b[0] - a[0]), seen = new Set();
+  for (let cx = Math.floor(x0 / 10); cx <= Math.floor(x1 / 10); cx++) for (let cy = Math.floor(y0 / 10); cy <= Math.floor(y1 / 10); cy++) {
+    const cell = LINE_IDX.get(cx * 4096 + cy); if (!cell) continue;
+    for (const code of cell) {
+      if (seen.has(code)) continue; seen.add(code);
+      const li = Math.floor(code / 65536), j = code % 65536, l = LINES[li], bx = l.boxes[j];
+      if (bx[2] < x0 || bx[0] > x1 || bx[3] < y0 || bx[1] > y1) continue;
+      const p = segX(a, b, l.pts[j], l.pts[j + 1]); if (!p) continue;
+      const c = { type: l.type, name: lineDisplayName(l), x: p[0], y: p[1], ang, li, j };
+      if (l.type === 'river') {
+        const f = clamp((l.cum[j] + dist(l.pts[j], p)) / l.total, 0, 1);
+        c.width = Math.round((l.w[0] + (l.w[1] - l.w[0]) * Math.pow(f, 1.5)) / 5) * 5;
+        c.navigable = l.nav >= 0 && j >= l.nav;
+      } else if (l.type === 'canal') c.navigable = true;
+      out.push(c);
+    }
   }
+  // keep the order along the segment, as the old scan did
+  out.sort((p, q) => (p.li - q.li) || (p.j - q.j));
+  for (const c of out) { c.lid = c.li; delete c.li; delete c.j; }
   return out;
 }
 function townAtPoint(x, y, skip = -1) {
@@ -938,7 +953,7 @@ function groundAt(x, y, skip = -1) {
   const v = cellAt(x, y);
   if (v === 0) return { k: 'sea' };
   if (v === 10) return { k: 'foreign' };
-  if (v >= 64) return { k: 'water', name: M.lakes[v - 64].name, lake: true };
+  if (v >= 128) return { k: 'water', name: M.lakes[v - 128].name, lake: true };
   if (v >= 32) return { k: 'water', name: M.estuaries[v - 32].name };
   const ti = townAtPoint(x, y, skip);
   if (ti >= 0) return { k: townGround(S.towns[ti].pop), town: ti };
@@ -965,7 +980,7 @@ function analyseLines(lines, std = 0, choices = {}, opt = {}) {
   GROUND.forEach((g) => (res.km[g.k] = 0));
   const step = 0.25, terrain = !TECH_EXIST && !opt.noEarth && typeof earthworks === 'function', prof = [];
   lines.forEach((pts, li) => {
-    let run = null; const segs = []; let sAlong = 0;
+    let run = null; const segs = []; let sAlong = 0, sR = 0; const xs = [];
     for (let i = 0; i < pts.length - 1; i++) {
       const a = pts[i], b = pts[i + 1], L = dist(a, b); res.len += L;
       const n = Math.max(1, Math.ceil(L / step)), parts = [], ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
@@ -983,8 +998,22 @@ function analyseLines(lines, std = 0, choices = {}, opt = {}) {
         if (g.k !== cur) { if (cur !== null) parts.push({ t0: start, t1: k / n, k: cur }); cur = g.k; start = k / n; }
       }
       parts.push({ t0: start, t1: 1, k: cur }); segs.push(parts);
-      for (const c of crossingsOnSegment(a, b)) { const g = groundAt(c.x, c.y, skip); if (g.k === 'water' || g.k === 'sea' || g.k === 'foreign') continue; c.ground = g.k; res.crossings.push(c); }
+      for (const c of crossingsOnSegment(a, b)) { const g = groundAt(c.x, c.y, skip); if (g.k === 'water' || g.k === 'sea' || g.k === 'foreign') continue; c.ground = g.k; c._s = sR + dist(a, [c.x, c.y]); xs.push(c); }
+      sR += L;
     }
+    // A road that crosses the same winding river or railway again within 4 km would in practice keep to one side:
+    // each such cluster needs one bridge if it crosses an odd number of times, none if even.
+    const byLine = new Map();
+    for (const c of xs) { if (!byLine.has(c.lid)) byLine.set(c.lid, []); byLine.get(c.lid).push(c); }
+    const keep = new Set();
+    for (const list of byLine.values()) {
+      list.sort((p, q) => p._s - q._s);
+      let g = [list[0]];
+      const flush = () => { if (g.length % 2) keep.add(g.reduce((m, c) => (c.width || 0) > (m.width || 0) ? c : m, g[0])); };
+      for (let k = 1; k < list.length; k++) { if (list[k]._s - list[k - 1]._s < 4) g.push(list[k]); else { flush(); g = [list[k]]; } }
+      flush();
+    }
+    for (const c of xs) if (keep.has(c)) { delete c._s; res.crossings.push(c); }
     res.lineSegs.push(segs);
   });
   // crossing choices: default to the cheapest
@@ -4212,16 +4241,17 @@ function buildHeights() {
     a[i] = Math.max(hb * 0.3, hb + RELIEF_K * (hb - 50) * n);
   }
   // rivers carve valleys: within 4 km of a river the ground falls towards it
-  const fac = new Float32Array(w * h).fill(1), R = 4;
+  const fac = new Float32Array(w * h).fill(1);
   for (const l of LINES) {
     if (l.type !== 'river') continue;
+    const R = l.tier ? 2 : 4, f0 = l.tier ? 0.7 : 0.3;   // smaller rivers cut narrower, shallower valleys
     for (let k = 1; k < l.pts.length; k++) {
       const [ax, ay] = l.pts[k - 1], [bx, by] = l.pts[k], dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1;
       const c0 = Math.max(0, Math.floor(Math.min(ax, bx) - R - HG.x0)), c1 = Math.min(w - 1, Math.ceil(Math.max(ax, bx) + R - HG.x0));
       const r0 = Math.max(0, Math.floor(Math.min(ay, by) - R - HG.y0)), r1 = Math.min(h - 1, Math.ceil(Math.max(ay, by) + R - HG.y0));
       for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
         const px = HG.x0 + c + 0.5, py = HG.y0 + r + 0.5; let t = ((px - ax) * dx + (py - ay) * dy) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t;
-        const d = Math.hypot(px - ax - t * dx, py - ay - t * dy); if (d < R) { const f = 0.3 + 0.7 * d / R; if (f < fac[r * w + c]) fac[r * w + c] = f; }
+        const d = Math.hypot(px - ax - t * dx, py - ay - t * dy); if (d < R) { const f = f0 + (1 - f0) * d / R; if (f < fac[r * w + c]) fac[r * w + c] = f; }
       }
     }
   }
@@ -4258,7 +4288,7 @@ function buildRelief() {
     const i = r * w + q; if (!HG.land[i]) continue;
     const dzx = (a[i + 1] - a[i - 1]) / 2000 * 6, dzy = (a[i + w] - a[i - w]) / 2000 * 6, n = Math.hypot(dzx, dzy, 1);
     const sh = (-dzx * L[0] - dzy * L[1] + L[2]) / n, k = clamp(0.62 + 0.55 * sh, 0.55, 1.12), col = tint(a[i]);
-    d[i * 4] = Math.min(255, col[0] * k); d[i * 4 + 1] = Math.min(255, col[1] * k); d[i * 4 + 2] = Math.min(255, col[2] * k); d[i * 4 + 3] = a[i] > 25 ? 255 : 0;
+    d[i * 4] = Math.min(255, col[0] * k); d[i * 4 + 1] = Math.min(255, col[1] * k); d[i * 4 + 2] = Math.min(255, col[2] * k); d[i * 4 + 3] = Math.round(255 * clamp((a[i] - 15) / 140, 0, 1));   // lowland lets the fields beneath show through
   }
   g.putImageData(img, 0, 0); RELIEF = c;
 }
@@ -5188,7 +5218,7 @@ const BOUNDS = { x0: -60, y0: -10, x1: 720, y1: 1240 };
 const cam = { x: 330, y: 700, z: 1, minZ: 0.2, maxZ: 40 };
 const COL = {
   seaDeep: '#9dc0cf', seaMid: '#a9cad7', seaShallow: '#b7d4df', seaShallowest: '#c6dde6', waterLine: 'rgba(70,118,142,.42)',
-  land: '#efe6cc', foreign: '#e2dfd6', forest: '#d5e0b8', flood: '#e3ebc8', moor: '#e8d9d5', bog: '#e2d9b0', hills: '#e4d8b2', mountains: '#d8c59f',
+  land: '#efe6cc', foreign: '#e2dfd6', forest: '#c9d9a8', park: '#dbe6bf', tree: '#5f8c52', treeDark: '#46703d', flood: '#e3ebc8', moor: '#e8d9d5', bog: '#e2d9b0', hills: '#e4d8b2', mountains: '#d8c59f',
   river: '#6ea8c2', canal: '#4a8fab', rail: '#2b2620', border: '#9a7aa0', road: '#a8977c', roadMod: '#8f7a5d',
 };
 let PATC = null;           // pattern source canvases
@@ -5198,13 +5228,31 @@ let PATHS = null;          // prebuilt Path2D objects in world units
 const TOWN_BLOCKS = [];
 
 function bboxOf(pts) { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const p of pts) { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; } return [x0, y0, x1, y1]; }
+// Coastlines cut into short open pieces, each with its box, so a tile strokes only the coast it shows.
+// tol > 0 simplifies first (for the wide shallow-water bands, where detail cannot be seen).
+function rdp(pts, tol) {
+  if (pts.length < 3 || !tol) return pts;
+  const keep = new Uint8Array(pts.length); keep[0] = keep[pts.length - 1] = 1; const st = [[0, pts.length - 1]];
+  while (st.length) { const [i, j] = st.pop(); const [ax, ay] = pts[i], [bx, by] = pts[j], dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy) || 1e-9; let md = 0, mi = -1;
+    for (let k = i + 1; k < j; k++) { const d = Math.abs((pts[k][0] - ax) * dy - (pts[k][1] - ay) * dx) / L; if (d > md) { md = d; mi = k; } }
+    if (md > tol) { keep[mi] = 1; st.push([i, mi], [mi, j]); } }
+  return pts.filter((_, i) => keep[i]);
+}
+function coastChunks(rings, tol, n = 90) {
+  const out = [];
+  for (const r0 of rings) {
+    const r = rdp(r0.concat([r0[0]]), tol);
+    for (let i = 0; i < r.length - 1; i += n) { const seg = r.slice(i, Math.min(r.length, i + n + 1)); out.push({ path: polyPath(seg, false), bb: bboxOf(seg) }); }
+  }
+  return out;
+}
 function polyPath(pts, closed = true, path = new Path2D()) { pts.forEach((p, i) => (i ? path.lineTo(p[0], p[1]) : path.moveTo(p[0], p[1]))); if (closed) path.closePath(); return path; }
 function buildPaths() {
   const land = new Path2D(), foreign = new Path2D();
   M.land.forEach((p) => polyPath(p, true, land)); M.foreign.forEach((p) => polyPath(p, true, foreign));
-  const terr = (list) => list.map((f) => ({ name: f.name, path: polyPath(f.poly), bb: bboxOf(f.poly) }));
+  const terr = (list) => list.map((f) => ({ name: f.name, kind: f.kind, poly: f.poly, path: polyPath(f.poly), bb: bboxOf(f.poly) }));
   PATHS = {
-    land, foreign, coast: (() => { const c = new Path2D(); M.land.forEach((p) => polyPath(p, true, c)); M.foreign.forEach((p) => polyPath(p, true, c)); return c; })(),
+    land, foreign, coast: coastChunks([...M.land, ...M.foreign], 0), coastCoarse: coastChunks([...M.land, ...M.foreign], 0.4),
     forest: terr(M.forest), moor: terr(M.moor), hills: terr(M.hills), mountains: terr(M.mountains), bog: terr(M.bog), lakes: terr(M.lakes),
     floods: M.rivers.filter((r) => r.flood).map((r) => polyPath(r.pts.slice(r.flood[0], r.flood[1] + 1), false)),
   };
@@ -5231,6 +5279,18 @@ function makePatternCanvases(dpr) {
     bog: mk(18, (g) => { g.strokeStyle = 'rgba(80,95,40,.6)'; g.lineWidth = 0.9;
       [[5, 7], [13, 15]].forEach(([x, y]) => { g.beginPath(); g.moveTo(x - 2.5, y); g.lineTo(x + 2.5, y); g.moveTo(x - 1.4, y); g.lineTo(x - 2.2, y - 2.4); g.moveTo(x, y); g.lineTo(x, y - 3); g.moveTo(x + 1.4, y); g.lineTo(x + 2.2, y - 2.4); g.stroke(); }); }),
     forest: mk(18, (g) => { [[5, 6], [13, 14]].forEach(([x, y]) => { g.fillStyle = 'rgba(60,110,60,.55)'; g.beginPath(); g.arc(x, y - 1, 2.6, 0, 7); g.fill(); g.strokeStyle = 'rgba(70,50,30,.6)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(x, y + 1.4); g.lineTo(x, y + 3.4); g.stroke(); }); }),
+    fields: mk(168, (g, S) => {   // a faint patchwork of fields on a jittered 8 x 8 grid that wraps, so the pattern tiles seamlessly
+      const n = 8, s = S / n, rnd = mulberry(1905), J = [];
+      for (let i = 0; i < n; i++) { J.push([]); for (let j = 0; j < n; j++) J[i].push([(rnd() - 0.5) * s * 0.7, (rnd() - 0.5) * s * 0.7]); }
+      const P = (i, j) => { const q = J[((i % n) + n) % n][((j % n) + n) % n]; return [i * s + q[0], j * s + q[1]]; };
+      const tints = ['rgba(140,165,85,.07)', 'rgba(190,170,95,.07)', 'rgba(115,145,75,.05)', 'rgba(205,190,140,.05)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)'];
+      const cells = [];
+      for (let i = -1; i <= n; i++) for (let j = -1; j <= n; j++) cells.push([P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), tints[(((i % n) + n) % n * 7 + (((j % n) + n) % n) * 3) % tints.length]]);
+      for (const [a, b, c, d, col] of cells) { g.fillStyle = col; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(c[0], c[1]); g.lineTo(d[0], d[1]); g.closePath(); g.fill(); }
+      g.strokeStyle = 'rgba(105,125,70,.16)'; g.lineWidth = 0.6;
+      for (const [a, b, c, d] of cells) { g.beginPath(); g.moveTo(d[0], d[1]); g.lineTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
+      for (let k = 0; k < 18; k++) { const [a, b] = cells[Math.floor(rnd() * cells.length)], f = rnd(); g.fillStyle = 'rgba(85,115,60,.35)'; g.beginPath(); g.arc(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, 0.9, 0, 7); g.fill(); }
+    }),
     foreign: mk(10, (g) => { g.strokeStyle = 'rgba(120,115,105,.25)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(0, 10); g.lineTo(10, 0); g.stroke(); }),
   };
 }
@@ -5240,6 +5300,32 @@ function patternFor(g, key, b, dpr) {
   return p;
 }
 const inBox = (bb, v) => !(bb[2] < v[0] || bb[0] > v[2] || bb[3] < v[1] || bb[1] > v[3]);
+const STREAM_B = [0, 0.7, 1.4, 2.4];   // smaller rivers by size: the zoom (pixels per km) at which each appears
+// Woods: a soft fill and an outline, with trees scattered on a jittered grid in world space so tiles meet without seams.
+function paintWoods(g, b, view, px) {
+  for (const f of PATHS.forest) {
+    if (!inBox(f.bb, view)) continue;
+    const park = f.kind === 'park';
+    g.globalAlpha = park ? 0.6 : 0.8; g.fillStyle = park ? COL.park : COL.forest; g.fill(f.path); g.globalAlpha = 1;
+    if (b < 0.9) continue;
+    g.strokeStyle = park ? 'rgba(110,135,80,.45)' : 'rgba(80,110,60,.4)'; g.lineWidth = 0.8 * px; g.setLineDash(park ? [2 * px, 2.5 * px] : []); g.stroke(f.path); g.setLineDash([]);
+    const sp = (park ? 20 : 9.5) * px, R = (park ? 2.9 : 2.5) * px;
+    const x0 = Math.max(f.bb[0], view[0] - sp), x1 = Math.min(f.bb[2], view[2] + sp), y0 = Math.max(f.bb[1], view[1] - sp), y1 = Math.min(f.bb[3], view[3] + sp);
+    for (let gy = Math.floor(y0 / sp); gy <= Math.floor(y1 / sp); gy++) for (let gx = Math.floor(x0 / sp); gx <= Math.floor(x1 / sp); gx++) {
+      const h1 = hashN(gx, gy), h2 = hashN(gy + 911, gx - 37), x = (gx + 0.5 + 0.45 * h1) * sp, y = (gy + 0.5 + 0.45 * h2) * sp;
+      if (!pip(x, y, f.poly)) continue;
+      const r = R * (0.8 + 0.3 * h2);
+      g.fillStyle = 'rgba(70,50,30,.55)'; g.fillRect(x - 0.35 * px, y + r * 0.4, 0.7 * px, r * 0.9);
+      g.fillStyle = h1 > 0.3 ? COL.treeDark : COL.tree; g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fill();
+      g.fillStyle = 'rgba(255,255,230,.18)'; g.beginPath(); g.arc(x - r * 0.3, y - r * 0.3, r * 0.45, 0, 6.3); g.fill();
+    }
+  }
+}
+// Lowland fields: a faint patchwork, drawn under the hill shading, which hides it as the ground rises.
+function paintFields(g, b, view, px) {
+  g.globalAlpha = clamp((b - 2) / 3, 0, 1); g.fillStyle = patternFor(g, 'fields', b, g.getTransform().a / b);
+  g.fillRect(view[0], view[1], view[2] - view[0], view[3] - view[1]); g.globalAlpha = 1;
+}
 
 // Paint the static map into a context. b = pixels per km, (ox, oy) = world top-left, (wk, hk) = size in km.
 function paintMap(g, b, ox, oy, wk, hk, dpr) {
@@ -5251,9 +5337,11 @@ function paintMap(g, b, ox, oy, wk, hk, dpr) {
   const rings = b >= 0.6
     ? [['band', 26, COL.seaMid], ['line', 21, COL.seaMid], ['band', 15, COL.seaShallow], ['line', 11, COL.seaShallow], ['band', 7, COL.seaShallowest], ['line', 4, COL.seaShallowest]]
     : [['band', 22, COL.seaMid], ['band', 12, COL.seaShallow], ['band', 5, COL.seaShallowest]];
-  for (const [kind, d, inner] of rings) {
-    if (kind === 'line') { g.strokeStyle = COL.waterLine; g.lineWidth = (2 * d + 1.1) * px; g.stroke(PATHS.coast); g.strokeStyle = inner; g.lineWidth = (2 * d - 1.1) * px; g.stroke(PATHS.coast); }
-    else { g.strokeStyle = inner; g.lineWidth = 2 * d * px; g.stroke(PATHS.coast); }
+  const vb = [view[0] - 30 * px, view[1] - 30 * px, view[2] + 30 * px, view[3] + 30 * px];
+  const near = PATHS.coast.filter((c) => inBox(c.bb, vb)), nearC = b < 6 ? PATHS.coastCoarse.filter((c) => inBox(c.bb, vb)) : near;
+  for (const [kind, d, inner] of rings) for (const c of (kind === 'band' && d > 6 ? nearC : near)) {
+    if (kind === 'line') { g.strokeStyle = COL.waterLine; g.lineWidth = (2 * d + 1.1) * px; g.stroke(c.path); g.strokeStyle = inner; g.lineWidth = (2 * d - 1.1) * px; g.stroke(c.path); }
+    else { g.strokeStyle = inner; g.lineWidth = 2 * d * px; g.stroke(c.path); }
   }
   g.fillStyle = COL.foreign; g.fill(PATHS.foreign);
   if (b >= 0.5) { g.fillStyle = patternFor(g, 'foreign', b, dpr); g.fill(PATHS.foreign); }
@@ -5261,10 +5349,11 @@ function paintMap(g, b, ox, oy, wk, hk, dpr) {
   g.strokeStyle = 'rgba(80,110,125,.55)'; g.lineWidth = 0.9 * px; g.stroke(PATHS.land);
   // terrain, clipped to the UK's land
   g.save(); g.clip(PATHS.land);
+  if (b >= 2) paintFields(g, b, view, px);
   paintTerrain(g, b, view, px);   // hill shading and contours (Phase 5)
   const pats = b >= 0.9;
   const layer = (list, col, pat) => { for (const f of list) if (inBox(f.bb, view)) { g.fillStyle = col; g.fill(f.path); if (pats && pat) { g.fillStyle = patternFor(g, pat, b, dpr); g.fill(f.path); } } };
-  g.globalAlpha = 0.7; layer(PATHS.forest, COL.forest, 'forest'); g.globalAlpha = 1;
+  paintWoods(g, b, view, px);
   g.strokeStyle = COL.flood; g.lineWidth = 3.2; for (const p of PATHS.floods) g.stroke(p);
   layer(PATHS.bog, COL.bog, 'bog');
   g.restore();
@@ -5273,7 +5362,14 @@ function paintMap(g, b, ox, oy, wk, hk, dpr) {
   const minW = b < 0.7 ? 150 : b < 1.5 ? 70 : 0;
   g.strokeStyle = COL.river;
   for (const l of LINES) {
-    if (l.type !== 'river' || l.w[1] < minW || !inBox(l.bb, view)) continue;
+    if (l.type !== 'river' || !l.tier || b < STREAM_B[l.tier] || !inBox(l.bb, view)) continue;
+    g.globalAlpha = b < STREAM_B[l.tier] * 1.6 ? 0.6 : 0.85;
+    g.lineWidth = clamp(0.45 + (l.w[0] + l.w[1]) / 110, 0.45, 1.4) * clamp(b / 3, 0.6, 1.25) * px;
+    g.stroke(l.path || (l.path = polyPath(l.pts, false)));
+  }
+  g.globalAlpha = 1;
+  for (const l of LINES) {
+    if (l.type !== 'river' || l.tier || l.w[1] < minW || !inBox(l.bb, view)) continue;
     for (let i = 1; i < l.pts.length; i++) {
       const f = l.cum[i] / l.total, w = l.w[0] + (l.w[1] - l.w[0]) * Math.pow(f, 1.5);
       g.lineWidth = clamp(0.7 + w / 90, 0.7, 4.2) * clamp(b / 3, 0.55, 1.3) * px;
@@ -5923,6 +6019,7 @@ function handleAt(sx, sy) {
 function nearestLine(x, y, tol) {
   let best = null, bd = tol;
   for (const l of LINES) {
+    if (l.tier && cam.z < STREAM_B[l.tier]) continue;   // smaller rivers not yet drawn at this zoom
     if (!inBox(l.bb, [x - tol, y - tol, x + tol, y + tol])) continue;
     for (let j = 1; j < l.pts.length; j++) {
       const d = distToSeg(x, y, l.pts[j - 1][0], l.pts[j - 1][1], l.pts[j][0], l.pts[j][1]);
@@ -6719,9 +6816,9 @@ function panelGoals() {
   return h;
 }
 function panelMenu() {
-  return `<div class="ph">Menu</div><div class="sub">${esc(myName())} · Toll Order version 6 · ${DIF().name}</div>
+  return `<div class="ph">Menu</div><div class="sub">${esc(myName())} · Toll Order version 6.1 · ${DIF().name}</div>
   <div class="btns" style="flex-direction:column">${btn('Standing: opinion and government', 'standing', {}, 'full')}${standalone() ? '' : btn('Play full screen', 'full', {}, 'full')}${btn(`Sound: ${SND.on ? 'on' : 'off'}`, 'soundToggle', {}, 'full')}${btn(`Contract notices: ${noticesPopUp() ? 'pop up and pause' : 'telegram only'}`, 'noticesToggle', {}, 'full')}${btn('Rename company', 'rename', {}, 'full')}${btn('Building costs', 'help', {}, 'full')}${btn('Jump to region', 'regions', {}, 'full')}${btn('Save game', 'saveNow', {}, 'full')}${btn('How to play', 'tutorial', {}, 'full')}${btn('New game', 'askNewGame', {}, 'full bad')}</div>
-  <div class="sec"><h4>Tips</h4><div class="note">Hold a finger on the map to survey the ground. The £ map button shades the whole country by build cost. Long routes between big towns earn the most, but town land, bog, hills and estuaries are expensive and risky. Start a road on one of your own roads to make a branch. Keep cash back for overruns. Watch the rivals in Companies: an aggressive rival will undercut a road that competes with theirs. Fair tolls and safe roads win public opinion, and the government listens to the public, especially before an election. The game saves every January and when you leave.</div></div>`;
+  <div class="sec"><h4>Tips</h4><div class="note">Hold a finger on the map to survey the ground. The £ map button shades the whole country by build cost. Long routes between big towns earn the most, but town land, bog, hills and estuaries are expensive and risky. Start a road on one of your own roads to make a branch. Keep cash back for overruns. Watch the rivals in Companies: an aggressive rival will undercut a road that competes with theirs. Fair tolls and safe roads win public opinion, and the government listens to the public, especially before an election. The game saves every January and when you leave.</div></div><div class="sec"><h4>Map</h4><div class="note">Coast and lakes © OpenStreetMap contributors (ODbL), via geo-maps. Rivers and canals: contains OS data © Crown copyright and database right (OS Open Rivers, Open Government Licence). Railways and some lochs: Natural Earth. Woods, moors and hills drawn by hand for the game.</div></div>`;
 }
 function panelHelp() {
   const sm = (v) => fmtMoney(v);

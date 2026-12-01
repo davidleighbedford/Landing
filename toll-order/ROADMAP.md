@@ -377,9 +377,54 @@ Commit: "Toll Order v6.0: upgrade programme, calmer map, chapters and scorecards
   biggest rival, three rivals left.
 - Sweeps at 25 and 82 years OK.
 
+### Version 6.1, a finer map, 1 Dec 2026
+David asked for more detail and fewer straight edges (coast, woods, moors, fens, railways, rivers), from real data
+where possible, with build costs following the new shapes, plus smaller rivers, more woods and parks, and texture in
+the lowland. The map is rebuilt by mapbuild/ (Python; the data is downloaded, not kept in the repo):
+- **Coast**: OpenStreetMap land (geo-maps countries-land-100m, ODbL) for Great Britain, Ireland, Man and France,
+  about 24,000 points against 3,900, with the Northern Ireland border taken from the same data. Narrow tidal water
+  the finer coast opens up (harbours, creeks, the upper estuaries) would have counted as open sea and blocked roads,
+  so mapbuild/inlets.py finds sea that open water cannot reach through a channel at least 2.5 km wide and adds it
+  to the estuary it belongs to or to one of 38 named harbours and creeks (57 waters in all; estuaries now classes 32 to 127, lakes 128 up).
+- **Rivers and canals**: the game's rivers traced on OS Open Rivers (OGL v3) by name, gaps bridged, with their
+  navigable and floodplain stretches carried over; Northern Ireland's rivers, the canals and the Highland line are
+  the hand lines smoothed. 456 smaller rivers (at least 100 km of river upstream) are added in three sizes that
+  appear as you zoom in; they count as stream or river crossings and carve shallower, narrower valleys.
+- **Railways**: the named main lines follow Natural Earth's track between the hand waypoints.
+- **Woods, moors, hills, mountains, fens**: the hand outlines are smoothed and roughened with seeded noise, so heights,
+  hill shading and costs follow natural edges. 62 woods and parks of about 1905 are added (royal forests, Caledonian
+  pinewoods, deer parks and estates; no Forestry Commission plantations), all costed as forest. Trees are scattered
+  rather than in a grid; parks are paler with sparse trees.
+- **Lakes**: OpenStreetMap shores for the hand lakes and 24 more natural lakes and lochs (Natural Earth where the
+  OpenStreetMap extract cuts a long loch into pieces).
+- **Lowland**: a faint patchwork of fields from 2 px per km, drawn under the hill shading, which now lets it show in
+  the lowland and hides it as the ground rises.
+- **Crossings**: a spatial index finds them quickly; a road that crosses the same winding river or railway again
+  within 4 km is counted as keeping to one bank (one bridge for an odd number of crossings, none for even).
+- **Speed**: the coast is cut into short pieces so a tile strokes only nearby coast; new tiles render faster than in
+  6.0 despite the extra detail. The map file is 238 kB (detail polyline-encoded).
+- Credits for the data are in the menu.
+
+**Tests, 1 Dec 2026**: every market-health target met.
+- 30 years Normal, seeds 1 to 3 (dev/health-map61.md); 70 years, seeds 1 to 6 (dev/health-map61-70y.md); 1905 to 2030,
+  seeds 1 and 2 (dev/health-map61-2030.md). Fair giants end with opinion 62 to 76, at least three rivals in every run,
+  no company above 70% of traffic for more than five years.
+- Change to watch: the gouger bot now goes bust by about 1915 in five seeds of six (it used to survive with 12 to
+  20 roads). Its first roads now cross the real, winding railways (Liverpool to Warrington crosses the Liverpool and
+  Manchester line twice), and level-crossing delays cut the time saved, so its 1.5 times tolls look worse and
+  opinion and credit fall sooner. Over all 105 town pairs 15 to 60 km apart, level crossings per 100 km are about
+  the same as before (2.0 against 2.2), build cost per km is 2% lower, 1.9 stream bridges per 100 km are new and
+  invalid straight routes fall from 13 to 8.
+- Later starts rebuilt (out/starts); ten years from each: at least three rivals, opinion 68 to 77, no busts. The
+  1945 North West company with the fair bot reaches 71% of traffic for four years (within the ten-year limit).
+- Upgrade programme, hands-off 1960 to 1990 (dev/handsoff-v61.md): opinion 63 and 64 against 57 with tolls alone,
+  real profit twice as high, fixable jams 10 and 8 against 29 and 32.
+- A 25-year game from version 6.0 loads and runs on the new map; all its roads are still valid. Sweeps at 25 and
+  82 years OK. Towns all on land; the Dartford and Tay crossings now sit on water as they should.
+
 ## Next
 
-Version 6: phases 6A to 6C are live (v6.0). Still to do from the version 6 prompt: 6D big late projects (a few
+Version 6: phases 6A to 6C are live (v6.0), and the finer map (v6.1). Still to do from the version 6 prompt: 6D big late projects (a few
 large schemes after 1960 such as estuary crossings and orbitals, tendered against rivals) and 6E simple mode on
 Easy (hide bonds and the Stock Exchange, politics detail and routine letters). Open: Easy over 70 years lets a
 careful player run far ahead when rivals stay small (accepted). The bots never build junction roads, bypasses or buy roads, so a human can
