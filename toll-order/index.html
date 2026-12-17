@@ -445,7 +445,7 @@ table.cardt{width:100%;border-collapse:collapse;margin:4px 0}table.cardt td{padd
     <div id="startBtns"></div>
     <div id="startRes"></div>
     <div id="startNote" class="startnote"></div>
-    <div class="ver">Version 6.5</div>
+    <div class="ver">Version 6.6</div>
     <div class="rose" id="rose"></div>
   </div>
 </div>
@@ -5102,13 +5102,19 @@ async function startLaterGame(region, name, diff, era) {
   const mine = S.roads.find(isMine); if (mine) { const p = roadMid(mine); panTo(p[0], p[1], Math.max(cam.minZ, (H - VT - VB) / 160)); } else regionView(region);
   saveGame(); UI.running = true; updateGoalsUI(); updateViewBtn();
   letter(`${myName()}, ${era}`, `<p>You take over a going concern: ${S.roads.filter((r) => isMine(r) && isOpen(r)).length} toll roads, ${fmtMoney(S.cash)} in the bank and a credit grade of ${ratingOf(null)}. The chapter ends in ${CHAPTERS[S.chapter].to} with a scorecard.</p><p class="note">The upgrade programme in the Office looks after widening and standards at 30% of profit. Change it any time.</p>`, [{ label: 'Begin', act: 'closeModal', pri: true }], `You take over in ${era}.`);
-  v63Once(); v65Once();
+  v63Once(); v65Once(); v66Once();
 }
 const CHAPTER_ACTIONS = {
   finishGame: () => { closeModal(); finishGame(); },
   pickEra: (d) => { UI.pendingEra = +d.v; regionPicker(); },
 };
 
+// shown once on each device: version 6.6
+function v66Once() {
+  try { if (localStorage.getItem('tollOrder.seen66')) return; localStorage.setItem('tollOrder.seen66', '1'); } catch (e) { return; }
+  letter('New in version 6.6: towns, roads into town, and industry', `<p><b>Towns laid out like British towns.</b> Each town grows out from an old centre along its real main roads: Victorian terraces between them, then interwar crescents and avenues, postwar estates and modern closes. Rivers run through, with bridges. The big cities have their real parks and ring roads, and many towns their own character: the walls of York and Chester, Edinburgh's New Town, Bath's crescents, Brighton's piers.</p><p><b>Roads meet in town.</b> Up close, a toll road carries on from its roundabout into the centre, so you can see roads join and traffic cross. Bypasses run round the side of town where the roads meet.</p><p><b>Industry in its place.</b> Docks, pits, steelworks, shipyards, car works, airports and refineries are drawn where they really were, at about their real size, with a picture of the works. When one closes it goes quiet, and in time the ground is cleared or grassed over.</p><p class="note">This version changes how things look, not how traffic or money work.</p>`,
+    [{ label: 'Carry on', act: 'closeModal', pri: true }], 'New in version 6.6: towns, roads into town, and industry.');
+}
 // shown once on each device: version 6.5
 function v65Once() {
   try { if (localStorage.getItem('tollOrder.seen65')) return; localStorage.setItem('tollOrder.seen65', '1'); } catch (e) { return; }
@@ -5728,7 +5734,7 @@ function townShape(i) {
   const base = new Array(TN), lim = new Array(TN), h0 = heightAt(t.x, t.y);
   for (let k = 0; k < TN; k++) {
     const th = k / TN * 2 * Math.PI; let f = 1;
-    for (const d of dirs) { const dd = angDiff(th, d); f += 0.5 * Math.exp(-dd * dd / (2 * 0.2 * 0.2)); }
+    for (const d of dirs) { const dd = angDiff(th, d); f += 0.22 * Math.exp(-dd * dd / (2 * 0.32 * 0.32)); }   // 6.6: ribbons along the roads, not spikes
     base[k] = f * noise[k];
     // build out until the sea, a lake or high ground stops it
     let r = 0.3 * R; const cx = Math.cos(th), cy = Math.sin(th), step = Math.max(0.12, R * 0.08);
@@ -5747,59 +5753,6 @@ function townShape(i) {
 function townRAt(sh, th) { const f = ((th / (2 * Math.PI)) % 1 + 1) % 1 * TN, k = Math.floor(f) % TN, u = f - Math.floor(f); return sh.rk[k] * (1 - u) + sh.rk[(k + 1) % TN] * u; }
 function shapePts(t, sh, f = 1) { const out = []; for (let k = 0; k < TN; k++) { const th = k / TN * 2 * Math.PI, r = sh.rk[k] * f; out.push([t.x + Math.cos(th) * r, t.y + Math.sin(th) * r]); } return out; }
 function fillPoly(P) { ctx.beginPath(); P.forEach((q, k) => { const s = w2s(q[0], q[1]); k ? ctx.lineTo(s[0], s[1]) : ctx.moveTo(s[0], s[1]); }); ctx.closePath(); }
-// Streets, generated once for each shape: a few main roads out from the centre, ring streets, and in between
-// patches of side streets, each patch at its own angle as estates were laid out piece by piece. Patches beyond the
-// 1905 town and built after 1950 get winding estate roads.
-function mergeDirs(dirs, gap) {
-  const a = dirs.map((d) => ((d % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)).sort((x, y) => x - y), out = [];
-  for (const d of a) if (!out.length || d - out[out.length - 1] > gap) out.push(d);
-  if (out.length > 1 && out[0] + 2 * Math.PI - out[out.length - 1] < gap) out.pop();
-  return out;
-}
-function townFabric(i, sh) {
-  if (sh.fab) return sh.fab;
-  const t = S.towns[i], rnd = srand(i * 104729 + 3), R = sh.R, main = [], minor = [], est = [], parks = [];
-  let dirs = mergeDirs(sh.dirs, 0.4);
-  while (dirs.length < 4) dirs = mergeDirs(dirs.concat([rnd() * 2 * Math.PI]), 0.6);
-  if (dirs.length > 10) dirs = dirs.filter((_, k) => k % Math.ceil(dirs.length / 10) === 0);
-  for (const d of dirs) {                                  // main roads out with a little wander
-    const pts = [[t.x, t.y]], e = townRAt(sh, d) * 1.02;
-    for (let k = 1; k <= 6; k++) { const r = e * k / 6, w = (rnd() - 0.5) * 0.06 * R * (k < 6 ? 1 : 0); pts.push([t.x + Math.cos(d) * r - Math.sin(d) * w, t.y + Math.sin(d) * r + Math.cos(d) * w]); }
-    main.push(pts);
-  }
-  const old = clamp(Math.sqrt(t.pop0 / Math.max(t.pop, 1)), 0.3, 1);   // how far the town reached in 1905
-  const rings = R > 1.6 ? [0.3, 0.62, 0.88] : [0.55];
-  for (const f of rings) { const P = shapePts(t, sh, f).map((q) => [q[0] + (rnd() - 0.5) * 0.03 * R, q[1] + (rnd() - 0.5) * 0.03 * R]); P.push(P[0]); main.push(P); }
-  // side streets: for each band between rings and each sector between main roads, parallel streets at the patch's angle
-  const bands = [0.05].concat(rings, [1]), sp = 0.6, smp = 0.12;
-  const secs = dirs.length ? dirs.concat([dirs[0] + 2 * Math.PI]) : [0, 2 * Math.PI];
-  for (let b = 0; b < bands.length - 1; b++) for (let k = 0; k < secs.length - 1; k++) {
-    const f0 = bands[b], f1 = bands[b + 1], a0 = secs[k], a1 = secs[k + 1], am = (a0 + a1) / 2;
-    const estate = (f0 + f1) / 2 > old && yNow() > 1950 && rnd() < 0.85;
-    const phi = am + (rnd() < 0.5 ? 0 : Math.PI / 2) + (rnd() - 0.5) * 0.7, ux = Math.cos(phi), uy = Math.sin(phi), nx = -uy, ny = ux;
-    const rm = townRAt(sh, am) * (f0 + f1) / 2, cx = t.x + Math.cos(am) * rm, cy = t.y + Math.sin(am) * rm;
-    const ext = townRAt(sh, am) * Math.max(f1 - f0, (a1 - a0) * f1) + 0.5;
-    const inside = (x, y) => { const dx = x - t.x, dy = y - t.y, d = Math.hypot(dx, dy); let th = Math.atan2(dy, dx); while (th < a0) th += 2 * Math.PI; while (th > a0 + 2 * Math.PI) th -= 2 * Math.PI; if (th > a1) return false; const e = townRAt(sh, th); return d >= e * f0 + 0.08 && d <= e * f1 - 0.08; };
-    const wav = estate ? 0.18 + rnd() * 0.12 : 0, ph = rnd() * 6, out = estate ? est : minor;
-    const lay = (ax, ay, bx, by, gap, wv0) => {
-      for (let o = -ext + gap * rnd(); o <= ext; o += gap) {
-        let run = [];
-        for (let u = -ext; u <= ext; u += smp) {
-          const wv = wv0 * Math.sin(u * 2.2 + ph + o), x = cx + ax * u + bx * (o + wv), y = cy + ay * u + by * (o + wv);
-          if (inside(x, y)) run.push([x, y]); else { if (run.length > 2) out.push(run); run = []; }
-        }
-        if (run.length > 2) out.push(run);
-      }
-    };
-    lay(ux, uy, nx, ny, sp * (estate ? 1.15 : 1), wav);
-    if (!estate) lay(nx, ny, ux, uy, sp * 2.6, 0);         // cross streets make blocks
-  }
-  const np = Math.min(6, 1 + Math.floor(R / 1.2));
-  for (let k = 0; k < np; k++) { const th = rnd() * 2 * Math.PI, f = 0.35 + rnd() * 0.45, r = townRAt(sh, th) * f; parks.push([t.x + Math.cos(th) * r, t.y + Math.sin(th) * r, R * (0.05 + rnd() * 0.05)]); }
-  sh.fab = { main, minor, est, parks, old };
-  return sh.fab;
-}
-const TOWN_FILL = { core: 'rgba(170,112,90,.55)', inner: 'rgba(190,140,112,.42)', outer: 'rgba(204,166,134,.34)' };
 // Towns are painted into the map tiles (cached), under the railways and free roads; only a jammed town's red
 // outline and its spire are drawn each frame.
 function gPoly(g, P) { g.beginPath(); P.forEach((q, k) => (k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.closePath(); }
@@ -5809,47 +5762,6 @@ function gLines(g, list, view) {
     let on = false; for (const q of L) if (q[0] > view[0] && q[0] < view[2] && q[1] > view[1] && q[1] < view[3]) { on = true; break; }
     if (on) L.forEach((q, k) => (k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])));
   }
-}
-function paintTowns(g, b, view, px) {
-  for (let i = 0; i < S.towns.length; i++) {
-    const t = S.towns[i], R = townR(t), sh = townShape(i), ext = R * 2.7;
-    if (t.x + ext < view[0] || t.x - ext > view[2] || t.y + ext < view[1] || t.y - ext > view[3]) continue;
-    gPoly(g, shapePts(t, sh)); g.fillStyle = b < 7 ? 'rgba(176,96,66,.2)' : TOWN_FILL.outer; g.fill();
-    g.strokeStyle = 'rgba(140,72,48,.4)'; g.lineWidth = 1 * px; g.stroke();
-    if (b >= 3) {
-      if (b >= 7) { gPoly(g, shapePts(t, sh, 0.62)); g.fillStyle = TOWN_FILL.inner; g.fill(); }
-      gPoly(g, shapePts(t, sh, 0.32)); g.fillStyle = TOWN_FILL.core; g.fill();
-    }
-    if (b >= 7) { paintStreets(g, b, view, px, i, sh, t); continue; }
-    if (R * b < 14) continue;
-    const list = TOWN_BLOCKS[i], k = clamp(b / 10, 0.6, 1.4);
-    g.fillStyle = '#c9a189'; g.strokeStyle = 'rgba(110,70,50,.55)'; g.lineWidth = 0.7 * px;
-    for (const bl of list) {
-      if (bl.d > R * 1.6) break;
-      if (bl.d > townRAt(sh, bl.a) * 0.95) continue;
-      const x = t.x + Math.cos(bl.a) * bl.d, y = t.y + Math.sin(bl.a) * bl.d;
-      if (x < view[0] || x > view[2] || y < view[1] || y > view[3]) continue;
-      const w = Math.max(2 * px, bl.s * k), h = w * bl.q;
-      g.save(); g.translate(x, y); g.rotate(bl.rot); g.fillRect(-w / 2, -h / 2, w, h); g.strokeRect(-w / 2, -h / 2, w, h); g.restore();
-    }
-  }
-}
-function paintStreets(g, b, view, px, i, sh, t) {
-  const fab = townFabric(i, sh), kw = clamp(b / 12, 0.7, 2);
-  for (const [x, y, r] of fab.parks) { g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fillStyle = 'rgba(134,164,108,.85)'; g.fill(); }
-  if (b >= 16) {                                           // terraces along the older streets, semis with gaps on the estates
-    const off = 0.075, hw = Math.max(1.4 * px, 0.07);
-    const rows = (list, col, dash) => { g.strokeStyle = col; g.lineWidth = hw; g.setLineDash(dash); g.beginPath();
-      for (const L of list) for (const sd of [-1, 1]) { const P = offPtsW(L, off * sd); P.forEach((q, k) => (k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); }
-      g.stroke(); g.setLineDash([]); };
-    rows(fab.minor, '#a97a62', [hw * 3.2, hw * 0.35]);
-    rows(fab.est, '#c99d7f', [hw * 0.9, hw * 1.1]);
-  }
-  gLines(g, fab.minor, view); g.strokeStyle = 'rgba(110,90,70,.5)'; g.lineWidth = 1.9 * kw * px; g.stroke(); g.strokeStyle = '#f6efdf'; g.lineWidth = 1.1 * kw * px; g.stroke();
-  gLines(g, fab.est, view); g.strokeStyle = 'rgba(110,90,70,.45)'; g.lineWidth = 1.8 * kw * px; g.stroke(); g.strokeStyle = '#f8f3e6'; g.lineWidth = 1 * kw * px; g.stroke();
-  gLines(g, fab.main, view); g.strokeStyle = 'rgba(90,70,55,.7)'; g.lineWidth = 3.4 * kw * px; g.stroke(); g.strokeStyle = '#f2d9a0'; g.lineWidth = 2.2 * kw * px; g.stroke();
-  const q = 4 * kw * px;
-  g.fillStyle = '#efe4cc'; g.fillRect(t.x - q, t.y - q, q * 2, q * 2); g.strokeStyle = 'rgba(90,70,55,.7)'; g.lineWidth = 1 * px; g.strokeRect(t.x - q, t.y - q, q * 2, q * 2);
 }
 function offPtsW(P, d) {
   const n = P.length, out = new Array(n);
@@ -6240,17 +6152,6 @@ function drawLmkIcon(look, x, y, k) {
   }
   ctx.restore();
 }
-function drawIndustry() {
-  if (cam.z < 2.5) return;
-  if (!IND) indInit();
-  const y = yNow(), k = clamp(cam.z / 7, 0.8, 2.4);
-  for (const x of IND) {
-    if (y < x.from || (x.to && y > x.to + 12)) continue;
-    const p = indPos(x); if (!onScreen(p[0], p[1], 30)) continue;
-    const s = w2s(p[0], p[1]), st = indState(x, y), closed = x.to && y >= x.to;
-    drawIndIcon(x.kind, s[0], s[1], k, st, closed);
-  }
-}
 function drawLandmarks() {
   if (cam.z < 1.6) return;
   if (!LMK) indInit();
@@ -6286,6 +6187,879 @@ function indNews() {
     const t = S.towns[x.ti], mine = S.roads.some((r) => isMine(r) && isOpen(r) && (r.a === x.ti || r.b === x.ti));
     if (x.from === y && y > 1905) wire(`${x.name} opens at ${t.name}.`);
     if (x.to === y) { wire(`${x.name} at ${t.name} close${x.name.endsWith('s') ? '' : 's'}.`); if (mine) toast(`${x.name} at ${t.name} ${x.name.endsWith('s') ? 'have' : 'has'} closed. Fewer lorries, and the town's economy will suffer.`, 'bad'); }
+  }
+}
+/* ================= VERSION 6.6: TOWNS LAID OUT LIKE BRITISH TOWNS ================= */
+// A town grows out from an old core along its main roads, which are the real routes out of it (the free roads and
+// any toll roads), so a town's shape and streets follow the place. Around the core come Victorian terraces in short
+// runs off each main road, interwar crescents and avenues, postwar estates on loops and cul-de-sacs, then modern
+// closes. Rivers and canals run through on top, with bridges where the main roads cross. No town-wide grid, except
+// where a real town has one (version 6.6 town character, p26.js).
+
+// British National Grid style projection, as map-uk.js uses for its hand data (km, x east, y south)
+function proj(lon, lat) {
+  const a = 6377563.396, b = 6356256.909, F0 = 0.9996012717, lat0 = 49 * Math.PI / 180, lon0 = -2 * Math.PI / 180, N0 = -100000, E0 = 400000;
+  const e2 = 1 - (b * b) / (a * a), n = (a - b) / (a + b);
+  const phi = lat * Math.PI / 180, lam = lon * Math.PI / 180;
+  const sin = Math.sin(phi), cos = Math.cos(phi), tan = Math.tan(phi);
+  const nu = a * F0 / Math.sqrt(1 - e2 * sin * sin), rho = a * F0 * (1 - e2) / Math.pow(1 - e2 * sin * sin, 1.5), eta2 = nu / rho - 1;
+  const n2 = n * n, n3 = n2 * n, dp = phi - lat0, sp = phi + lat0;
+  const M = b * F0 * ((1 + n + 5 / 4 * n2 + 5 / 4 * n3) * dp - (3 * n + 3 * n2 + 21 / 8 * n3) * Math.sin(dp) * Math.cos(sp)
+    + (15 / 8 * n2 + 15 / 8 * n3) * Math.sin(2 * dp) * Math.cos(2 * sp) - (35 / 24 * n3) * Math.sin(3 * dp) * Math.cos(3 * sp));
+  const I = M + N0, II = nu / 2 * sin * cos, III = nu / 24 * sin * cos ** 3 * (5 - tan * tan + 9 * eta2), IIIA = nu / 720 * sin * cos ** 5 * (61 - 58 * tan * tan + tan ** 4);
+  const IV = nu * cos, V = nu / 6 * cos ** 3 * (nu / rho - tan * tan), VI = nu / 120 * cos ** 5 * (5 - 18 * tan * tan + tan ** 4 + 14 * eta2 - 58 * tan * tan * eta2);
+  const dl = lam - lon0;
+  const N = I + II * dl ** 2 + III * dl ** 4 + IIIA * dl ** 6, E = E0 + IV * dl + V * dl ** 3 + VI * dl ** 5;
+  return [E / 1000, 1230 - N / 1000];
+}
+
+// ---- small geometry helpers ----
+function plen(P) { let s = 0; for (let i = 1; i < P.length; i++) s += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); return s; }
+function resample(P, step) {
+  const out = [P[0]]; let carry = 0;
+  for (let i = 1; i < P.length; i++) {
+    const a = P[i - 1], b = P[i], d = Math.hypot(b[0] - a[0], b[1] - a[1]); let s = step - carry;
+    while (s < d) { out.push([a[0] + (b[0] - a[0]) * s / d, a[1] + (b[1] - a[1]) * s / d]); s += step; }
+    carry = d - (s - step);
+  }
+  const L = P[P.length - 1], q = out[out.length - 1]; if (Math.hypot(L[0] - q[0], L[1] - q[1]) > step * 0.3) out.push(L);
+  return out;
+}
+function segCross(ax, ay, bx, by, cx, cy, dx, dy) {   // do segments ab and cd cross
+  const d1 = (dx - cx) * (ay - cy) - (dy - cy) * (ax - cx), d2 = (dx - cx) * (by - cy) - (dy - cy) * (bx - cx);
+  const d3 = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax), d4 = (bx - ax) * (dy - ay) - (by - ay) * (dx - ax);
+  return d1 * d2 < 0 && d3 * d4 < 0;
+}
+// rivers and canals near a town, hashed into half-kilometre cells
+function waterSegs(x, y, r) {
+  const cs = 0.5, H = new Map(), add = (a, b) => {
+    const x0 = Math.floor(Math.min(a[0], b[0]) / cs), x1 = Math.floor(Math.max(a[0], b[0]) / cs), y0 = Math.floor(Math.min(a[1], b[1]) / cs), y1 = Math.floor(Math.max(a[1], b[1]) / cs);
+    for (let i = x0; i <= x1; i++) for (let j = y0; j <= y1; j++) { const k = i + ',' + j; let l = H.get(k); if (!l) H.set(k, (l = [])); l.push([a[0], a[1], b[0], b[1]]); }
+  };
+  const box = [x - r, y - r, x + r, y + r];
+  for (const l of LINES) {
+    if (!(l.type === 'canal' || (l.type === 'river' && (!l.tier || l.tier <= 1))) || !inBox(l.bb, box)) continue;
+    for (let i = 1; i < l.pts.length; i++) { const a = l.pts[i - 1], b = l.pts[i]; if (a[0] < box[0] && b[0] < box[0] || a[0] > box[2] && b[0] > box[2] || a[1] < box[1] && b[1] < box[1] || a[1] > box[3] && b[1] > box[3]) continue; add(a, b); }
+  }
+  return { H, cs, crosses(a, b) {
+    const k1 = Math.floor(a[0] / cs) + ',' + Math.floor(a[1] / cs), k2 = Math.floor(b[0] / cs) + ',' + Math.floor(b[1] / cs);
+    for (const k of k1 === k2 ? [k1] : [k1, k2]) { const l = H.get(k); if (l) for (const s of l) if (segCross(a[0], a[1], b[0], b[1], s[0], s[1], s[2], s[3])) return true; }
+    return false;
+  } };
+}
+
+// ---- how far the town reached in each era, as a share of the way to its edge ----
+// Area follows people, with more land per head after 1919 (semis with gardens) than in the Victorian terraces.
+function townEras(t, R, y = yNow()) {
+  const idx = (yr) => tabAt(CONFIG.popIndex, yr), p0 = t.pop0 || t.pop, pn = Math.max(p0, t.pop), y0 = 1905;
+  const popAt = (yr) => { if (yr <= y0) return p0; if (yr >= y) return pn; const k = (yr - y0) / Math.max(1, y - y0); return p0 * idx(yr) / idx(y0) * (1 + k * (pn / (p0 * idx(y) / idx(y0)) - 1)); };
+  const segs = [[1919, 1], [1939, 1.9], [1970, 1.6], [2100, 1.35]];
+  let A = p0, prevP = p0, prevY = y0; const at = { 1905: A };
+  for (const [yr, land] of segs) { const e = Math.min(yr, y); if (e > prevY) { const p = popAt(e); A += Math.max(0, p - prevP) * land; prevP = p; prevY = e; } at[yr] = A; }
+  const f = (yr) => clamp(Math.sqrt(at[yr] / A), 0, 1);
+  const core = clamp((0.35 + 0.05 * R) / R, 0.07, 0.32);
+  return { core, v: Math.max(core + 0.06, f(1919)), i: Math.max(core + 0.08, f(1939)), p: Math.max(core + 0.1, f(1970)), y };
+}
+
+// ---- the main roads out of town: free roads and toll roads, from the centre to the edge ----
+function townRadials(i, sh, rnd) {
+  const t = S.towns[i], out = [], c = [t.x, t.y];
+  const take = (P, kind, key) => {
+    if (!P || P.length < 2) return;
+    let Q = dist(P[0], c) < dist(P[P.length - 1], c) ? P : P.slice().reverse();
+    const res = [c]; let last = null;
+    for (const q of resample(Q, 0.12)) {
+      const d = dist(q, c), th = Math.atan2(q[1] - t.y, q[0] - t.x), e = townRAt(sh, th) * 1.03;
+      if (d > e) { last = q; break; }
+      if (d > 0.05) res.push(q);
+    }
+    if (last) res.push(last);
+    if (plen(res) < 0.3) return;
+    const p = res[res.length - 1], ang = Math.atan2(p[1] - t.y, p[0] - t.x);
+    out.push({ pts: res, ang, kind, key });
+  };
+  for (const e of FE) { if (e.kind === 'ferry' || (e.a !== i && e.b !== i)) continue; take(roadShape(e).pts, 'free', e.id); }
+  for (const r of S.roads) if (r.kind === 'road' && (r.a === i || r.b === i) && r.status !== 'act' && r._pts) take(r._pts, 'toll', r.id);
+  // two roads leaving close together share one main street for the first part
+  out.sort((a, b) => a.ang - b.ang);
+  const kept = [];
+  for (const r of out) { const prev = kept.find((k) => Math.abs(angDiff(k.ang, r.ang)) < 0.12); if (prev) { if (r.kind === 'toll' && prev.kind !== 'toll') Object.assign(prev, r); continue; } kept.push(r); }
+  // a small town with few roads still has its lanes out to the country
+  while (kept.length < 3) {
+    let gap = 0, at = 0; const A = kept.map((k) => k.ang).sort((a, b) => a - b);
+    if (!A.length) at = rnd() * 6.28; else for (let k = 0; k < A.length; k++) { const a0 = A[k], a1 = k + 1 < A.length ? A[k + 1] : A[0] + 2 * Math.PI; if (a1 - a0 > gap) { gap = a1 - a0; at = (a0 + a1) / 2; } }
+    const e = townRAt(sh, at) * 1.02, P = [c]; for (let k = 1; k <= 8; k++) { const r = e * k / 8, w = (rnd() - 0.5) * 0.08 * e; P.push([t.x + Math.cos(at) * r - Math.sin(at) * w, t.y + Math.sin(at) * r + Math.cos(at) * w]); }
+    kept.push({ pts: P, ang: at, kind: 'lane' });
+  }
+  kept.sort((a, b) => a.ang - b.ang);
+  return kept;
+}
+
+// ---- the streets ----
+function ukFabric(i, sh) {
+  if (sh.fab) return sh.fab;
+  const t0 = performance.now();
+  const t = S.towns[i], R = sh.R, rnd = srand(i * 104729 + 3), c = [t.x, t.y];
+  const E = (th) => townRAt(sh, th), polar = (p) => { const th = Math.atan2(p[1] - t.y, p[0] - t.x); return [th, Math.hypot(p[0] - t.x, p[1] - t.y) / Math.max(0.05, E(th))]; };
+  const era = townEras(t, R), rads = townRadials(i, sh, rnd), W = waterSegs(t.x, t.y, R * 3 + 2);
+  const F = { main: [], dist: [], minor: [], est: [], mod: [], lane: [], parks: [], greens: [], heads: [], market: null, era, extra: [], ms: 0 };
+  const big = R > 5, sp = clamp(0.15 + 0.011 * R, 0.17, 0.33);          // spacing of side streets (km), wider in big cities so they stay legible
+  const ch = typeof townCharacter === 'function' ? townCharacter(i) : null, skip = ch && ch.skip ? ch.skip : () => false;
+  for (const r of rads) F.main.push(r.pts);
+  // keep a street on dry land, inside the town and off the rivers; split it where it is not
+  const add = (list, P, minLen = 0.1, noSkip = false) => {
+    let run = [];
+    const flush = () => { if (run.length > 1 && plen(run) >= minLen) list.push(run); run = []; };
+    for (let k = 0; k < P.length; k++) {
+      const q = P[k], [, f] = polar(q);
+      const ok = f <= 1.0 && isLandCell(cellAt(q[0], q[1])) && (noSkip || !skip(q[0], q[1]));
+      if (!ok) { flush(); continue; }
+      if (run.length && W.crosses(run[run.length - 1], q)) flush();
+      run.push(q);
+    }
+    flush();
+  };
+  // a street out from point p in direction a until it leaves the band [f0, f1], crosses the line at angle stopA, or runs L km
+  const hilly = (x, y) => { const d = 0.15, gx = (heightAt(x + d, y) - heightAt(x - d, y)) / (2 * d), gy = (heightAt(x, y + d) - heightAt(x, y - d)) / (2 * d); return [gx, gy, Math.hypot(gx, gy)]; };
+  const march = (p, a, L, f0, f1, stop, bend = 0) => {
+    const P = [p]; let x = p[0], y = p[1], dir = a;
+    for (let s = 0.05; s <= L; s += 0.05) {
+      // on steep ground streets turn to run along the slope, as terraces do in hill towns
+      const [gx, gy, g] = hilly(x, y);
+      if (g > 40) { const ca = Math.atan2(gx, -gy), cb = ca + Math.PI, tgt = Math.abs(angDiff(ca, dir)) < Math.abs(angDiff(cb, dir)) ? ca : cb, w = clamp((g - 40) / 120, 0, 0.6); dir += angDiff(tgt, dir) * w * 0.25; }
+      dir += bend;
+      x += Math.cos(dir) * 0.05; y += Math.sin(dir) * 0.05;
+      const [th, f] = polar([x, y]);
+      if (f < f0 || f > f1) break;
+      if (stop && stop(th)) break;
+      P.push([x, y]);
+    }
+    return P;
+  };
+  const era1 = era.y < 1919 ? 1 : era.v, era2 = era.y < 1939 ? 1 : era.i, era3 = era.y < 1970 ? 1 : era.p;
+  // spines: the main roads, plus lesser roads forking off them wherever the gap between main roads grows too wide
+  const spines = rads.map((r) => ({ pts: r.pts, ang: r.ang, main: true }));
+  const S0 = 1.2 + 0.03 * R;
+  // each gap between roads splits in two once it grows wider than S0, then again further out, like a real fan of roads
+  const fork = (a0, a1, aFrom, depth) => {
+    const w = a1 - a0, mid = (a0 + a1) / 2 + (rnd() - 0.5) * w * 0.15, rhoS = S0 / Math.max(0.05, w), e = E(mid) * 1.02;
+    if (rhoS > e * Math.min(1, era2 + 0.15) || depth > 6) return;
+    const P = [], wob = rnd() * 6, fa = aFrom + angDiff(mid, aFrom) * 0.12;
+    for (let rho = Math.max(0.3, rhoS * 0.85); rho <= e; rho += 0.12) {
+      const u = clamp((rho - rhoS * 0.85) / 1.4, 0, 1), sm = u * u * (3 - 2 * u), ang = fa + angDiff(mid, fa) * sm + 0.015 * Math.sin(rho * 1.3 + wob);
+      P.push([t.x + Math.cos(ang) * rho, t.y + Math.sin(ang) * rho]);
+    }
+    if (P.length > 3) { add(F.dist, P); spines.push({ pts: P, ang: mid, main: false }); }
+    fork(a0, mid, rnd() < 0.5 ? a0 : mid, depth + 1); fork(mid, a1, rnd() < 0.5 ? mid : a1, depth + 1);
+  };
+  for (let k = 0; k < rads.length; k++) {
+    const r = rads[k], nx = rads[(k + 1) % rads.length], a1 = k + 1 < rads.length ? nx.ang : nx.ang + 2 * Math.PI;
+    fork(r.ang, a1, rnd() < 0.5 ? r.ang : a1, 0);
+  }
+  spines.sort((p, q) => p.ang - q.ang);
+  // Victorian and Edwardian terraces fill the ground between neighbouring roads, a builder's plot at a time: in some
+  // plots the streets run across from one main road to the next, in others they run alongside them; now and then a
+  // plot is left for a church, a school or a yard.
+  spines.forEach((sp_, k) => { sp_.id = k; sp_.pf = sp_.pts.map((q) => polar(q)); sp_.f0 = sp_.pf.length ? sp_.pf[0][1] : 1; });
+  const angAt = (spn, f) => { const A = spn.pf; if (f < A[0][1] - 1e-6) return null; for (let k = 1; k < A.length; k++) if (A[k][1] >= f) { const u = (f - A[k - 1][1]) / Math.max(1e-6, A[k][1] - A[k - 1][1]); return A[k - 1][0] + angDiff(A[k][0], A[k - 1][0]) * clamp(u, 0, 1); } return null; };
+  const at = (phi, f) => { const e = E(phi) * f; return [t.x + Math.cos(phi) * e, t.y + Math.sin(phi) * e]; };
+  const plots = new Map(), fTop = era1, df = 0.03 / Math.max(1, R);
+  const fFirst = era.core * 1.05;
+  for (let f = fFirst; f <= fTop; f += df) {
+    const act = []; for (const spn of spines) { const a = angAt(spn, f); if (a != null) act.push([((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI), spn]); }
+    if (act.length < 2) continue;
+    act.sort((p, q) => p[0] - q[0]);
+    for (let j = 0; j < act.length; j++) {
+      const [aA, A] = act[j], [aB0, B] = act[(j + 1) % act.length], aB = aB0 <= aA ? aB0 + 2 * Math.PI : aB0, wAng = aB - aA, key = A.id + ':' + B.id;
+      if (wAng < 0.004) continue;
+      const Em = E(aA + wAng / 2), arc = wAng * Em * f;
+      let pl = plots.get(key);
+      if (!pl || f > pl.end) {
+        if (pl && pl.rads) for (const P of pl.rads) if (P.length > 1) add(F.minor, P);
+        const depth = (0.35 + 0.55 * rnd()) / Em, roll = rnd();
+        pl = { end: f + depth, kind: roll < 0.55 ? 'across' : roll < 0.9 ? 'along' : 'open', next: f + sp * 0.5 / Em, rads: null, rot: (rnd() - 0.5) * 0.5 };
+        if (pl.kind === 'along') { const m = Math.max(1, Math.round(arc / sp) - 1); pl.u = Array.from({ length: m }, (_, q) => (q + 1) / (m + 1) + (rnd() - 0.5) * 0.25 / (m + 1)); pl.rads = pl.u.map(() => []); }
+        if (pl.kind === 'open' && arc > 0.25 && rnd() < 0.5) { const q = at(aA + wAng / 2, f + depth / 2); F.parks.push(blob(q[0], q[1], Math.min(0.12, arc * 0.3), rnd)); }
+        plots.set(key, pl);
+      }
+      if (pl.kind === 'across' && f >= pl.next && arc > 0.12) {        // a street from one road across to the next
+        const P = [], n2 = Math.max(2, Math.ceil(arc / 0.06)), tilt = pl.rot * sp / Em;
+        for (let q = 0; q <= n2; q++) { const u = q / n2; P.push(at(aA + wAng * u, f + tilt * (u - 0.5) + Math.sin(u * 3.1 + key.length) * 0.15 * sp / Em)); }
+        add(F.minor, P);
+        pl.next = f + sp * (0.85 + 0.3 * rnd()) / Em;
+      }
+      if (pl.kind === 'along') pl.u.forEach((u, q) => pl.rads[q].push(at(aA + wAng * u, f)));
+    }
+  }
+  for (const pl of plots.values()) if (pl.rads) for (const P of pl.rads) if (P.length > 1) add(F.minor, P);
+  const n = spines.length;
+  for (let k = 0; k < n; k++) {
+    const r = spines[k], nxt = spines[(k + 1) % n], prv = spines[(k + n - 1) % n];
+    const width = (k + 1 < n ? nxt.ang : nxt.ang + 2 * Math.PI) - r.ang;              // the sector to the next spine
+    const bis = r.ang + width / 2;
+    const Lr = plen(r.pts), cum = cumLen(r.pts);
+    // core: narrow lanes and yards close to the market place
+    if (r.main) for (let j = 0; j < 2 + Math.floor(R / 3); j++) {
+      const f = era.core * (0.35 + 0.6 * rnd()), a0 = r.ang + width * (0.15 + 0.2 * rnd()), a1 = r.ang + width * (0.55 + 0.4 * rnd());
+      const P = []; for (let u = 0; u <= 1.0001; u += 0.1) { const a = a0 + (a1 - a0) * u, rr = E(a) * f * (1 + (rnd() - 0.5) * 0.25); P.push([t.x + Math.cos(a) * rr, t.y + Math.sin(a) * rr]); }
+      if (width < 3) add(F.lane, P, 0.05);
+      if (rnd() < 0.6) { const a = r.ang + width * rnd(), f2 = era.core * (0.4 + 0.5 * rnd()), q = [t.x + Math.cos(a) * E(a) * f2, t.y + Math.sin(a) * E(a) * f2]; add(F.lane, march(q, a + (rnd() - 0.5) * 2, 0.15 + 0.15 * rnd(), era.core * 0.2, era.core * 1.1, null), 0.05); }
+    }
+    // plots laid out along this road, a builder's estate at a time, on both sides (each side is shared with the next road)
+    for (const side of [1, -1]) {
+      const sw = side > 0 ? width : (r.ang - prv.ang + 4 * Math.PI) % (2 * Math.PI) || 2 * Math.PI, half = side > 0 ? bis : prv.ang + sw / 2;
+      const past = (th) => { const d = angDiff(th, half); return side > 0 ? d > 0 : d < 0; };
+      const keep = (P) => { const out = []; for (const q of P) { if (past(Math.atan2(q[1] - t.y, q[0] - t.x))) break; out.push(q); } return out; };
+      let s = 0.1, gapLeft = 0;
+      while (s < Lr) {
+        const p = pointAt(r.pts, cum, s), [, f] = polar(p);
+        if (f < era.core * 0.9) { s += 0.1; continue; }
+        if (f > era2) break;
+        const a = p[2] + side * Math.PI / 2;
+        if (f <= era1) { s += 0.1; continue; }           // terraces are laid out sector by sector below
+        if (false) {
+          const plot = sp * (2 + 4 * rnd()), roll = rnd(), depth = rnd() < 0.6 ? 3 : 0.3 + 0.6 * rnd(), rot = (rnd() - 0.5) * 0.35;
+          if (roll < 0.58) {                              // streets running back from the main road, a back street behind
+            const ends = [];
+            for (let u = 0; u < plot; u += sp * (0.9 + 0.2 * rnd())) {
+              const q = pointAt(r.pts, cum, Math.min(Lr, s + u)), P = march([q[0], q[1]], q[2] + side * Math.PI / 2 + rot, depth * (0.85 + 0.3 * rnd()), era.core, era1 + 0.03, past);
+              add(F.minor, P); if (plen(P) > depth * 0.6) ends.push(P[P.length - 1]);
+            }
+            if (ends.length > 1) add(F.minor, resample(ends, 0.06));
+          } else if (roll < 0.86) {                       // long terraces parallel to the main road, with short streets across
+            const seg = slicePts(r.pts, cum, s, Math.min(Lr, s + plot)), rows = 2 + Math.floor(rnd() * 3);
+            for (let j = 1; j <= rows; j++) add(F.minor, keep(offPtsW(resample(seg, 0.06), side * sp * 0.8 * j)));
+            for (const u of [0, plot]) { const q = pointAt(r.pts, cum, Math.min(Lr, s + u)); add(F.minor, march([q[0], q[1]], q[2] + side * Math.PI / 2, sp * 0.8 * rows + 0.05, era.core, era1 + 0.03, past)); }
+          } else if (rnd() < 0.4) F.parks.push(blob(p[0] + Math.cos(a) * 0.15, p[1] + Math.sin(a) * 0.15, 0.08 + 0.04 * rnd(), rnd));
+          s += plot + 0.04 + 0.08 * rnd();
+        } else {                                          // interwar: ribbon development, crescents and closes
+          if (gapLeft > 0) { gapLeft -= 0.2; s += 0.2; continue; }
+          const roll = rnd();
+          if (roll < 0.35) {                              // a crescent off the main road and back
+            const d = 0.18 + 0.12 * rnd(), l = 0.3 + 0.25 * rnd(), ca = p[2], P = [];
+            for (let u = 0; u <= 1.0001; u += 0.08) { const sx = Math.sin(u * Math.PI) * d, along = u * l; P.push([p[0] + Math.cos(ca) * along + Math.cos(a) * sx, p[1] + Math.sin(ca) * along + Math.sin(a) * sx]); }
+            add(F.est, keep(P)); gapLeft = l;
+          } else if (roll < 0.7) add(F.est, march([p[0], p[1]], a, 0.2 + 0.4 * rnd(), era.core, era2, past, (rnd() - 0.5) * 0.04));
+          else { const P = march([p[0], p[1]], a, 0.12 + 0.1 * rnd(), era.core, era2, past); add(F.est, P); if (P.length > 2) F.heads.push(P[P.length - 1]); }
+          s += sp * (1 + rnd());
+        }
+      }
+    }
+    // interwar avenues across the sector, linking main roads
+    if (era.y >= 1925 && era2 > era1 + 0.05 && width > 0.25) {
+      const f = era1 + (era2 - era1) * (0.4 + 0.3 * rnd()), P = [];
+      for (let u = 0; u <= 1.0001; u += 0.04) { const a = r.ang + width * u, rr = E(a) * f * (1 + 0.04 * Math.sin(u * 7 + k)); P.push([t.x + Math.cos(a) * rr, t.y + Math.sin(a) * rr]); }
+      add(F.dist, resample(P, 0.06));
+    }
+    // postwar estates: a loop road with cul-de-sacs, often round a green
+    if (era.y >= 1948 && era3 > era2 + 0.04) {
+      const nEst = Math.max(1, Math.round(width * (era3 + era2) / 2 * E(bis) / 1.6));
+      for (let e = 0; e < Math.min(nEst, 6); e++) {
+        const a = r.ang + width * ((e + 0.5) / nEst + (rnd() - 0.5) * 0.2 / nEst), f = era2 + (era3 - era2) * (0.3 + 0.4 * rnd());
+        const ce = [t.x + Math.cos(a) * E(a) * f, t.y + Math.sin(a) * E(a) * f];
+        const rx = Math.min(0.55, (era3 - era2) * E(a) * 0.42 + 0.08), ry = Math.min(0.5, width * E(a) * f / nEst * 0.38 + 0.06), rot = a + (rnd() - 0.5) * 0.6;
+        const loop = []; for (let u = 0; u <= 2 * Math.PI + 0.01; u += 0.2) { const w = 1 + 0.12 * Math.sin(u * 3 + e), lx = Math.cos(u) * rx * w, ly = Math.sin(u) * ry * w; loop.push([ce[0] + lx * Math.cos(rot) - ly * Math.sin(rot), ce[1] + lx * Math.sin(rot) + ly * Math.cos(rot)]); }
+        add(F.est, loop);
+        if (rnd() < 0.6) F.greens.push([ce[0], ce[1], Math.min(rx, ry) * 0.45]);
+        // the way in, from the nearer main road
+        const back = a - Math.PI; add(F.est, march(ce, back + (rnd() - 0.5) * 0.4, rx * 2.2, era2 * 0.9, era3 + 0.05, null));
+        for (let u = 0; u < 2 * Math.PI; u += 0.9 + rnd() * 0.5) {
+          const lx = Math.cos(u) * rx, ly = Math.sin(u) * ry, q = [ce[0] + lx * Math.cos(rot) - ly * Math.sin(rot), ce[1] + lx * Math.sin(rot) + ly * Math.cos(rot)];
+          const out = Math.atan2(q[1] - ce[1], q[0] - ce[0]), P = march(q, out, 0.12 + 0.12 * rnd(), era2 * 0.85, era3 + 0.08, null, (rnd() - 0.5) * 0.06);
+          add(F.est, P); if (P.length > 3) F.heads.push(P[P.length - 1]);
+        }
+      }
+    }
+    // after 1970: a distributor road through the sector with closes off it like branches
+    if (era.y >= 1972 && era3 < 0.99 && width > 0.2) {
+      const f = era3 + (1 - era3) * (0.35 + 0.3 * rnd()), D = [];
+      for (let u = 0.08; u <= 0.92; u += 0.03) { const a = r.ang + width * u, rr = E(a) * f * (1 + 0.06 * Math.sin(u * 9 + k * 2)); D.push([t.x + Math.cos(a) * rr, t.y + Math.sin(a) * rr]); }
+      add(F.dist, D);
+      const Dc = cumLen(D), DL = Dc[Dc.length - 1];
+      for (let s = 0.1; s < DL; s += 0.16 + 0.12 * rnd()) {
+        const p = pointAt(D, Dc, s);
+        for (const sd of [-1, 1]) {
+          if (rnd() < 0.25) continue;
+          const P = march([p[0], p[1]], p[2] + sd * (Math.PI / 2 + (rnd() - 0.5) * 0.8), 0.1 + 0.18 * rnd(), era3 * 0.97, 1.0, null, (rnd() - 0.5) * 0.08);
+          add(F.mod, P); if (P.length > 2) F.heads.push(P[P.length - 1]);
+          if (P.length > 5 && rnd() < 0.5) { const m = P[Math.floor(P.length / 2)], Q = march(m, Math.atan2(P[P.length - 1][1] - P[0][1], P[P.length - 1][0] - P[0][0]) + sd * 1.2, 0.08 + 0.08 * rnd(), era3 * 0.95, 1.0, null); add(F.mod, Q); if (Q.length > 2) F.heads.push(Q[Q.length - 1]); }
+        }
+      }
+    }
+  }
+  // parks: the Victorian parks at the edge of the old town, more of them in bigger towns
+  const np = Math.min(7, 1 + Math.floor(R / 1.5));
+  for (let k = 0; k < np; k++) {
+    const th = rnd() * 2 * Math.PI, f = clamp(era1 * (0.85 + 0.3 * rnd()), era.core + 0.08, 0.95), rr = E(th) * f, x = t.x + Math.cos(th) * rr, y = t.y + Math.sin(th) * rr;
+    if (!isLandCell(cellAt(x, y))) continue;
+    const B = blob(x, y, R * (0.05 + rnd() * 0.05) + 0.12, rnd); B.gen = true; F.parks.push(B);
+  }
+  // the market place: where the main streets meet, a little wider than the streets
+  const m0 = rads[0], ma = rads.reduce((b, r) => (Math.abs(Math.abs(angDiff(r.ang, m0.ang)) - Math.PI) < Math.abs(Math.abs(angDiff(b.ang, m0.ang)) - Math.PI) ? r : b), rads[0]);
+  const ax = Math.atan2(Math.sin(m0.ang) - Math.sin(ma.ang), Math.cos(m0.ang) - Math.cos(ma.ang)), ml = 0.06 + 0.01 * R, mw = 0.025 + 0.004 * R;
+  F.market = [[t.x + Math.cos(ax) * ml, t.y + Math.sin(ax) * ml], [t.x - Math.sin(ax) * mw, t.y + Math.cos(ax) * mw], [t.x - Math.cos(ax) * ml * 0.8, t.y - Math.sin(ax) * ml * 0.8], [t.x + Math.sin(ax) * mw * 1.3, t.y - Math.cos(ax) * mw * 1.3]];
+  if (ch && ch.build) ch.build(F, { t, R, sh, era, rads, add, march, polar, rnd, E });
+  // no streets through the parks and greens
+  const inPark = (q) => F.parks.some((P) => P._bb && q[0] > P._bb[0] && q[0] < P._bb[2] && q[1] > P._bb[1] && q[1] < P._bb[3] && inPoly(P, q)) || F.greens.some((g) => Math.hypot(q[0] - g[0], q[1] - g[1]) < g[2] * 0.9);
+  for (const key of ['minor', 'est', 'mod', 'lane']) { const L = F[key]; F[key] = []; for (const P of L) { let run = []; for (const q of P) { if (inPark(q)) { if (run.length > 1) F[key].push(run); run = []; } else run.push(q); } if (run.length > 1) F[key].push(run); } }
+  F.ms = Math.round(performance.now() - t0);
+  sh.fab = F;
+  return F;
+}
+function blob(x, y, r, rnd) {
+  const P = [], k = 10, ph = rnd() * 6; for (let j = 0; j < k; j++) { const a = j / k * 2 * Math.PI, rr = r * (0.75 + 0.35 * Math.sin(a * 2 + ph) * rnd() + 0.15 * rnd()); P.push([x + Math.cos(a) * rr * 1.2, y + Math.sin(a) * rr]); }
+  P._bb = bboxOf(P); return P;
+}
+function inPoly(P, q) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > q[1]) !== (b[1] > q[1]) && q[0] < (b[0] - a[0]) * (q[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
+
+// ---- painting: the built-up area and its streets go under the rivers; the main roads, bridges and market on top ----
+const UK_TONE = { town: 'rgba(204,166,134,.32)', vic: 'rgba(186,132,104,.3)', core: 'rgba(166,104,80,.42)' };
+function eraPoly(t, sh, f, jit, seed) { const rnd = srand(seed), P = shapePts(t, sh, f); return P.map((q, k) => { const w = 1 + (rnd() - 0.5) * jit; return [t.x + (q[0] - t.x) * w, t.y + (q[1] - t.y) * w]; }); }
+function paintTownsBase(g, b, view, px) {
+  for (let i = 0; i < S.towns.length; i++) {
+    const t = S.towns[i], R = townR(t), sh = townShape(i), ext = R * 2.7;
+    if (t.x + ext < view[0] || t.x - ext > view[2] || t.y + ext < view[1] || t.y - ext > view[3]) continue;
+    gPoly(g, shapePts(t, sh)); g.fillStyle = b < 7 ? 'rgba(176,96,66,.2)' : UK_TONE.town; g.fill();
+    g.strokeStyle = 'rgba(140,72,48,.4)'; g.lineWidth = 1 * px; g.stroke();
+    if (b < 3) continue;
+    const era = townEras(t, R);
+    if (b >= 7) { gPoly(g, eraPoly(t, sh, era.y < 1919 ? 1 : era.v, 0.14, i * 31 + 7)); g.fillStyle = UK_TONE.vic; g.fill(); }
+    gPoly(g, eraPoly(t, sh, era.core * 1.05, 0.3, i * 17 + 3)); g.fillStyle = UK_TONE.core; g.fill();
+    if (b >= 7) { paintStreetsUK(g, b, view, px, i, sh, t); continue; }
+    if (R * b < 14) continue;
+    const list = TOWN_BLOCKS[i], k = clamp(b / 10, 0.6, 1.4);
+    g.fillStyle = '#c9a189'; g.strokeStyle = 'rgba(110,70,50,.55)'; g.lineWidth = 0.7 * px;
+    for (const bl of list) {
+      if (bl.d > R * 1.6) break;
+      if (bl.d > townRAt(sh, bl.a) * 0.95) continue;
+      const x = t.x + Math.cos(bl.a) * bl.d, y = t.y + Math.sin(bl.a) * bl.d;
+      if (x < view[0] || x > view[2] || y < view[1] || y > view[3]) continue;
+      const w = Math.max(2 * px, bl.s * k), h = w * bl.q;
+      g.save(); g.translate(x, y); g.rotate(bl.rot); g.fillRect(-w / 2, -h / 2, w, h); g.strokeRect(-w / 2, -h / 2, w, h); g.restore();
+    }
+  }
+}
+function paintStreetsUK(g, b, view, px, i, sh, t) {
+  const F = ukFabric(i, sh), kw = clamp(b / 14, 0.65, 1.8);
+  g.fillStyle = 'rgba(134,164,108,.85)';
+  for (const P of F.parks) { gPoly(g, P); g.fill(); }
+  for (const [x, y, r] of F.greens) { g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fill(); }
+  if (b >= 14) { g.fillStyle = 'rgba(52,86,40,.85)'; g.font = `italic ${Math.round(11 * Math.min(1.3, b / 20))}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (const P of F.parks) if (P.name && P._bb) { const cx = (P._bb[0] + P._bb[2]) / 2, cy = (P._bb[1] + P._bb[3]) / 2; if (cx > view[0] && cx < view[2] && cy > view[1] && cy < view[3] && (P._bb[2] - P._bb[0]) * b > 60) { g.save(); g.translate(cx, cy); g.scale(1 / b, 1 / b); g.fillText(P.name, 0, 0); g.restore(); } } }
+  if (F.extraBase) F.extraBase(g, b, view, px, kw);
+  if (b >= 16) {                                           // houses: terraces in rows along the old streets, semis and detached houses further out
+    const off = 0.045 + 0.002 * sh.R, hw = Math.max(1.3 * px, 0.045);
+    const rows = (list, col, dash) => { g.strokeStyle = col; g.lineWidth = hw; g.setLineDash(dash); g.beginPath();
+      for (const L of list) { if (!lineInView(L, view)) continue; for (const sd of [-1, 1]) { const P = offPtsW(L, off * sd); P.forEach((q, k) => (k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); } }
+      g.stroke(); g.setLineDash([]); };
+    rows(F.minor, '#a97a62', [hw * 4, hw * 0.3]);
+    rows(F.lane, '#9a6c56', []);
+    rows(F.est, '#c49a7c', [hw * 1.4, hw * 0.9]);
+    rows(F.mod, '#cfa88a', [hw * 1.1, hw * 1.3]);
+  }
+  const strokeList = (list, edge, fill, w) => { gLines(g, list, view); g.strokeStyle = edge; g.lineWidth = (w + 0.8) * kw * px; g.stroke(); g.strokeStyle = fill; g.lineWidth = w * kw * px; g.stroke(); };
+  strokeList(F.lane, 'rgba(110,90,70,.5)', '#f3ead6', 0.8);
+  strokeList(F.mod, 'rgba(110,90,70,.4)', '#faf5ea', 0.8);
+  strokeList(F.est, 'rgba(110,90,70,.45)', '#f8f2e4', 0.95);
+  strokeList(F.minor, 'rgba(110,90,70,.5)', '#f6efdf', 1.1);
+  if (b >= 12) { g.fillStyle = '#faf5ea'; g.strokeStyle = 'rgba(110,90,70,.4)'; g.lineWidth = 0.6 * px; for (const q of F.heads) { if (q[0] < view[0] || q[0] > view[2] || q[1] < view[1] || q[1] > view[3]) continue; g.beginPath(); g.arc(q[0], q[1], 1.6 * kw * px, 0, 6.3); g.fill(); g.stroke(); } }
+  strokeList(F.dist, 'rgba(100,80,60,.55)', '#f4e6c2', 1.6);
+}
+function lineInView(L, v) { for (const q of L) if (q[0] > v[0] && q[0] < v[2] && q[1] > v[1] && q[1] < v[3]) return true; return false; }
+function paintTownsTop(g, b, view, px) {
+  if (b < 7) return;
+  for (let i = 0; i < S.towns.length; i++) {
+    const t = S.towns[i], R = townR(t), sh = townShape(i), ext = R * 2.7;
+    if (t.x + ext < view[0] || t.x - ext > view[2] || t.y + ext < view[1] || t.y - ext > view[3]) continue;
+    const F = ukFabric(i, sh), kw = clamp(b / 14, 0.65, 1.8);
+    if (F.extraTop) F.extraTop(g, b, view, px, kw);
+    // main roads: where they cross a river or canal, a bridge with parapets
+    gLines(g, F.main, view); g.strokeStyle = 'rgba(90,70,55,.75)'; g.lineWidth = 3.3 * kw * px; g.stroke(); g.strokeStyle = '#f2d9a0'; g.lineWidth = 2.2 * kw * px; g.stroke();
+    if (!F.bridges) { const W = waterSegs(t.x, t.y, R * 3 + 2); F.bridges = []; for (const P of F.main) for (let k = 1; k < P.length; k++) if (W.crosses(P[k - 1], P[k])) F.bridges.push([(P[k - 1][0] + P[k][0]) / 2, (P[k - 1][1] + P[k][1]) / 2, Math.atan2(P[k][1] - P[k - 1][1], P[k][0] - P[k - 1][0])]); }
+    g.strokeStyle = 'rgba(60,45,35,.9)'; g.lineWidth = 0.9 * px;
+    for (const [x, y, a] of F.bridges) { if (x < view[0] || x > view[2] || y < view[1] || y > view[3]) continue; const hl = 4.5 * kw * px, hw = 1.9 * kw * px, cx = Math.cos(a), cy = Math.sin(a); for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(x - cx * hl - cy * hw * sd, y - cy * hl + cx * hw * sd); g.lineTo(x + cx * hl - cy * hw * sd, y + cy * hl + cx * hw * sd); g.stroke(); } }
+    if (F.market) { gPoly(g, F.market); g.fillStyle = '#efe0bd'; g.fill(); g.strokeStyle = 'rgba(90,70,55,.6)'; g.lineWidth = 0.8 * px; g.stroke(); }
+  }
+}
+/* ================= VERSION 6.6: TOWN CHARACTER AND THE BIG CITIES ================= */
+// Hand-set features that make towns recognisable, placed from real longitudes and latitudes (approximate):
+// the big cities' parks and ring roads, Georgian grids (Edinburgh New Town, Glasgow's centre, the West End),
+// city walls, crescents, college quads, seafront promenades and piers, castles. Each has the year it appears.
+//   ['park', lon, lat, rx km, ry km, bearing of rx, name]      ['ring', from, [[lon, lat], ...], name, closed]
+//   ['grid', lon, lat, w km, h km, bearing of w, spacing km, from, squares]   ['walls', [[lon, lat], ...]]
+//   ['cres', lon, lat, r km, from bearing, to bearing (clockwise), built]       ['quads', lon, lat, r km, n]
+//   ['prom', from, [[lon, lat], ...]]   ['pier', lon, lat, km, bearing, from, to]   ['castle', lon, lat, km]
+//   ['street', [[lon, lat], ...]] (an old main street)
+const TOWN_FEATURES = {
+  London: [
+    ['park', -0.170, 51.507, 1.3, 0.5, 90, 'Hyde Park'], ['park', -0.153, 51.528, 0.7, 0.6, 90, "Regent's Park"], ['park', -0.165, 51.563, 1.0, 0.8, 60, 'Hampstead Heath'],
+    ['park', -0.275, 51.443, 1.8, 1.5, 30, 'Richmond Park'], ['park', 0.001, 51.477, 0.5, 0.4, 90, 'Greenwich Park'], ['park', -0.040, 51.537, 0.7, 0.35, 70, 'Victoria Park'],
+    ['park', -0.157, 51.480, 0.5, 0.35, 90, 'Battersea Park'], ['park', -0.150, 51.461, 0.5, 0.35, 90, 'Clapham Common'], ['park', -0.235, 51.435, 1.1, 0.9, 20, 'Wimbledon Common'],
+    ['park', -0.335, 51.413, 1.3, 0.7, 90, 'Bushy Park'], ['park', 0.040, 51.630, 3.5, 0.8, 20, 'Epping Forest'], ['park', -0.030, 51.560, 0.6, 0.4, 30, 'Hackney Marshes'],
+    ['park', -0.070, 51.421, 0.5, 0.4, 90, 'Crystal Palace Park'], ['park', 0.005, 51.467, 0.6, 0.35, 90, 'Blackheath'], ['park', -0.295, 51.478, 0.8, 0.5, 20, 'Kew Gardens'],
+    ['park', -0.130, 51.594, 0.5, 0.35, 90, 'Alexandra Park'], ['park', 0.030, 51.555, 0.8, 0.4, 90, 'Wanstead Flats'],
+    ['grid', -0.145, 51.516, 2.4, 1.1, 80, 0.16, 1720, 8],
+    ['ring', 1925, [[-0.282, 51.490], [-0.293, 51.530], [-0.250, 51.556], [-0.214, 51.576], [-0.178, 51.590], [-0.135, 51.612], [-0.108, 51.617], [-0.061, 51.616], [-0.008, 51.611], [0.024, 51.598], [0.045, 51.576], [0.077, 51.545], [0.074, 51.513]], 'North Circular'],
+    ['ring', 1925, [[-0.287, 51.487], [-0.267, 51.468], [-0.218, 51.461], [-0.190, 51.456], [-0.149, 51.456], [-0.110, 51.443], [-0.079, 51.441], [-0.023, 51.445], [0.025, 51.452], [0.054, 51.452], [0.066, 51.490]], 'South Circular'],
+  ],
+  Birmingham: [
+    ['park', -1.840, 52.565, 1.8, 1.4, 20, 'Sutton Park'], ['park', -1.900, 52.452, 0.4, 0.35, 90, 'Cannon Hill Park'], ['park', -1.922, 52.503, 0.35, 0.3, 90, 'Handsworth Park'],
+    ['park', -1.857, 52.468, 0.35, 0.3, 90, 'Small Heath Park'], ['park', -2.000, 52.380, 1.0, 0.8, 0, 'Lickey Hills'], ['park', -1.930, 52.472, 0.4, 0.3, 0, 'Edgbaston'],
+    ['ring', 1965, [[-1.906, 52.486], [-1.892, 52.487], [-1.884, 52.481], [-1.886, 52.474], [-1.896, 52.471], [-1.907, 52.475]], 'Inner Ring Road', true],
+    ['ring', 1985, [[-1.925, 52.495], [-1.895, 52.502], [-1.862, 52.490], [-1.862, 52.470], [-1.880, 52.458], [-1.915, 52.458], [-1.935, 52.476]], 'Middle Ring Road', true],
+  ],
+  Glasgow: [
+    ['grid', -4.258, 55.862, 1.9, 0.8, 90, 0.14, 1780, 3],
+    ['park', -4.235, 55.850, 0.7, 0.3, 70, 'Glasgow Green'], ['park', -4.287, 55.870, 0.5, 0.4, 90, 'Kelvingrove Park'], ['park', -4.268, 55.833, 0.45, 0.4, 90, "Queen's Park"],
+    ['park', -4.315, 55.828, 1.2, 1.0, 90, 'Pollok Park'], ['park', -4.317, 55.848, 0.5, 0.4, 90, 'Bellahouston Park'], ['park', -4.205, 55.866, 0.4, 0.3, 90, 'Alexandra Park'], ['park', -4.258, 55.800, 0.6, 0.5, 90, 'Linn Park'],
+    ['ring', 1970, [[-4.272, 55.850], [-4.270, 55.858], [-4.272, 55.864], [-4.268, 55.871], [-4.243, 55.867], [-4.230, 55.864], [-4.205, 55.870]], 'M8 inner ring'],
+  ],
+  Liverpool: [
+    ['park', -2.935, 53.382, 0.65, 0.55, 90, 'Sefton Park'], ['park', -2.958, 53.437, 0.5, 0.35, 90, 'Stanley Park'], ['park', -2.940, 53.417, 0.45, 0.3, 90, 'Newsham Park'],
+    ['park', -2.951, 53.388, 0.3, 0.25, 90, 'Princes Park'], ['park', -2.897, 53.381, 0.35, 0.3, 90, 'Calderstones'], ['park', -2.890, 53.443, 1.2, 0.9, 90, 'Croxteth Park'],
+    ['grid', -2.970, 53.401, 0.7, 0.5, 20, 0.12, 1800, 2],
+    ['ring', 1910, [[-2.966, 53.450], [-2.950, 53.443], [-2.927, 53.430], [-2.913, 53.415], [-2.905, 53.405], [-2.905, 53.390], [-2.918, 53.377], [-2.935, 53.371]], 'Queens Drive'],
+  ],
+  Manchester: [
+    ['park', -2.252, 53.535, 1.2, 0.9, 90, 'Heaton Park'], ['park', -2.223, 53.446, 0.4, 0.3, 90, 'Platt Fields'], ['park', -2.197, 53.484, 0.35, 0.3, 90, 'Philips Park'],
+    ['park', -2.271, 53.406, 0.5, 0.4, 90, 'Wythenshawe Park'], ['park', -2.248, 53.452, 0.35, 0.3, 90, 'Alexandra Park'], ['park', -2.143, 53.460, 0.4, 0.3, 90, 'Debdale Park'],
+    ['grid', -2.235, 53.484, 0.6, 0.45, 45, 0.11, 1780, 1],
+    ['ring', 1967, [[-2.262, 53.470], [-2.248, 53.468], [-2.235, 53.471], [-2.224, 53.473]], 'Mancunian Way'],
+    ['ring', 1992, [[-2.255, 53.486], [-2.236, 53.490], [-2.226, 53.481], [-2.230, 53.472], [-2.250, 53.470], [-2.262, 53.478]], 'Inner Relief Road', true],
+  ],
+  Leeds: [
+    ['park', -1.500, 53.838, 1.0, 0.7, 90, 'Roundhay Park'], ['park', -1.459, 53.785, 1.2, 0.9, 90, 'Temple Newsam'], ['park', -1.562, 53.810, 0.35, 0.25, 90, 'Woodhouse Moor'],
+    ['park', -1.609, 53.820, 0.3, 0.25, 90, 'Kirkstall Abbey'], ['park', -1.550, 53.755, 0.7, 0.5, 90, 'Middleton Park'],
+    ['ring', 1970, [[-1.575, 53.798], [-1.566, 53.806], [-1.548, 53.808], [-1.530, 53.803], [-1.525, 53.796]], 'Inner Ring Road'],
+    ['ring', 1930, [[-1.650, 53.790], [-1.640, 53.835], [-1.590, 53.860], [-1.530, 53.860], [-1.480, 53.830], [-1.450, 53.800]], 'Outer Ring Road'],
+  ],
+  Sheffield: [
+    ['park', -1.507, 53.370, 0.8, 0.25, 60, 'Endcliffe Park'], ['park', -1.467, 53.338, 0.6, 0.5, 90, 'Graves Park'], ['park', -1.455, 53.369, 0.45, 0.35, 90, 'Norfolk Park'],
+    ['park', -1.502, 53.411, 0.35, 0.3, 90, 'Hillsborough Park'], ['park', -1.540, 53.335, 0.7, 0.5, 90, 'Ecclesall Woods'],
+    ['ring', 1975, [[-1.483, 53.386], [-1.469, 53.390], [-1.455, 53.384], [-1.458, 53.374], [-1.476, 53.372]], 'Inner Ring Road', true],
+  ],
+  Edinburgh: [
+    ['grid', -3.198, 55.955, 1.3, 0.55, 72, 0.11, 1780, 2],
+    ['park', -3.162, 55.944, 1.2, 0.9, 30, "Holyrood Park and Arthur's Seat"], ['park', -3.193, 55.940, 0.6, 0.2, 80, 'The Meadows'], ['park', -3.200, 55.951, 0.6, 0.08, 72, 'Princes Street Gardens'],
+    ['park', -3.210, 55.966, 0.45, 0.3, 90, 'Inverleith Park'], ['park', -3.200, 55.910, 0.9, 0.5, 90, 'Braid Hills'], ['park', -3.182, 55.955, 0.15, 0.15, 0, 'Calton Hill'],
+    ['park', -3.275, 55.952, 0.8, 0.3, 0, 'Corstorphine Hill'], ['park', -3.195, 55.923, 0.4, 0.3, 90, 'Blackford Hill'],
+    ['street', [[-3.199, 55.9488], [-3.190, 55.9500], [-3.181, 55.9512], [-3.173, 55.9525]]], ['castle', -3.2009, 55.9486, 0.22], ['cres', -3.2075, 55.9555, 0.08, 0, 360, 1822],
+  ],
+  Bristol: [
+    ['park', -2.620, 51.475, 1.2, 0.6, 20, 'The Downs'], ['park', -2.645, 51.445, 0.9, 0.7, 90, 'Ashton Court'], ['park', -2.604, 51.452, 0.15, 0.15, 0, 'Brandon Hill'],
+    ['park', -2.640, 51.506, 0.5, 0.4, 90, 'Blaise Castle'], ['park', -2.565, 51.475, 0.35, 0.3, 90, 'Eastville Park'], ['park', -2.540, 51.487, 0.5, 0.35, 90, 'Oldbury Court'],
+    ['ring', 1966, [[-2.600, 51.458], [-2.585, 51.460], [-2.580, 51.452], [-2.590, 51.448], [-2.600, 51.449]], 'Inner Circuit Road', true], ['cres', -2.6170, 51.4505, 0.2, 280, 80, 1820],
+  ],
+  Newcastle: [
+    ['park', -1.620, 54.990, 1.0, 0.6, 90, 'Town Moor'], ['park', -1.624, 54.978, 0.2, 0.15, 90, 'Leazes Park'], ['park', -1.597, 54.994, 0.9, 0.12, 160, 'Jesmond Dene'],
+    ['park', -1.617, 54.984, 0.25, 0.2, 90, 'Exhibition Park'],
+    ['ring', 1975, [[-1.606, 54.969], [-1.603, 54.974], [-1.605, 54.980], [-1.612, 54.987], [-1.611, 54.993]], 'Central Motorway'],
+  ],
+  // ---- character for other towns ----
+  Belfast: [['park', -5.935, 54.582, 0.25, 0.2, 90, 'Botanic Gardens'], ['park', -5.910, 54.588, 0.4, 0.25, 90, 'Ormeau Park'], ['park', -5.950, 54.640, 0.8, 0.6, 90, 'Cave Hill']],
+  York: [['walls', [[-1.0905, 53.9635], [-1.0830, 53.9655], [-1.0760, 53.9620], [-1.0730, 53.9565], [-1.0770, 53.9530], [-1.0850, 53.9520], [-1.0930, 53.9540], [-1.0960, 53.9580]]], ['castle', -1.0800, 53.9557, 0.08]],
+  Chester: [['walls', [[-2.8995, 53.1945], [-2.8890, 53.1945], [-2.8880, 53.1885], [-2.8960, 53.1870], [-2.9010, 53.1895]]], ['park', -2.885, 53.188, 0.2, 0.15, 90, 'Grosvenor Park']],
+  Derry: [['walls', [[-7.3235, 54.9970], [-7.3185, 54.9975], [-7.3170, 54.9945], [-7.3215, 54.9935]]]],
+  Exeter: [['walls', [[-3.5340, 50.7265], [-3.5265, 50.7260], [-3.5235, 50.7220], [-3.5300, 50.7195], [-3.5355, 50.7220]]], ['castle', -3.5290, 50.7260, 0.07]],
+  Colchester: [['walls', [[0.8935, 51.8915], [0.9060, 51.8915], [0.9060, 51.8870], [0.8935, 51.8870]]], ['castle', 0.9025, 51.8900, 0.07], ['park', 0.9045, 51.8915, 0.25, 0.12, 90, 'Castle Park']],
+  Carlisle: [['walls', [[-2.9420, 54.8960], [-2.9340, 54.8955], [-2.9320, 54.8900], [-2.9400, 54.8900]]], ['castle', -2.9410, 54.8960, 0.1]],
+  Southampton: [['walls', [[-1.4060, 50.9035], [-1.4015, 50.9030], [-1.4010, 50.8960], [-1.4075, 50.8970]]], ['park', -1.403, 50.908, 0.3, 0.12, 0, 'Central Parks']],
+  Stirling: [['castle', -3.9465, 56.1238, 0.18]], Dumbarton: [['castle', -4.5630, 55.9365, 0.12]], Inverness: [['castle', -4.2265, 57.4765, 0.07]],
+  Cardiff: [['castle', -3.1810, 51.4822, 0.12], ['park', -3.188, 51.488, 0.9, 0.3, 170, 'Bute Park'], ['park', -3.172, 51.505, 0.6, 0.2, 165, 'Roath Park']],
+  Nottingham: [['castle', -1.1540, 52.9495, 0.1], ['park', -1.210, 52.948, 0.9, 0.7, 90, 'Wollaton Park'], ['park', -1.160, 52.964, 0.4, 0.2, 90, 'The Forest']],
+  Norwich: [['castle', 1.2960, 52.6285, 0.08], ['park', 1.315, 52.640, 0.6, 0.4, 90, 'Mousehold Heath']],
+  Lincoln: [['castle', -0.5440, 53.2350, 0.1]], Dover: [['prom', 1840, [[1.3050, 51.1205], [1.3140, 51.1225], [1.3220, 51.1255]]]],
+  Bath: [['cres', -2.3675, 51.3862, 0.1, 270, 90, 1774], ['cres', -2.3633, 51.3862, 0.05, 0, 360, 1768], ['cres', -2.3660, 51.3915, 0.1, 250, 110, 1793], ['cres', -2.3590, 51.3900, 0.08, 230, 20, 1788],
+    ['park', -2.372, 51.386, 0.45, 0.25, 90, 'Royal Victoria Park']],
+  Brighton: [['prom', 1830, [[-0.1850, 50.8255], [-0.1650, 50.8240], [-0.1500, 50.8210], [-0.1380, 50.8190], [-0.1250, 50.8175], [-0.1100, 50.8150]]],
+    ['pier', -0.1371, 50.8186, 0.53, 180, 1899, 0], ['pier', -0.1527, 50.8214, 0.35, 185, 1866, 1975], ['cres', -0.1150, 50.8170, 0.12, 270, 90, 1830], ['park', -0.145, 50.842, 0.35, 0.25, 90, 'Preston Park']],
+  Ryde: [['pier', -1.1605, 50.7345, 0.7, 0, 1814, 0], ['prom', 1860, [[-1.1560, 50.7330], [-1.1480, 50.7320], [-1.1400, 50.7310]]]],
+  Douglas: [['prom', 1870, [[-4.4800, 54.1500], [-4.4730, 54.1560], [-4.4640, 54.1640]]]],
+  Portsmouth: [['park', -1.090, 50.782, 0.6, 0.2, 90, 'Southsea Common'], ['prom', 1850, [[-1.1050, 50.7800], [-1.0900, 50.7785], [-1.0700, 50.7790], [-1.0550, 50.7820]]], ['pier', -1.0790, 50.7790, 0.2, 180, 1879, 0], ['castle', -1.0890, 50.7780, 0.06]],
+  Plymouth: [['park', -4.140, 50.364, 0.4, 0.15, 90, 'The Hoe'], ['castle', -4.1340, 50.3650, 0.08]],
+  Swansea: [['prom', 1900, [[-3.9450, 51.6150], [-3.9600, 51.6080], [-3.9750, 51.6000]]], ['park', -3.980, 51.610, 0.5, 0.3, 90, 'Singleton Park']],
+  Aberdeen: [['grid', -2.105, 57.146, 1.2, 0.5, 65, 0.11, 1810, 1], ['prom', 1900, [[-2.0745, 57.1400], [-2.0740, 57.1520], [-2.0735, 57.1650]]], ['park', -2.120, 57.135, 0.4, 0.25, 90, 'Duthie Park']],
+  Sunderland: [['prom', 1900, [[-1.3700, 54.9200], [-1.3720, 54.9300], [-1.3740, 54.9400]]], ['park', -1.383, 54.902, 0.2, 0.15, 90, 'Mowbray Park']],
+  Oxford: [['quads', -1.2545, 51.7535, 0.5, 16], ['park', -1.252, 51.747, 0.4, 0.25, 90, 'Christ Church Meadow'], ['park', -1.255, 51.762, 0.35, 0.3, 90, 'University Parks'], ['park', -1.278, 51.770, 1.0, 0.5, 20, 'Port Meadow']],
+  Cambridge: [['quads', 0.1170, 52.2050, 0.5, 16], ['park', 0.130, 52.211, 0.4, 0.15, 60, 'Midsummer Common'], ['park', 0.128, 52.202, 0.12, 0.12, 0, "Parker's Piece"], ['park', 0.113, 52.198, 0.35, 0.15, 20, 'Coe Fen']],
+  Coventry: [['grid', -1.5120, 52.4080, 0.5, 0.35, 60, 0.1, 1955, 0], ['ring', 1974, [[-1.525, 52.412], [-1.508, 52.4165], [-1.497, 52.410], [-1.502, 52.401], [-1.517, 52.401], [-1.526, 52.405]], 'Ring Road', true]],
+  Middlesbrough: [['grid', -1.2335, 54.5815, 0.6, 0.5, 0, 0.1, 1830, 1], ['park', -1.236, 54.565, 0.35, 0.25, 90, 'Albert Park']],
+  Birkenhead: [['grid', -3.0175, 53.3925, 0.9, 0.6, 30, 0.12, 1825, 1], ['park', -3.040, 53.392, 0.5, 0.4, 90, 'Birkenhead Park']],
+  Hull: [['park', -0.285, 53.756, 0.4, 0.3, 90, 'East Park'], ['park', -0.355, 53.757, 0.15, 0.12, 90, 'Pearson Park']],
+  Leicester: [['park', -1.120, 52.623, 0.4, 0.3, 90, 'Victoria Park'], ['park', -1.137, 52.645, 0.4, 0.3, 90, 'Abbey Park']],
+  Derby: [['park', -1.503, 52.931, 0.4, 0.3, 90, 'Markeaton Park']], Northampton: [['park', -0.888, 52.250, 0.5, 0.3, 90, 'The Racecourse'], ['park', -0.865, 52.243, 0.35, 0.25, 90, 'Abington Park']],
+  Ipswich: [['park', 1.153, 52.064, 0.35, 0.3, 90, 'Christchurch Park']], Perth: [['park', -3.430, 56.405, 0.7, 0.25, 10, 'North Inch'], ['park', -3.432, 56.389, 0.4, 0.25, 0, 'South Inch']],
+  Dunfermline: [['park', -3.470, 56.070, 0.4, 0.3, 90, 'Pittencrieff Park']], Bradford: [['park', -1.774, 53.805, 0.3, 0.25, 90, 'Lister Park']], Reading: [['park', -1.010, 51.450, 0.3, 0.25, 90, 'Prospect Park']],
+  Dundee: [['park', -2.980, 56.468, 0.25, 0.2, 90, 'The Law']], Stoke: [['park', -2.175, 53.017, 0.3, 0.25, 90, 'Hanley Park']],
+};
+// landmarks at their real places
+const LMK_REAL = {
+  'Tower Bridge': [-0.0754, 51.5055], 'Edinburgh Castle': [-3.2009, 55.9486], 'York Minster': [-1.0819, 53.9623], 'The Roman Baths': [-2.3595, 51.3811],
+  'The Royal Pavilion and the piers': [-0.1371, 50.8225], 'The Royal Liver Building': [-2.9958, 53.4058], 'Cardiff Castle': [-3.1810, 51.4822], 'Stirling Castle': [-3.9465, 56.1238],
+  'The Rows and the city walls': [-2.8915, 53.1905], 'The Radcliffe Camera': [-1.2540, 51.7534], "King's College Chapel": [0.1166, 52.2047], 'Lincoln Cathedral': [-0.5360, 53.2343],
+  'Norwich Cathedral': [1.3010, 52.6320], 'Exeter Cathedral': [-3.5300, 50.7225], 'Gloucester Cathedral': [-2.2470, 51.8675], 'Carlisle Castle': [-2.9410, 54.8960],
+  'The Tyne Bridge': [-1.6065, 54.9680], 'Clifton Suspension Bridge': [-2.6280, 51.4550], 'Kelvingrove': [-4.2905, 55.8686], 'Belfast City Hall': [-5.9300, 54.5965],
+  'Dover Castle and the white cliffs': [1.3214, 51.1295], 'HMS Victory': [-1.1095, 50.8020], "Smeaton's Tower on the Hoe": [-4.1420, 50.3645], 'Coventry Cathedral': [-1.5070, 52.4085],
+  'The city walls': [-7.3200, 54.9955], 'Manchester Town Hall': [-2.2445, 53.4791], 'Leeds Town Hall': [-1.5500, 53.8000],
+};
+// which way a bearing points on the map (x east, y south)
+function bearingVec(b) { const r = b * Math.PI / 180; return [Math.sin(r), -Math.cos(r)]; }
+const TCHAR = [];
+function townCharacter(i) {
+  const t = S.towns[i], y = Math.floor(yNow() / 5) * 5, key = t.name + ':' + y;
+  if (TCHAR[i] && TCHAR[i].key === key) return TCHAR[i];
+  const list = TOWN_FEATURES[t.name] || [], P = (a) => proj(a[0], a[1]);
+  const grids = list.filter((f) => f[0] === 'grid' && f[7] <= yNow()).map((f) => { const c = proj(f[1], f[2]), u = bearingVec(f[5]); return { c, u, v: [-u[1], u[0]], w: f[3], h: f[4], sp: f[6], sq: f[8] }; });
+  const inGrid = (x, y) => grids.some((g) => { const dx = x - g.c[0], dy = y - g.c[1], a = dx * g.u[0] + dy * g.u[1], b = dx * g.v[0] + dy * g.v[1]; return Math.abs(a) < g.w / 2 && Math.abs(b) < g.h / 2; });
+  const ch = { key, skip: grids.length ? inGrid : null, build: null };
+  ch.build = (F, X) => {
+    const rnd = srand(i * 7 + 99), yr = yNow();
+    F.walls = []; F.rings = []; F.quads = []; F.prom = []; F.piers = []; F.castles = []; F.cres = [];
+    for (const f of list) {
+      const k = f[0];
+      if (k === 'park') { const c = proj(f[1], f[2]), u = bearingVec(f[5]), v = [-u[1], u[0]], Q = []; for (let j = 0; j < 18; j++) { const a = j / 18 * 2 * Math.PI, w = 1 + 0.08 * Math.sin(a * 3 + f[1] * 50); Q.push([c[0] + (u[0] * Math.cos(a) * f[3] + v[0] * Math.sin(a) * f[4]) * w, c[1] + (u[1] * Math.cos(a) * f[3] + v[1] * Math.sin(a) * f[4]) * w]); } Q._bb = bboxOf(Q); Q.name = f[6]; Q.real = true; F.parks.push(Q); }
+      else if (k === 'ring' && f[1] <= yr) { const Q = f[2].map(P); if (f[4]) Q.push(Q[0]); const R = resample(Q, 0.08); R.name = f[3]; F.rings.push(R); }
+      else if (k === 'walls') { const Q = f[1].map(P); Q.push(Q[0]); F.walls.push(resample(Q, 0.03)); }
+      else if (k === 'castle') F.castles.push([...proj(f[1], f[2]), f[3]]);
+      else if (k === 'street') F.main.push(resample(f[1].map(P), 0.05));
+      else if (k === 'quads') { const c = proj(f[1], f[2]); for (let j = 0; j < f[4]; j++) { const a = rnd() * 2 * Math.PI, r = f[3] * Math.sqrt(rnd()); F.quads.push([c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r, 0.035 + 0.025 * rnd(), rnd() * 0.5]); } }
+      else if (k === 'prom' && f[1] <= yr) F.prom.push(resample(f[2].map(P), 0.04));
+      else if (k === 'pier' && f[5] <= yr && (!f[6] || yr < f[6])) { const c = proj(f[1], f[2]), u = bearingVec(f[4]); F.piers.push([c[0], c[1], c[0] + u[0] * f[3], c[1] + u[1] * f[3]]); }
+      else if (k === 'cres' && f[6] <= yr) { const c = proj(f[1], f[2]), Q = []; let b1 = f[5]; if (b1 <= f[4]) b1 += 360; for (let b = f[4]; b <= b1 + 0.01; b += 8) { const u = bearingVec(b); Q.push([c[0] + u[0] * f[3], c[1] + u[1] * f[3]]); } F.cres.push(Q); F.minor.push(Q); if (f[3] >= 0.08) F.greens.push([c[0], c[1], f[3] * 0.55]); }
+    }
+    if (F.parks.filter((p) => p.real).length >= 3) F.parks = F.parks.filter((p) => !p.gen);   // the real parks stand in for made-up ones
+    // the Georgian grids, with a few garden squares
+    for (const g of grids) {
+      const pt = (a, b) => [g.c[0] + g.u[0] * a + g.v[0] * b, g.c[1] + g.u[1] * a + g.v[1] * b];
+      for (let b = -g.h / 2 + g.sp / 2; b < g.h / 2; b += g.sp) { const Q = []; for (let a = -g.w / 2; a <= g.w / 2 + 1e-9; a += 0.05) Q.push(pt(a, b)); X.add(F.minor, Q, 0.1, true); }
+      for (let a = -g.w / 2 + g.sp * 0.8; a < g.w / 2; a += g.sp * 1.6) { const Q = []; for (let b = -g.h / 2; b <= g.h / 2 + 1e-9; b += 0.05) Q.push(pt(a, b)); X.add(F.minor, Q, 0.1, true); }
+      for (let j = 0; j < g.sq; j++) { const q = pt((rnd() - 0.5) * g.w * 0.8, (rnd() - 0.5) * g.h * 0.7); F.greens.push([q[0], q[1], g.sp * 0.35]); }
+    }
+    F.extraBase = (g, b, view, px, kw) => {
+      if (b >= 10) for (const [x, y, s, a] of F.quads) {          // college quads: ranges of buildings round a lawn
+        g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = '#d9c3a4'; g.fillRect(-s, -s, 2 * s, 2 * s); g.fillStyle = 'rgba(134,164,108,.95)'; g.fillRect(-s * 0.6, -s * 0.6, 1.2 * s, 1.2 * s);
+        g.strokeStyle = 'rgba(110,80,60,.7)'; g.lineWidth = 0.7 * px; g.strokeRect(-s, -s, 2 * s, 2 * s); g.restore();
+      }
+    };
+    F.extraTop = (g, b, view, px, kw) => {
+      // ring roads: wide, with a dark edge, like the arterial roads of the old touring maps
+      gLines(g, F.rings, view); g.strokeStyle = 'rgba(90,55,45,.85)'; g.lineWidth = 4.2 * kw * px; g.stroke(); g.strokeStyle = '#e9b98e'; g.lineWidth = 2.8 * kw * px; g.stroke();
+      // seafront promenades with railings, piers out over the sea
+      gLines(g, F.prom, view); g.strokeStyle = 'rgba(90,70,55,.7)'; g.lineWidth = 3.6 * kw * px; g.stroke(); g.strokeStyle = '#f7ecd3'; g.lineWidth = 2.6 * kw * px; g.stroke();
+      for (const [x0, y0, x1, y1] of F.piers) {
+        g.strokeStyle = 'rgba(70,50,40,.85)'; g.lineWidth = 2.6 * kw * px; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+        g.strokeStyle = '#ead8b4'; g.lineWidth = 1.6 * kw * px; g.stroke();
+        g.fillStyle = '#ead8b4'; g.strokeStyle = 'rgba(70,50,40,.85)'; g.lineWidth = 0.8 * px; g.beginPath(); g.arc(x1, y1, 3 * kw * px, 0, 6.3); g.fill(); g.stroke();
+      }
+      // city walls with towers
+      if (F.walls.length) {
+        gLines(g, F.walls, view); g.strokeStyle = 'rgba(70,50,40,.9)'; g.lineWidth = 2.4 * kw * px; g.stroke(); g.strokeStyle = '#c9b48f'; g.lineWidth = 1.2 * kw * px; g.stroke();
+        g.fillStyle = '#c9b48f'; g.strokeStyle = 'rgba(70,50,40,.9)'; g.lineWidth = 0.7 * px;
+        for (const W of F.walls) for (let k = 0; k < W.length; k += 4) { g.beginPath(); g.arc(W[k][0], W[k][1], 1.6 * kw * px, 0, 6.3); g.fill(); g.stroke(); }
+      }
+      for (const [x, y, s] of F.castles) {                  // a curtain wall with corner towers round a keep
+        g.fillStyle = '#d6c4a0'; g.strokeStyle = 'rgba(60,45,35,.9)'; g.lineWidth = 0.9 * px;
+        g.beginPath(); for (let k = 0; k < 6; k++) { const a = k / 6 * 2 * Math.PI + 0.3; g.lineTo(x + Math.cos(a) * s * 0.5, y + Math.sin(a) * s * 0.4); } g.closePath(); g.fill(); g.stroke();
+        for (let k = 0; k < 6; k++) { const a = k / 6 * 2 * Math.PI + 0.3; g.beginPath(); g.arc(x + Math.cos(a) * s * 0.5, y + Math.sin(a) * s * 0.4, Math.max(1.3 * px, s * 0.08), 0, 6.3); g.fill(); g.stroke(); }
+        g.fillStyle = '#b9a47f'; g.fillRect(x - s * 0.12, y - s * 0.12, s * 0.24, s * 0.24); g.strokeRect(x - s * 0.12, y - s * 0.12, s * 0.24, s * 0.24);
+      }
+      if (b >= 12 && F.cres.length) { g.strokeStyle = '#d8c09a'; g.lineWidth = 2 * kw * px; g.setLineDash([]); for (const Q of F.cres) { g.beginPath(); offPtsW(Q, 0.03).forEach((q, k) => (k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.stroke(); } }
+    };
+  };
+  return (TCHAR[i] = ch);
+}
+// landmarks drawn where they really are
+if (typeof lmkPos === 'function') {
+  const lmkPosOld = lmkPos;
+  lmkPos = function (l) { const r = LMK_REAL[l.name]; if (r) return l._rp || (l._rp = proj(r[0], r[1])); return lmkPosOld(l); };
+}
+/* ================= VERSION 6.6: ROADS AT TOWNS ================= */
+// Up close a toll road stops at a roundabout on the edge of town; from there it carries on as a town street to the
+// centre, so roads that meet at a town are seen to join, and through traffic is seen crossing it. A bypass is drawn
+// following the edge of town, round the side where the roads meet, instead of as a perfect circle. (The traffic
+// model is unchanged: a bypass still serves journeys between any of the town's roads.)
+
+// the directions in which roads leave a town, measured where they cross a ring of radius rho
+function townRoadAngles(ti, rho) {
+  const t = S.towns[ti], out = [];
+  const at = (P) => { if (!P || P.length < 2) return; const Q = dist(P[0], [t.x, t.y]) < dist(P[P.length - 1], [t.x, t.y]) ? P : P.slice().reverse(); for (const q of Q) if (dist(q, [t.x, t.y]) >= rho) { out.push(Math.atan2(q[1] - t.y, q[0] - t.x)); return; } };
+  for (const e of FE) if (e.kind !== 'ferry' && (e.a === ti || e.b === ti)) at(roadShape(e).pts);
+  for (const r of S.roads) if (r.kind === 'road' && (r.a === ti || r.b === ti) && r._pts && r.status !== 'act') at(r._pts);
+  return out.map((a) => ((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)).sort((a, b) => a - b);
+}
+function bypassDisplay(r) {
+  const ti = r.a, t = S.towns[ti]; if (!t) return r._an.arcs;
+  const sh = townShape(ti), key = sh.key + ':' + S.roads.length + ':' + FE.length;
+  if (r._dk === key && r._disp) return r._disp;
+  const R = townR(t), ring = (th) => { let s = 0, n = 0; for (let d = -0.3; d <= 0.3001; d += 0.06) { s += townRAt(sh, th + d); n++; } return Math.max(s / n * 1.08 + 0.3 + 0.04 * R, (r._an.R || R) * 0.85); };
+  const angs = townRoadAngles(ti, R * 0.9);
+  let a0 = 0, a1 = 2 * Math.PI;
+  if (angs.length >= 2) {
+    let gap = 0, gs = 0;
+    for (let k = 0; k < angs.length; k++) { const x = angs[k], y = k + 1 < angs.length ? angs[k + 1] : angs[0] + 2 * Math.PI; if (y - x > gap) { gap = y - x; gs = x; } }
+    if (gap > 2.3) { a0 = gs + gap - 0.45; a1 = gs + 2 * Math.PI + 0.45; }   // leave out the side no road comes from
+  }
+  const arcs = []; let cur = null;
+  for (let th = a0; th <= a1 + 1e-9; th += 0.035) {
+    const rho = ring(th), x = t.x + Math.cos(th) * rho, y = t.y + Math.sin(th) * rho;
+    if (isLandCell(cellAt(x, y))) { if (!cur) cur = []; cur.push([x, y]); } else if (cur) { if (cur.length > 2) arcs.push(cur); cur = null; }
+  }
+  if (cur && cur.length > 2) arcs.push(cur);
+  if (!arcs.length) return r._an.arcs;
+  if (a1 - a0 >= 2 * Math.PI - 1e-6 && arcs.length === 1) arcs[0].push(arcs[0][0]);
+  r._disp = arcs; r._dk = key; r._bb = null;
+  const longest = arcs.reduce((a, b) => (b.length > a.length ? b : a), arcs[0]);
+  r._pts = longest; r._cum = cumLen(longest);
+  return arcs;
+}
+// the way into town: the toll road's own line from its roundabout to the centre, as a town street, with traffic on it
+function drawTownLinks(r, w, oc) {
+  if (cam.z < 5 || r.kind !== 'road' || !isOpen(r) || !r._cum) return;
+  const [s0, s1] = trimEnds(r), L = r._cum[r._cum.length - 1], lw = Math.max(2.4, Math.min(w * 0.42, 9)), now = performance.now() / 1000;
+  for (const [a, b, n, out] of [[0, s0, r.a, 1], [s1, L, r.b, -1]]) {
+    if (!isTownNode(n) || b - a < 0.05) continue;
+    const P = slicePts(r._pts, r._cum, a, b);
+    linePath(P); ctx.strokeStyle = oc || 'rgba(90,70,55,.85)'; ctx.lineWidth = lw + 2.2; ctx.stroke();
+    ctx.strokeStyle = '#f6e4b8'; ctx.lineWidth = lw; ctx.stroke();
+    if (cam.z >= 7) { ctx.strokeStyle = 'rgba(150,120,80,.7)'; ctx.lineWidth = 0.7; ctx.setLineDash([3, 4]); ctx.stroke(); ctx.setLineDash([]); }
+    // traffic in and out of the centre (through journeys carry on along the other roads that meet here)
+    const veh = (r.cars || 0) + (r.lorries || 0), nc = clamp(Math.round(veh / 5000), 1, 6), Pc = cumLen(P), Ls = Pc[Pc.length - 1], speed = 0.08 + 0.02 * Math.min(4, cam.z / 5);
+    for (let k = 0; k < nc * 2; k++) {
+      const dir = k % 2 ? 1 : -1, u = (((k / (nc * 2) + dir * now * speed / Math.max(0.3, Ls)) % 1) + 1) % 1, p = pointAt(P, Pc, u * Ls), s = w2s(p[0], p[1]);
+      const head = p[2] + (dir < 0 ? Math.PI : 0), off = lw * 0.25, x = s[0] + Math.sin(head) * off, y = s[1] - Math.cos(head) * off;
+      ctx.beginPath(); ctx.arc(x, y, Math.max(1.4, lw * 0.22), 0, 6.3); ctx.fillStyle = k % 5 === 4 ? '#e0702a' : '#fffdf6'; ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 0.6; ctx.stroke();
+    }
+  }
+}
+/* ================= VERSION 6.6: INDUSTRY IN ITS PLACE ================= */
+// Each works is drawn where it really was (approximate), at about its real size: docks as basins with quays and
+// cranes, pits with headframes and spoil heaps, steelworks, shipyards with slipways, airports with runways, and so on,
+// seen from above as land on the map. A period illustration stands on the main site. After closing a works goes grey
+// and quiet; later the ground is cleared or grassed over (pit heaps become green hills), and docks keep their water.
+// Sites: [lon, lat, length km, width km, bearing of the length]; a bare [lon, lat] takes the kind's usual size.
+const IND_SITE = {
+  'London docks': [[-0.020, 51.505, 0.9, 0.45, 90], [0.045, 51.507, 2.2, 0.4, 90], [-0.040, 51.497, 0.8, 0.5, 30], [-0.066, 51.507, 0.5, 0.2, 90]],
+  'Dagenham car works': [[0.155, 51.523, 0.9, 0.45, 80]], 'Heathrow': [[-0.454, 51.470, 3.6, 1.4, 90]], 'The City after the Big Bang': [[-0.019, 51.5045, 0.6, 0.3, 90]],
+  'Clyde shipyards': [[-4.310, 55.865, 0.7, 0.25, 100], [-4.405, 55.898, 0.6, 0.25, 125], [-4.345, 55.873, 0.45, 0.2, 110]], 'Ravenscraig': [[-3.955, 55.790, 1.3, 0.6, 90]],
+  'Lanarkshire pits': [[-4.03, 55.83], [-3.96, 55.85], [-4.05, 55.77], [-3.90, 55.80]], 'Glasgow Airport': [[-4.433, 55.872, 2.6, 0.7, 95]],
+  'Liverpool docks': [[-2.988, 53.398, 1.2, 0.35, 165], [-2.997, 53.417, 1.4, 0.35, 165], [-3.003, 53.434, 1.3, 0.35, 165], [-3.010, 53.452, 1.4, 0.35, 160]],
+  'Halewood car works': [[-2.830, 53.355, 1.0, 0.55, 90]],
+  'Cotton mills': null, 'Manchester docks': [[-2.292, 53.469, 1.2, 0.3, 100]], 'Ringway': [[-2.275, 53.354, 3.0, 0.9, 55]],
+  'Longbridge': [[-1.990, 52.395, 1.1, 0.6, 90]], 'Elmdon airport': [[-1.748, 52.454, 2.2, 0.6, 150]],
+  'Clothing and woollen mills': [[-1.570, 53.794], [-1.600, 53.808], [-1.555, 53.788]], 'Yorkshire pits': [[-1.43, 53.70], [-1.35, 53.68], [-1.50, 53.71], [-1.39, 53.74]],
+  'Ferrybridge': [[-1.282, 53.712, 0.7, 0.55, 90]], 'Banks and offices': [[-1.545, 53.796, 0.35, 0.2, 90]],
+  'Steelworks': [[-1.420, 53.400, 2.2, 0.45, 55], [-1.442, 53.392, 0.9, 0.35, 60]], 'South Yorkshire pits': [[-1.36, 53.46], [-1.30, 53.50], [-1.25, 53.52], [-1.40, 53.52]],
+  'Harland and Wolff': [[-5.905, 54.610, 0.9, 0.35, 40]], 'Linen mills': [[-5.950, 54.605], [-5.960, 54.590]],
+  'Avonmouth docks': [[-2.700, 51.502, 1.3, 0.55, 20]], 'Filton aero works': [[-2.590, 51.513, 2.4, 0.5, 100]], 'Banks and insurers': [[-3.210, 55.946, 0.35, 0.2, 90]],
+  'Woollen mills': null, 'Hull docks': [[-0.345, 53.738, 1.1, 0.25, 90], [-0.275, 53.743, 1.3, 0.3, 80]], 'Trawler fleet': [[-0.365, 53.737, 0.6, 0.18, 90]],
+  'Nottinghamshire pits': [[-1.25, 53.03], [-1.20, 53.10], [-1.30, 53.05], [-1.15, 53.15]], 'Ratcliffe power station': [[-1.255, 52.866, 0.7, 0.55, 90]],
+  'Bottle kilns': [[-2.18, 53.02], [-2.20, 53.00], [-2.16, 53.035], [-2.21, 53.05], [-2.13, 52.985]], 'North Staffordshire pits': [[-2.23, 53.06], [-2.12, 53.08], [-2.25, 53.03]],
+  'Tyne shipyards': [[-1.530, 54.988, 0.7, 0.2, 100], [-1.515, 54.975, 0.5, 0.2, 80], [-1.565, 54.970, 0.5, 0.2, 100]],
+  'Durham and Northumberland pits': [[-1.60, 54.88], [-1.55, 55.05], [-1.65, 55.10], [-1.45, 54.85]], 'Hosiery and knitwear mills': [[-1.140, 52.640], [-1.130, 52.625]],
+  'Naval dockyard': null, 'Coal docks': null,
+  'East Moors steelworks': [[-3.155, 51.475, 0.9, 0.4, 60]], 'Jute mills': [[-2.985, 56.465], [-2.960, 56.470], [-3.010, 56.465]], 'Shipyards': [[-2.955, 56.462, 0.45, 0.2, 70]],
+  'Fishing fleet': null, 'North Sea oil base': [[-2.075, 57.141, 0.7, 0.25, 90]], 'Wear shipyards': [[-1.400, 54.912, 0.6, 0.15, 90], [-1.420, 54.909, 0.4, 0.15, 80]],
+  'Durham pits': [[-1.40, 54.86], [-1.36, 54.84], [-1.385, 54.917]], 'Nissan car works': [[-1.465, 54.920, 1.4, 0.8, 90]],
+  'Warton aero works': [[-2.884, 53.745, 2.4, 0.5, 80]], 'Cammell Laird': [[-3.012, 53.383, 0.7, 0.3, 160]], 'Devonport dockyard': [[-4.178, 50.380, 1.6, 0.45, 0]],
+  'Rolls-Royce': [[-1.475, 52.905, 0.9, 0.5, 90]], 'Toyota car works': [[-1.585, 52.865, 1.2, 0.6, 90]], 'Willington power station': [[-1.555, 52.858, 0.6, 0.45, 90]],
+  'Southampton docks': [[-1.395, 50.895, 0.7, 0.45, 150], [-1.430, 50.905, 2.0, 0.3, 120]], 'Fawley refinery': [[-1.340, 50.835, 1.8, 1.1, 30]],
+  'Port Talbot steelworks': [[-3.775, 51.575, 2.4, 0.8, 140]], 'Llandarcy refinery': [[-3.850, 51.645, 0.9, 0.5, 90]],
+  'South Wales pits': [[-3.70, 51.72], [-3.60, 51.75], [-3.45, 51.66], [-3.30, 51.70]], 'Teesside steelworks': [[-1.115, 54.595, 2.4, 0.6, 100], [-1.200, 54.585, 1.0, 0.4, 90]],
+  'Billingham and Wilton chemical works': [[-1.285, 54.600, 1.2, 0.8, 90], [-1.095, 54.585, 1.4, 0.8, 90]], 'Boot and shoe factories': [[-0.895, 52.245], [-0.905, 52.235], [-0.880, 52.250]],
+  'Drax power station': [[-0.996, 53.737, 0.9, 0.7, 90]], 'Technology firms': [[-0.940, 51.430, 0.6, 0.35, 90]],
+  'Car works': [[-1.470, 52.405, 0.7, 0.4, 90], [-1.530, 52.425, 0.6, 0.35, 90], [-1.560, 52.395, 0.7, 0.4, 90]], 'Felixstowe container port': [[1.320, 51.958, 2.0, 0.5, 30]],
+  'Llanwern steelworks': [[-2.905, 51.570, 2.6, 0.6, 80]], 'Valleys pits': [[-3.15, 51.70], [-3.10, 51.75], [-3.05, 51.68]],
+  'Wire and chemical works': [[-2.600, 53.380, 0.5, 0.3, 90], [-2.730, 53.360, 0.8, 0.4, 90]], 'Wigan pits': [[-2.62, 53.52], [-2.58, 53.56], [-2.67, 53.53]],
+  'Cowley car works': [[-1.200, 51.725, 1.1, 0.6, 90]], 'Science park': [[-1.215, 51.715, 0.45, 0.3, 90]], 'Science and technology': [[0.145, 52.235, 0.6, 0.45, 90]],
+  'Shirt factories': [[-7.315, 55.000], [-7.320, 54.990]], 'Stanlow refinery': [[-2.840, 53.275, 1.7, 1.0, 60]],
+  'Ferry to Larne': [[-5.025, 54.906, 0.35, 0.15, 0]], 'Ferry to Ireland': [[-4.625, 53.310, 0.5, 0.3, 0]], 'Ferry to Stranraer': [[-5.795, 54.850, 0.4, 0.2, 90]],
+  'Channel ferries': [[1.335, 51.127, 0.7, 0.3, 60]], 'Grangemouth refinery': [[-3.700, 56.015, 1.8, 1.1, 90]],
+  'Fife pits': [[-3.30, 56.10], [-3.35, 56.12], [-3.42, 56.11], [-3.15, 56.14]], 'Rosyth dockyard': [[-3.440, 56.025, 1.0, 0.5, 90]],
+  'Thread mills': [[-4.440, 55.840], [-4.415, 55.845]], 'Linwood car works': [[-4.490, 55.848, 1.0, 0.5, 90]], 'Denny shipyard': [[-4.565, 55.940, 0.45, 0.2, 90]],
+};
+// sites shared by name between towns
+const IND_SITE_BY_TOWN = {
+  'Manchester:Cotton mills': [[-2.225, 53.484], [-2.190, 53.495], [-2.100, 53.480], [-2.160, 53.410]], 'Bolton:Cotton mills': [[-2.430, 53.580], [-2.460, 53.570], [-2.400, 53.590]],
+  'Blackburn:Cotton mills': [[-2.480, 53.750], [-2.500, 53.740]], 'Preston:Cotton mills': [[-2.700, 53.770], [-2.680, 53.760]], 'Wigan:Cotton mills': [[-2.640, 53.540], [-2.620, 53.550]],
+  'Bradford:Woollen mills': [[-1.760, 53.795], [-1.800, 53.810], [-1.730, 53.790]], 'Huddersfield:Woollen mills': [[-1.785, 53.648], [-1.810, 53.640], [-1.760, 53.660]],
+  'Portsmouth:Naval dockyard': [[-1.108, 50.805, 1.0, 0.5, 0]], 'Chatham:Naval dockyard': [[0.528, 51.395, 1.3, 0.6, 10]],
+  'Cardiff:Coal docks': [[-3.165, 51.465, 0.9, 0.5, 0]], 'Newport:Coal docks': [[-2.985, 51.555, 0.9, 0.3, 0]],
+  'Aberdeen:Fishing fleet': [[-2.085, 57.142, 0.5, 0.2, 90]], 'Grimsby:Fishing fleet': [[-0.065, 53.578, 0.7, 0.3, 120]],
+};
+const IND_SIZE = { pit: [0.22, 0.16], mill: [0.16, 0.08], kilns: [0.18, 0.14], steel: [1, 0.4], docks: [0.8, 0.3], yard: [0.5, 0.2], cars: [0.8, 0.4], power: [0.6, 0.45],
+  refinery: [1.2, 0.8], chem: [0.9, 0.6], air: [2.2, 0.7], finance: [0.35, 0.2], science: [0.5, 0.35], oil: [0.6, 0.25], naval: [1, 0.45], ferry: [0.4, 0.2], fishing: [0.5, 0.2], aero: [2, 0.5] };
+function indSites(x) {
+  if (x._sites) return x._sites;
+  const t = S.towns[x.ti], list = IND_SITE_BY_TOWN[t.name + ':' + x.name] || IND_SITE[x.name], sz = IND_SIZE[x.kind] || [0.4, 0.25];
+  const mk = (c, rx, ry, b) => { const u = bearingVec(b); return { c, l: rx, w: ry, u, v: [-u[1], u[0]] }; };
+  x._sites = list ? list.map((s) => mk(proj(s[0], s[1]), s[2] || sz[0], s[3] || sz[1], s[4] == null ? 90 + ((s[0] * 997) % 40) : s[4])) : [mk(indPos(x), sz[0], sz[1], 90)];
+  return x._sites;
+}
+// how long the ground shows a works after it closes
+const IND_KEEP = { docks: 200, naval: 200, pit: 200, air: 200, finance: 0, science: 0 };
+function indLife(x, y) { if (y < x.from) return null; if (!x.to || y < x.to) return 'open'; const since = y - x.to; return since < 12 ? 'closed' : since < (IND_KEEP[x.kind] != null ? IND_KEEP[x.kind] : 25) ? 'gone' : null; }
+
+// ---- the ground, from above ----
+const IND_GROUND = { docks: '#c8bca8', naval: '#bcb6ac', ferry: '#c8bca8', fishing: '#c8bca8', oil: '#c4bfb4', yard: '#bdb2a4', steel: '#b3a79a', pit: '#b2a99d',
+  mill: '#c9a790', kilns: '#c9a58c', cars: '#c4bdb1', aero: '#cfd3c2', air: '#cfd3c2', power: '#c3beb3', refinery: '#cdc6b6', chem: '#c9c3b5', finance: '#c9c4d2', science: '#cbd8c6' };
+function siteXY(s, a, b) { return [s.c[0] + s.u[0] * a + s.v[0] * b, s.c[1] + s.u[1] * a + s.v[1] * b]; }
+function siteRect(s, a0, b0, a1, b1) { const P = [siteXY(s, a0, b0), siteXY(s, a1, b0), siteXY(s, a1, b1), siteXY(s, a0, b1)]; ctx.beginPath(); P.forEach((q, k) => { const p = w2s(q[0], q[1]); k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.closePath(); }
+function siteCircle(s, a, b, r) { const q = siteXY(s, a, b), p = w2s(q[0], q[1]); ctx.beginPath(); ctx.arc(p[0], p[1], Math.max(0.8, r * cam.z), 0, 6.3); }
+// zoomed out, a works is drawn larger than life (up to four times) so it can still be read, like a map symbol
+function siteEx(s) { return clamp(18 / (Math.min(s.l, s.w) * cam.z), 1, 4); }
+function drawSiteGround(x, s0, life, k) {
+  const ex = siteEx(s0), s = ex === 1 ? s0 : { ...s0, l: s0.l * Math.sqrt(ex), w: s0.w * ex };   // widen more than lengthen
+  const L = s.l / 2, Wd = s.w / 2, z = cam.z, det = Math.min(L, Wd) * z > 5, rnd = srand(Math.round(s.c[0] * 1000 + s.c[1] * 7));
+  const grey = life !== 'open', gone = life === 'gone';
+  ctx.save(); ctx.lineJoin = 'round';
+  if (x.kind === 'pit' && gone) {                       // the spoil heap, grassed over
+    siteCircle(s, 0, 0, Math.max(s.l, s.w) * 0.45); ctx.fillStyle = 'rgba(150,178,120,.85)'; ctx.fill(); ctx.strokeStyle = 'rgba(90,120,70,.6)'; ctx.lineWidth = 0.8; ctx.stroke(); ctx.restore(); return;
+  }
+  const wet = x.kind === 'docks' || x.kind === 'naval' || x.kind === 'yard' || x.kind === 'ferry' || x.kind === 'fishing' || x.kind === 'oil';
+  if (gone && !wet && x.kind !== 'air') { siteRect(s, -L, -Wd, L, Wd); ctx.fillStyle = 'rgba(196,186,160,.45)'; ctx.fill(); ctx.setLineDash([3, 3]); ctx.strokeStyle = 'rgba(120,105,85,.5)'; ctx.lineWidth = 0.8; ctx.stroke(); ctx.setLineDash([]); ctx.restore(); return; }
+  siteRect(s, -L, -Wd, L, Wd); ctx.fillStyle = IND_GROUND[x.kind] || '#c4bdb1'; ctx.globalAlpha = grey ? 0.6 : 0.95; ctx.fill(); ctx.globalAlpha = 1;
+  ctx.strokeStyle = 'rgba(80,70,60,.55)'; ctx.lineWidth = 0.8; ctx.stroke();
+  if (!det) { ctx.restore(); return; }
+  const shed = (a0, b0, a1, b1, col = '#9d948a') => { siteRect(s, a0, b0, a1, b1); ctx.fillStyle = grey ? '#b9b3ab' : col; ctx.fill(); ctx.strokeStyle = 'rgba(60,50,45,.6)'; ctx.lineWidth = 0.6; ctx.stroke(); };
+  const water = (a0, b0, a1, b1) => { siteRect(s, a0, b0, a1, b1); ctx.fillStyle = '#86b0c4'; ctx.fill(); ctx.strokeStyle = 'rgba(60,90,110,.7)'; ctx.lineWidth = 0.7; ctx.stroke(); };
+  const crane = (a, b) => { const q = siteXY(s, a, b), p = w2s(q[0], q[1]), r = Math.max(2, 0.04 * z); ctx.strokeStyle = grey ? '#8f8a84' : '#3a3530'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(p[0] - r, p[1]); ctx.lineTo(p[0] + r, p[1]); ctx.moveTo(p[0], p[1] - r * 0.5); ctx.lineTo(p[0], p[1] + r * 0.5); ctx.stroke(); };
+  switch (x.kind) {
+    case 'docks': case 'naval': case 'fishing': case 'ferry': case 'oil': {
+      const nb = Math.max(1, Math.round(s.l / 0.35));
+      for (let j = 0; j < nb; j++) { const a0 = -L + (j + 0.15) * (2 * L / nb), a1 = -L + (j + 0.85) * (2 * L / nb); water(a0, -Wd * 0.7, a1, Wd * 0.55); if (life === 'open') { for (let c = 0; c < 3; c++) crane(a0 + (a1 - a0) * (c + 0.5) / 3, Wd * 0.72); } }
+      if (x.kind !== 'fishing') for (let j = 0; j < nb; j++) shed(-L + (j + 0.1) * (2 * L / nb), Wd * 0.78, -L + (j + 0.9) * (2 * L / nb), Wd * 0.97);
+      if (x.kind === 'naval') { siteRect(s, -L * 0.2, -Wd * 0.5, L * 0.5, Wd * 0.2); ctx.fillStyle = '#7d858e'; ctx.fill(); }
+      break; }
+    case 'yard': for (let j = 0; j < 4; j++) { const a = -L * 0.8 + j * L * 0.45; siteRect(s, a, -Wd, a + L * 0.25, Wd * 0.6); ctx.fillStyle = '#a2988c'; ctx.fill(); ctx.strokeStyle = 'rgba(60,50,45,.6)'; ctx.lineWidth = 0.6; ctx.stroke();
+        if (life === 'open' && j % 2 === 0) { siteRect(s, a + L * 0.04, -Wd * 0.8, a + L * 0.21, Wd * 0.4); ctx.fillStyle = '#6e4a3a'; ctx.fill(); } }
+      shed(-L, Wd * 0.65, L, Wd * 0.95); break;
+    case 'steel': shed(-L * 0.9, -Wd * 0.8, L * 0.2, -Wd * 0.1); shed(-L * 0.9, Wd * 0.1, L * 0.9, Wd * 0.8, '#8f857b');
+      for (let j = 0; j < 3; j++) { siteCircle(s, L * (0.35 + j * 0.2), -Wd * 0.45, 0.05); ctx.fillStyle = grey ? '#a9a39b' : '#4a4540'; ctx.fill(); } break;
+    case 'pit': siteCircle(s, L * 0.35, Wd * 0.1, Math.max(s.l, s.w) * 0.32); ctx.fillStyle = grey ? '#7e7a74' : '#4f4a44'; ctx.fill(); shed(-L * 0.9, -Wd * 0.7, -L * 0.2, Wd * 0.1); break;
+    case 'mill': case 'kilns': shed(-L * 0.9, -Wd * 0.8, L * 0.6, Wd * 0.5, '#a5826c');
+      if (x.kind === 'kilns') for (let j = 0; j < 3; j++) { siteCircle(s, -L * 0.5 + j * L * 0.5, Wd * 0.7, 0.025); ctx.fillStyle = '#9b6e58'; ctx.fill(); }
+      else { siteCircle(s, L * 0.8, Wd * 0.6, 0.012); ctx.fillStyle = '#3a3530'; ctx.fill(); } break;
+    case 'cars': case 'aero': {
+      if (x.kind === 'aero') { siteRect(s, -L, -Wd * 0.15, L, Wd * 0.15); ctx.fillStyle = '#8a8f94'; ctx.fill(); shed(-L * 0.6, Wd * 0.35, L * 0.1, Wd * 0.9, '#a7a29a'); }
+      else { for (let j = 0; j < 3; j++) shed(-L * 0.9 + j * L * 0.62, -Wd * 0.85, -L * 0.4 + j * L * 0.62, Wd * 0.3);
+        if (life === 'open') { ctx.fillStyle = 'rgba(70,90,120,.6)'; for (let j = 0; j < 30; j++) { const q = siteXY(s, -L * 0.9 + rnd() * L * 1.8, Wd * (0.45 + rnd() * 0.45)), p = w2s(q[0], q[1]); ctx.fillRect(p[0], p[1], 1.6, 1.2); } } }
+      break; }
+    case 'air': { const jet = yNow() >= 1955, rw = jet ? 0.045 : 0.03;
+      ctx.fillStyle = grey ? '#a9a8a2' : '#80868c';
+      siteRect(s, -L * 0.95, -Wd * 0.45 - rw, L * 0.95, -Wd * 0.45 + rw); ctx.fill();
+      if (s.l > 2.5 && jet) { siteRect(s, -L * 0.85, Wd * 0.45 - rw, L * 0.85, Wd * 0.45 + rw); ctx.fill(); }
+      else { const P = [siteXY(s, -L * 0.6, Wd * 0.8), siteXY(s, L * 0.5, -Wd * 0.9)]; ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = Math.max(1.5, rw * 2 * z); ctx.beginPath(); P.forEach((q, k) => { const p = w2s(q[0], q[1]); k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.stroke(); }
+      shed(-L * 0.15, -Wd * 0.05, L * 0.25, Wd * 0.3, '#b8b2a6'); break; }
+    case 'power': for (let j = 0; j < 4; j++) { siteCircle(s, -L * 0.75 + (j % 2) * L * 0.35, (j < 2 ? -1 : 1) * Wd * 0.45, 0.06); ctx.fillStyle = '#e2ddd2'; ctx.fill(); ctx.strokeStyle = 'rgba(60,50,45,.6)'; ctx.lineWidth = 0.7; ctx.stroke(); }
+      shed(L * 0.05, -Wd * 0.6, L * 0.85, Wd * 0.6, '#8f8a82'); break;
+    case 'refinery': case 'chem': for (let j = 0; j < 12; j++) { siteCircle(s, -L * 0.85 + (j % 6) * L * 0.33, (j < 6 ? -0.45 : 0.35) * Wd, 0.045); ctx.fillStyle = '#ece6d8'; ctx.fill(); ctx.strokeStyle = 'rgba(60,50,45,.55)'; ctx.lineWidth = 0.6; ctx.stroke(); }
+      shed(L * 0.2, -Wd * 0.1, L * 0.9, Wd * 0.15, '#9a948a'); break;
+    case 'finance': for (let j = 0; j < 5; j++) shed(-L * 0.85 + j * L * 0.36, -Wd * 0.6, -L * 0.62 + j * L * 0.36, Wd * 0.6, '#8d93a4'); break;
+    case 'science': for (let j = 0; j < 3; j++) shed(-L * 0.8 + j * L * 0.55, -Wd * 0.5, -L * 0.45 + j * L * 0.55, Wd * 0.1, '#a9b4b8'); break;
+  }
+  ctx.restore();
+}
+
+// ---- the period illustrations ----
+function drawIndArt(kind, x, y, k, st, life, yr) {
+  const live = life === 'open' && st > 0.05, grey = life !== 'open';
+  ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  const ink = grey ? '#8e8880' : INK, lw = Math.max(0.8, 0.9 * k);
+  ctx.strokeStyle = ink; ctx.lineWidth = lw;
+  const P = (pts, fill, close = true) => { ctx.beginPath(); pts.forEach(([a, b], i) => (i ? ctx.lineTo(x + a * k, y + b * k) : ctx.moveTo(x + a * k, y + b * k))); if (close) ctx.closePath(); if (fill) { ctx.fillStyle = grey ? '#d6d0c6' : fill; ctx.fill(); } ctx.stroke(); };
+  const R = (a, b, w, h, fill) => P([[a, b], [a + w, b], [a + w, b + h], [a, b + h]], fill);
+  const win = (a, b, cols, rows, dx, dy) => { ctx.fillStyle = grey ? '#9a948c' : '#4a4038'; for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) ctx.fillRect(x + (a + i * dx) * k, y + (b + j * dy) * k, 0.9 * k, 1.1 * k); };
+  const stack = (a, h, w = 1.6) => { R(a - w / 2, -h, w, h, '#6e5a4a'); if (live) smoke(x + a * k, y - h * k, k * 0.9); };
+  const steam = (a, b, r) => { if (!live) return; ctx.fillStyle = 'rgba(245,245,240,.85)'; const t = performance.now() / 1400; for (let i = 0; i < 3; i++) { const f = (t + i / 3) % 1; ctx.beginPath(); ctx.arc(x + (a + f * 3) * k, y + (b - f * 6) * k, (r + f * 2) * k, 0, 6.3); ctx.fill(); } };
+  const ground = (w) => { ctx.strokeStyle = ink; ctx.beginPath(); ctx.moveTo(x - w * k, y); ctx.lineTo(x + w * k, y); ctx.stroke(); };
+  const ship = (a, b, len, hull, fun) => { P([[a - len / 2, b - 2], [a + len / 2, b - 2], [a + len / 2 - 1.5, b + 0.5], [a - len / 2 + 1, b + 0.5]], hull); R(a - len * 0.15, b - 4, len * 0.3, 2, '#f2ead6'); if (fun) R(a, b - 6, 1.4, 2, fun); };
+  const plane = (a, b) => {
+    if (yr < 1940) { ctx.beginPath(); ctx.moveTo(x + (a - 4) * k, y + b * k); ctx.lineTo(x + (a + 4) * k, y + b * k); ctx.moveTo(x + (a - 4) * k, y + (b - 2) * k); ctx.lineTo(x + (a + 4) * k, y + (b - 2) * k); ctx.moveTo(x + (a - 1) * k, y + (b - 1) * k); ctx.lineTo(x + (a + 5) * k, y + (b - 1) * k); ctx.stroke(); }
+    else { P([[a - 6, b], [a + 5, b - 0.5], [a + 6.5, b + 0.3], [a - 6, b + 1]], '#f2ead6'); P([[a - 1, b], [a + 2, b - 4], [a + 3, b - 4], [a + 1.5, b]], '#d8d2c4'); P([[a - 5.5, b], [a - 5, b - 2.5], [a - 4, b - 2.5], [a - 4, b]], '#d8d2c4'); }
+  };
+  switch (kind) {
+    case 'mill':                                         // a five-storey spinning mill, its engine house and chimney
+      ground(12); R(-10, -10, 13, 10, '#c48a6a'); win(-9.2, -9, 6, 4, 2.1, 2.4); P([[-10.5, -10], [-3.5, -13], [3.5, -10]], '#8a5a48');
+      R(3, -5, 4, 5, '#b77d60'); stack(9, 17, 2); if (live) { ctx.fillStyle = '#86b0c4'; ctx.fillRect(x - 10 * k, y + 0.5 * k, 8 * k, 1.5 * k); } break;
+    case 'pit':                                          // headframe and winding wheel, engine house, spoil heap
+      ground(13);
+      P([[-5, 0], [-1.5, -14], [1.5, -14], [5, 0]], null, false); P([[-1.5, -14], [6, 0]], null, false);
+      ctx.beginPath(); ctx.arc(x, y - 14 * k, 2.6 * k, 0, 6.3); ctx.stroke(); ctx.beginPath(); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 4 + (live ? performance.now() / 600 : 0); ctx.moveTo(x + Math.cos(a) * 2.6 * k, y - 14 * k + Math.sin(a) * 2.6 * k); ctx.lineTo(x - Math.cos(a) * 2.6 * k, y - 14 * k - Math.sin(a) * 2.6 * k); } ctx.stroke();
+      R(-12, -6, 6, 6, '#b77d60'); stack(-10.5, 11, 1.2); P([[5, 0], [10, -8], [15, 0]], grey ? '#8e8880' : '#4a4540'); break;
+    case 'steel':                                        // blast furnace, hot-blast stoves, cast house
+      ground(14); R(-13, -5, 8, 5, '#8f857b'); for (const a of [-4, -1.5]) { R(a, -12, 2, 12, '#7d7369'); ctx.beginPath(); ctx.arc(x + (a + 1) * k, y - 12 * k, 1 * k, Math.PI, 0); ctx.stroke(); }
+      P([[1, 0], [1.6, -14], [5.4, -14], [6, 0]], '#5a524a'); P([[3.5, -14], [3.5, -17], [8, -17], [8, 0]], null, false);
+      if (live) { ctx.fillStyle = 'rgba(245,150,40,.9)'; ctx.beginPath(); ctx.arc(x + 3.5 * k, y - 15 * k, 1.5 * k, 0, 6.3); ctx.fill(); }
+      stack(11, 18, 1.8); break;
+    case 'yard':                                         // a ship on the slipway under a gantry, and a hammerhead crane
+      ground(14); P([[-12, 0], [-12, -12], [4, -12], [4, 0]], null, false); ctx.beginPath(); for (let a = -12; a <= 4; a += 4) { ctx.moveTo(x + a * k, y - 12 * k); ctx.lineTo(x + (a + 2) * k, y - 10 * k); } ctx.stroke();
+      if (life === 'open') { P([[-11, -2], [3, -2], [1, -6], [-9, -6]], '#7a5040'); ctx.beginPath(); for (let a = -9; a <= 1; a += 2) { ctx.moveTo(x + a * k, y - 6 * k); ctx.lineTo(x + a * k, y - 9 * k); } ctx.stroke(); }
+      R(8, -16, 1.6, 16, '#5a6068'); R(3, -18, 12, 1.6, '#5a6068'); ctx.beginPath(); ctx.moveTo(x + 13 * k, y - 16.4 * k); ctx.lineTo(x + 13 * k, y - 11 * k); ctx.stroke(); break;
+    case 'docks':                                        // warehouses, luffing cranes, a cargo ship alongside
+      ground(15); R(-14, -6, 9, 6, '#b8a58c'); P([[-14.5, -6], [-9.5, -9], [-4.5, -6]], '#8a6a52');
+      for (const a of [-2, 3, 8]) { P([[a, 0], [a, -9], [a + 4, -14]], null, false); P([[a - 1, 0], [a + 1, -2], [a + 1, 0]], null); }
+      if (life === 'open') ship(6, 3, 14, '#2a3440', '#c0392b'); else { ctx.fillStyle = '#86b0c4'; ctx.fillRect(x - 2 * k, y + 1 * k, 16 * k, 2 * k); } break;
+    case 'naval':                                        // a grey warship in dry dock
+      ground(14); ctx.fillStyle = '#86b0c4'; ctx.fillRect(x - 13 * k, y + 0.5 * k, 26 * k, 3 * k);
+      P([[-11, 1], [11, 1], [9, 3.5], [-9, 3.5]], '#6a7078'); R(-4, -3, 7, 4, '#7c838c'); R(-1, -7, 2.4, 4, '#7c838c'); P([[-7, -3], [-7, 1]], null, false); P([[6, -2], [6, 1]], null, false);
+      P([[9, 0], [9, -12], [14, -12]], null, false); break;
+    case 'ferry': case 'fishing': case 'oil':
+      ground(13); ctx.fillStyle = '#86b0c4'; ctx.fillRect(x - 12 * k, y + 0.5 * k, 24 * k, 3 * k);
+      if (kind === 'ferry') { P([[-10, 0], [10, 0], [8, 3], [-9, 3]], '#f2ead6'); R(-6, -4, 11, 4, '#f2ead6'); R(-1, -7, 2, 3, '#c0392b'); P([[10, 0], [14, -3]], null, false); }
+      else if (kind === 'fishing') for (const a of [-7, 0, 7]) { P([[a - 3, 0], [a + 3, 0], [a + 2, 2.5], [a - 2, 2.5]], '#3f6f86'); P([[a, 0], [a, -8]], null, false); R(a + 0.5, -3, 2, 3, '#f2ead6'); }
+      else { P([[-9, 0], [8, 0], [7, 3], [-8, 3]], '#d9a43a'); R(-8, -4, 5, 4, '#f2ead6'); R(2, -1.5, 5, 1.5, '#c8c2b4'); ctx.beginPath(); ctx.arc(x + 4.5 * k, y - 2.5 * k, 1 * k, 0, 6.3); ctx.stroke(); }
+      break;
+    case 'cars':                                         // sawtooth-roofed assembly halls, a water tower, cars waiting
+      ground(14); R(-13, -6, 20, 6, '#c8bfb0'); ctx.beginPath(); for (let a = -13; a < 7; a += 4) { ctx.moveTo(x + a * k, y - 6 * k); ctx.lineTo(x + (a + 4) * k, y - 9 * k); ctx.lineTo(x + (a + 4) * k, y - 6 * k); } ctx.stroke();
+      P([[9, 0], [9, -9], [12, -9], [12, 0]], null, false); R(8.5, -12, 4, 3, '#d8d2c4');
+      if (life === 'open') { const cc = ['#b03a2e', '#2d5a87', '#e1c15a', '#3b7a57']; for (let i = 0; i < 6; i++) { ctx.fillStyle = cc[i % 4]; ctx.fillRect(x + (-12 + i * 3) * k, y + 1 * k, 2.2 * k, 1.2 * k); } }
+      break;
+    case 'aero':                                         // a curved-roofed hangar and an aircraft of the day
+      ground(14); ctx.beginPath(); ctx.moveTo(x - 13 * k, y); ctx.quadraticCurveTo(x - 6 * k, y - 12 * k, x + 1 * k, y); ctx.closePath(); ctx.fillStyle = grey ? '#d6d0c6' : '#c8c2b4'; ctx.fill(); ctx.stroke();
+      plane(7, -1); break;
+    case 'air':                                          // control tower, terminal and an aircraft of the day
+      ground(14); R(-13, -4, 10, 4, '#e6e0d2'); win(-12, -3, 7, 1, 1.4, 1); R(-2, -10, 2, 10, '#e6e0d2'); R(-3, -12, 4, 2, '#9fc3d3');
+      plane(8, -2); break;
+    case 'kilns':                                        // bottle ovens round a potbank yard
+      ground(13); R(-12, -5, 6, 5, '#c48a6a');
+      for (const a of [-3, 3, 9]) { P([[a - 2.6, 0], [a - 3, -5], [a - 0.8, -10], [a + 0.8, -10], [a + 3, -5], [a + 2.6, 0]], '#b98a74'); if (live) smoke(x + a * k, y - 10 * k, k * 0.8); } break;
+    case 'power':                                        // cooling towers, the boiler house and its stacks
+      ground(14); for (const a of [-9, -3.5]) { P([[a - 3, 0], [a - 1.8, -6], [a - 2.2, -11], [a + 2.2, -11], [a + 1.8, -6], [a + 3, 0]], '#dcd6c8'); steam(a, -13, 2.2); }
+      R(1, -7, 8, 7, '#8f8a82'); stack(4, 16, 1.4); stack(7, 16, 1.4); break;
+    case 'refinery': case 'chem':                        // columns, tanks and a flare
+      ground(14); for (const [a, r] of [[-10, 2.6], [-4.5, 2.2], [9, 1.8]]) { R(a - r, -r * 1.4, r * 2, r * 1.4, '#ece6d8'); ctx.beginPath(); ctx.ellipse(x + a * k, y - r * 1.4 * k, r * k, r * 0.35 * k, 0, 0, 6.3); ctx.stroke(); }
+      for (const [a, h] of [[0, 14], [2.4, 11], [4.4, 16]]) R(a, -h, 1.4, h, '#c9c3b5');
+      if (kind === 'chem') { ctx.beginPath(); ctx.arc(x + 9 * k, y - 6 * k, 2.4 * k, 0, 6.3); ctx.fillStyle = grey ? '#d6d0c6' : '#e6e0d2'; ctx.fill(); ctx.stroke(); }
+      else { R(12, -18, 0.8, 18, '#6e6a64'); if (live) { ctx.fillStyle = 'rgba(245,150,40,.9)'; ctx.beginPath(); ctx.arc(x + 12.4 * k, y - 19 * k, 1.3 * k, 0, 6.3); ctx.fill(); } }
+      break;
+    case 'finance':                                      // a cluster of towers
+      ground(11); for (const [a, h, w] of [[-9, 12, 4], [-4.5, 20, 4.5], [0.5, 15, 4], [5, 10, 4.5]]) { R(a, -h, w, h, '#a9b6c8'); win(a + 0.8, -h + 1.5, 2, Math.floor(h / 2.6), 1.8, 2.4); }
+      P([[-4.5, -20], [-2.25, -23], [0, -20]], '#d8d2c4'); break;
+    case 'science':                                      // low glass buildings, a dish, trees
+      ground(12); R(-11, -4, 9, 4, '#c6d6dc'); R(0, -6, 7, 6, '#c6d6dc'); win(-10, -3, 6, 1, 1.4, 1);
+      ctx.beginPath(); ctx.arc(x + 9.5 * k, y - 7 * k, 3 * k, Math.PI * 0.85, Math.PI * 1.85); ctx.stroke(); P([[9.5, -7], [9.5, 0]], null, false);
+      for (const a of [-13, 11.5]) { ctx.beginPath(); ctx.arc(x + a * k, y - 3 * k, 2 * k, 0, 6.3); ctx.fillStyle = '#7f9e6a'; ctx.fill(); } break;
+  }
+  ctx.restore();
+}
+// version 6.6 replaces the 6.5 icons: the ground goes under the roads, the illustrations over them
+function drawIndustryGround() {
+  if (cam.z < 1.6) return;
+  if (!IND) indInit();
+  const yr = yNow();
+  for (const x of IND) { const life = indLife(x, yr); if (!life) continue; for (const s of indSites(x)) if (onScreen(s.c[0], s.c[1], (s.l + 1) * cam.z)) drawSiteGround(x, s, life, 1); }
+}
+function drawIndustry() {
+  if (cam.z < 2.5) return;
+  if (!IND) indInit();
+  const yr = yNow();
+  for (const x of IND) {
+    const life = indLife(x, yr); if (!life || life === 'gone') continue;
+    const st = indState(x, yr), sites = indSites(x);
+    const s0 = sites.reduce((a, b) => (b.l * b.w > a.l * a.w ? b : a), sites[0]);
+    if (!onScreen(s0.c[0], s0.c[1], 60)) continue;
+    const p = w2s(s0.c[0], s0.c[1]), k = clamp(cam.z / 9, 0.6, 1.8) * (cam.z >= 16 ? 0.8 : 1), lift = Math.min(s0.w * siteEx(s0) * cam.z * 0.5, 24) + 2;
+    drawIndArt(x.kind, p[0], p[1] - lift, k, st, life, yr);
   }
 }
 
@@ -6774,6 +7548,7 @@ function paintMap(g, b, ox, oy, wk, hk, dpr) {
   layer(PATHS.bog, COL.bog, 'bog');
   g.restore();
   for (const l of PATHS.lakes) if (inBox(l.bb, view)) { g.fillStyle = COL.seaShallow; g.fill(l.path); g.strokeStyle = 'rgba(70,118,142,.6)'; g.lineWidth = 0.8 * px; g.stroke(l.path); }
+  paintTownsBase(g, b, view, px);   // 6.6: built-up areas and side streets under the rivers
   // rivers widen towards the sea
   const minW = b < 0.7 ? 150 : b < 1.5 ? 70 : 0;
   g.strokeStyle = COL.river;
@@ -6788,7 +7563,7 @@ function paintMap(g, b, ox, oy, wk, hk, dpr) {
     if (l.type !== 'river' || l.tier || l.w[1] < minW || !inBox(l.bb, view)) continue;
     for (let i = 1; i < l.pts.length; i++) {
       const f = l.cum[i] / l.total, w = l.w[0] + (l.w[1] - l.w[0]) * Math.pow(f, 1.5);
-      g.lineWidth = clamp(0.7 + w / 90, 0.7, 4.2) * clamp(b / 3, 0.55, 1.3) * px;
+      g.lineWidth = Math.max(clamp(0.7 + w / 90, 0.7, 4.2) * clamp(b / 3, 0.55, 1.3) * px, w / 1000 * 0.85);   // 6.6: true width up close
       g.beginPath(); g.moveTo(l.pts[i - 1][0], l.pts[i - 1][1]); g.lineTo(l.pts[i][0], l.pts[i][1]); g.stroke();
     }
   }
@@ -6804,7 +7579,7 @@ function paintMap(g, b, ox, oy, wk, hk, dpr) {
   for (const br of M.borders) g.stroke(polyPath(br.pts, false));
   for (const br of M.irishBorder) g.stroke(polyPath(br, false));
   g.setLineDash([]);
-  paintTowns(g, b, view, px);   // 6.4: towns under the railways and free roads
+  paintTownsTop(g, b, view, px);   // 6.6: main roads, bridges and market places over the rivers, under the railways and free roads
   // railways: black with white dashes
   if (b >= 0.4) for (const l of LINES) {
     if (l.type !== 'rail' || !inBox(l.bb, view)) continue;
@@ -6939,10 +7714,11 @@ function draw() {
     if (t) { linePath(t.pts); ctx.setLineDash([8, 6]); ctx.strokeStyle = '#7d4bb3'; ctx.lineWidth = 4; ctx.stroke(); ctx.setLineDash([]); }
   }
   drawHistoricMarkers();
+  drawIndustryGround();   // 6.6: works on their real ground, under the roads
   RINGS.length = 0; corridorOffsets(); prepJunctionRings(); drawJunctionsUnder();   // 6.4
   for (const r of S.roads) withCorridor(r, drawRoad);
   for (const r of S.roads) withCorridor(r, drawVehicles);
-  drawIndustry();   // 6.5: on the edge of town, over the roads
+  drawIndustry();   // 6.6: period illustrations on the main site, over the roads
   if (!drawJunctionsOver()) drawJunctions();
   drawProblemPins();
   drawLandmarks();   // 6.5
@@ -6998,11 +7774,12 @@ function drawRoad(r) {
   if (!r._pts || r._pts.length < 2) return;
   const pts = r._pts, cum = r._cum, L = cum[cum.length - 1], w = roadWidth(r), z = cam.z;
   let col = STANDARDS[r.std].col;
-  const bb = r._bb || (r._bb = bboxOf(r.kind === 'bypass' ? r._an.arcs.flat() : r.pts));
+  if (r.kind === 'bypass') bypassDisplay(r);   // 6.6: drawn round the side of town where the roads meet
+  const bb = r._bb || (r._bb = bboxOf(r.kind === 'bypass' ? bypassDisplay(r).flat() : r.pts));
   const v0 = s2w(0, 0), v1 = s2w(W, H);
   if (!inBox(bb, [v0[0] - 5, v0[1] - 5, v1[0] + 5, v1[1] + 5])) return;
   const sel = UI.selected === r.id, oc = ownerCol(r);
-  const arcs = r.kind === 'bypass' ? r._an.arcs : [r.pts];
+  const arcs = r.kind === 'bypass' ? bypassDisplay(r) : [r.pts];
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   if (!sel && roadFaded(r)) return drawFaded(arcs, w);   // version 6: one thing at a time
   const flat = mapView() === 'traffic' && r.status !== 'act' && r.status !== 'build'; if (flat) col = capCol(r);
@@ -7025,6 +7802,7 @@ function drawRoad(r) {
   }
   const tr = r.kind === 'road' ? trimEnds(r) : null, bodyArcs = tr && (tr[0] > 0 || tr[1] < L) ? [slicePts(pts, cum, tr[0], tr[1])] : arcs;
   drawRoadBody(r, bodyArcs, w, col, oc, flat);   // 6.4: carriageways and markings by standard (p22.js)
+  drawTownLinks(r, w, oc);   // 6.6: the way into town, to the centre
   drawRoadEnds(r, w);
   if (r.kind === 'road') { drawEarthworks(r, w); for (const run of r._an.runs) drawWaterCrossing(run, w, col, r, oc, flat); for (const st of r._an.structs || []) drawLandStruct(st, w, col, r, oc, flat); }
   if (z >= 1.5) for (const c of r._an.crossings) drawCrossingIcon(c, w, sel && z > 5);   // prices only on the chosen road
@@ -7380,7 +8158,7 @@ function roadAt(sx, sy, filter) {
   let best = null, bd = 14;
   for (const r of S.roads) {
     if (filter && !filter(r)) continue;
-    const arcs = r.kind === 'bypass' ? r._an.arcs : [r.pts];
+    const arcs = r.kind === 'bypass' ? bypassDisplay(r) : [r.pts];
     for (const a of arcs) for (let i = 1; i < a.length; i++) {
       const p = w2s(a[i - 1][0], a[i - 1][1]), q = w2s(a[i][0], a[i][1]);
       const d = distToSeg(sx, sy, p[0], p[1], q[0], q[1]);
@@ -8216,7 +8994,7 @@ function panelGoals() {
   return h;
 }
 function panelMenu() {
-  return `<div class="ph">Menu</div><div class="sub">${esc(myName())} · Toll Order version 6.5 · ${DIF().name}</div>
+  return `<div class="ph">Menu</div><div class="sub">${esc(myName())} · Toll Order version 6.6 · ${DIF().name}</div>
   <div class="btns" style="flex-direction:column">${btn('Standing: opinion and government', 'standing', {}, 'full')}${standalone() ? '' : btn('Play full screen', 'full', {}, 'full')}${btn(`Sound: ${SND.on ? 'on' : 'off'}`, 'soundToggle', {}, 'full')}${btn(`Contract notices: ${noticesPopUp() ? 'pop up and pause' : 'telegram only'}`, 'noticesToggle', {}, 'full')}${btn('Rename company', 'rename', {}, 'full')}${btn('Building costs', 'help', {}, 'full')}${btn('Jump to region', 'regions', {}, 'full')}${btn('Save game', 'saveNow', {}, 'full')}${btn('How to play', 'tutorial', {}, 'full')}${btn('New game', 'askNewGame', {}, 'full bad')}</div>
   <div class="sec"><h4>Tips</h4><div class="note">Hold a finger on the map to survey the ground. The £ map button shades the whole country by build cost. Long routes between big towns earn the most, but town land, bog, hills and estuaries are expensive and risky. Start a road on one of your own roads to make a branch. Each journey pays a share of the time it saves, split between the roads it uses, so roads that join up through junctions, towns and bypasses earn from the traffic they carry together. New roads follow the land unless you choose a straight line: longer, but often cheaper in the hills. Industry lifts its town while it works and hurts it when it closes; landmarks draw visitors. Towns grow with the roads that serve them, and bigger, busier towns send more traffic, so serving them well pays twice over. Tax takes a share of profit each January; building earns allowances against it. Keep your bridges in order: a cheap structures policy saves money now and costs far more later. Keep cash back for overruns. Watch the rivals in Companies: an aggressive rival will undercut a road that competes with theirs. Fair tolls and safe roads win public opinion, and the government listens to the public, especially before an election. The game saves every January and when you leave.</div></div><div class="sec"><h4>Map</h4><div class="note">Coast and lakes © OpenStreetMap contributors (ODbL), via geo-maps. Rivers and canals: contains OS data © Crown copyright and database right (OS Open Rivers, Open Government Licence). Railways and some lochs: Natural Earth. Woods, moors and hills drawn by hand for the game.</div></div>`;
 }
@@ -8495,7 +9273,7 @@ function startNewGame(region = 0, name = '', diff = 1) {
   regionView(region);
   saveGame();
   if (!S.tutorialDone) showTutorial(0); else UI.running = true;
-  v63Once(); v65Once();
+  v63Once(); v65Once(); v66Once();
 }
 function continueGame() {
   const s = loadGame(); if (!s) return regionPicker();
@@ -8511,7 +9289,7 @@ function continueGame() {
   else if ((S.v5p || 1) < 5) { const was = S.v5p || 1; S.v5p = 5; if (was < 4) officeLetter(was); stockLetter(); }
   if (S.v5 && !S.v6) { S.v6 = 1; v6Letter(); }
   if (S.v6 && !S.v62) { S.v62 = 1; v62Letter(); }
-  v65Once();
+  v65Once(); v66Once();
   if (S.flags && !S.flags.renamed) { S.flags.renamed = true; toast('Bridge Tycoon is now called Toll Order. Your company carries on as before.', 'news'); }
   else toast(`Welcome back to ${S.coName}. It is ${fmtDate(S.m)}.`, 'info');
   if (S.wtLetter) showWeightLetter();

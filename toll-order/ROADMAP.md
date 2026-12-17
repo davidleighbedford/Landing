@@ -475,6 +475,51 @@ between the roads used, short costly crossings earning more per km, bypasses as 
   1 to 4): fair giant ends at opinion 62 to 63 and Calm; that 1950 nationalisation is the only one in 8 runs. Later
   starts: 3 to 5 rivals, no years over 70%, opinion 68 to 82.
 
+### Version 6.6: British towns, roads into town, industry in its place, 18 Dec 2026
+
+David's requests after 6.5: towns looked American and grid-like and should loosely follow the real town; roads
+seemed not to join at towns (he asked whether London to Oxford via Reading carries London to Oxford traffic: it does,
+over both roads through Reading's centre, paying one toll shared by time saved; the drawing hid it); the industry
+pictures were poor. He chose real routes with hand-set character, plus tracing for the biggest cities; links drawn
+through town, real-shaped bypasses, and roads that call at a town (gameplay, for 6.7); period illustrations and
+industrial land in place. Looks only: no change to traffic, money or the tests (30-year bots identical to 6.5).
+
+- **Towns** (p25.js, replacing the 6.4 street generator in p22.js). Main streets are the real routes out of town
+  (the free roads and any toll roads), so the street pattern follows the place. Lesser roads fork off them wherever the
+  gap between main roads grows wider than about 1.2 km, splitting again further out, like a real fan of roads.
+  Ground between neighbouring roads is laid out a builder's plot at a time (Victorian and Edwardian): in some plots
+  terraced streets run across from one road to the next, in others alongside them; now and then a plot is left open.
+  Beyond the 1919 extent come interwar crescents, closes and avenues off the main roads; beyond 1939, postwar estates
+  on loop roads with cul-de-sacs round a green; after 1970, distributor roads with closes branching off. Era extents
+  come from population, with more land per head after 1919. On steep ground streets turn to run along the slope.
+  An old core of lanes round a market place. No streets cross rivers or the sea; rivers and canals are now painted
+  over the town (wider up close, at their true width) and main roads cross them on bridges. Town shapes grow less
+  spiky along roads (ribbons rather than spikes).
+- **Character and the big cities** (p26.js, TOWN_FEATURES, from real longitudes and latitudes, approximate): real
+  parks for London (Hyde Park, Regent's Park, Hampstead Heath, Richmond Park and others), Birmingham, Glasgow,
+  Liverpool, Manchester, Leeds, Sheffield, Edinburgh, Bristol and Newcastle, named up close; ring roads with their
+  dates (North and South Circular 1925, Birmingham Inner Ring 1965, Glasgow's M8 1970, Queens Drive 1910, Coventry's
+  ring road 1974 and others); Georgian grids with garden squares (the West End, Edinburgh New Town, Glasgow centre,
+  Liverpool, Aberdeen, Middlesbrough, Birkenhead, Coventry's postwar precinct); walls (York, Chester, Derry, Exeter,
+  Colchester, Carlisle, Southampton); castles; Bath's and Brighton's crescents; college quads at Oxford and
+  Cambridge; promenades and piers (Brighton, Ryde, Douglas, Southsea, Swansea, Aberdeen, Sunderland, Dover); parks
+  for about 25 more towns. Landmarks now stand where they really are (Tower Bridge on the Thames, and so on).
+- **Roads at towns** (p27.js). Up close a toll road carries on from its roundabout into the centre as a town street,
+  with traffic going in and out, so roads that meet at a town are seen to join. Bypasses are drawn following the edge
+  of town (no closer than the model's ring), round the side where the roads meet: where no road comes from one side
+  (a gap of more than about 130 degrees) that side is left out. The model is unchanged.
+- **Industry** (p28.js). Each works is drawn where it really was, at about its real size, as land seen from above:
+  docks with basins, quays and cranes; shipyards with slipways and hulls; steelworks, pits with spoil heaps,
+  mills, potbanks, car works with parked cars, airports with runways (grass strips before 1955), power stations with
+  cooling towers, refineries with tanks, offices, science parks, naval dockyards, ferry and fishing ports. About 150
+  sites (IND_SITE); zoomed out they are drawn up to four times life so they can still be read. A new period
+  illustration stands on the main site of each. When a works closes it goes grey and quiet for twelve years; then
+  the ground is cleared, pit heaps grass over, and docks keep their water.
+- **Tests** (dev/health-v66-30.md): the 30-year bots give exactly the 6.5 results, all 12 runs, every figure (the 1920s
+  income hairline of 3.00, accepted in 6.5, is unchanged). The first comparison differed: a new helper in p25.js
+  shared its name with the road-crossing test in p2.js and replaced it; renamed (segCross) and the runs then matched. No draw errors at zooms 0.5 to 32 in all three map views
+  on three later starts; a tile with London's streets paints in 2 to 6 ms.
+
 ### Version 6.5: roads that follow the land, industry and landmarks, 17 Dec 2026
 
 The gameplay half of David's visuals request (he chose curved alignments that change costs and timings, and
