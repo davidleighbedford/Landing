@@ -76,6 +76,46 @@ def nettable(R, a):
     return '\n'.join(out)
 
 
+# version 6.3: money and towns
+ROCE_LO, ROCE_HI, IR_HI = 0.02, 0.15, 3.0
+def money_checks(R):
+    chk = []
+    fair = [r for r in R if r['strategy'] == 'fair' and r.get('money') and not r['over']]
+    if fair:
+        bad, worst_lo, worst_hi = [], 9, -9
+        for r in fair:
+            for dec, d in r['money'].items():
+                if int(dec) < 1950 or d['n'] < 8 or d['roce'] is None: continue
+                worst_lo, worst_hi = min(worst_lo, d['roce']), max(worst_hi, d['roce'])
+                if not (ROCE_LO <= d['roce'] <= ROCE_HI): bad.append(f"seed {r['seed']} {dec}s {d['roce']*100:.1f}%")
+        if worst_hi > -9:
+            chk.append((f'Fair bot: return on capital at today\'s prices, after tax, {ROCE_LO*100:.0f}% to {ROCE_HI*100:.0f}% in every decade from 1950', not bad, f"{worst_lo*100:.1f}% to {worst_hi*100:.1f}%" + (f" (misses: {', '.join(bad[:4])})" if bad else '')))
+        irs = [(r['seed'], dec, d['ir']) for r in fair for dec, d in r['money'].items() if d['ir'] and d['n'] >= 8]
+        if irs:
+            mx = max(irs, key=lambda x: x[2])
+            chk.append((f'Fair bot: income no more than {IR_HI:.0f} times running costs and interest (decade average)', mx[2] <= IR_HI, f"highest {mx[2]:.2f} (seed {mx[0]}, {mx[1]}s)"))
+        pts = [(r['seed'], r['money'].get('1960', {}).get('pt'), r['money'].get(max(r['money'], key=int), {}).get('pt'), max(r['money'], key=int)) for r in fair]
+        pts = [x for x in pts if x[1] and x[2] and int(x[3]) >= 2000]
+        if pts:
+            chk.append(('Fair bot: yearly profit after tax, in basic 30 km roads, 1960s against the last decade (report)', True, ', '.join(f"{p1:.0f} to {p2:.0f}" for _, p1, p2, _ in pts)))
+        tx = [r['taxShare'] for r in fair if r.get('taxShare')]
+        if tx: chk.append(('Fair bot: share of profit paid in tax (report)', True, ', '.join(f"{t*100:.0f}%" for t in tx)))
+    tw = [r for r in R if r.get('towns')]
+    if tw:
+        dev = max(abs(r['towns']['tot'] / r['towns']['table'] - 1) for r in tw)
+        chk.append(('Towns together within 5% of the census table', dev <= 0.05, f"worst {dev*100:.1f}%"))
+        lon = [(d.get('london'), d.get('londonMin')) for r in tw if r.get('money') for k, d in r['money'].items() if int(k) >= 1940 and d.get('london')]
+        if lon:
+            hi, lo = max(x[0] for x in lon), min(x[1] for x in lon)
+            chk.append(('London between 6.5m and 10.5m from 1940', lo >= 6500 and hi <= 10500, f"{lo/1000:.1f}m to {hi/1000:.1f}m"))
+        mb = max(r['towns']['maxBoost'] for r in tw)
+        chk.append(('Well-served towns no more than about 60% bigger than with no toll roads', mb <= 1.6, f"largest {mb:.2f}×"))
+        late = [r['towns']['lift'] for r in tw if r['year'] >= 2000]
+        if late: chk.append(('Roads lift national output by 3% to 20% by 2000 on', all(1.03 <= x <= 1.2 for x in late), f"{(min(late)-1)*100:.0f}% to {(max(late)-1)*100:.0f}%"))
+    fails = sum(r.get('failures', 0) for r in R if r['strategy'] in ('fair', 'cautious'))
+    chk.append(('No bridge failures for companies that keep up their structures (fair, cautious)', fails == 0, f"{fails}"))
+    return chk
+
 def table(R, a):
     out = [f"Market health, {a.years} years from 1905, {['Easy', 'Normal', 'Hard'][a.diff]}, seeds {a.seeds}", '']
     out.append('| Bot | Seed | Your roads / all | Your traffic | Worth vs top rival | Rivals alive | Busts (rescues) | Years >70% | Price level | Opinion | Govt | Notes |')
@@ -140,6 +180,7 @@ def table(R, a):
         ks = [k for k in order if k in sp]
         vals = [statistics.mean(sp[k]) for k in ks]
         chk.append(('Interest clearly differs between ratings (average spread over Bank Rate paid)', all(vals[i] < vals[i + 1] for i in range(len(vals) - 1)), ', '.join(f"{k} {v:.2f}%" for k, v in zip(ks, vals))))
+    chk += money_checks(R)
     out.append('| Target | Met | Result |')
     out.append('|---|---|---|')
     for t, ok, s in chk:

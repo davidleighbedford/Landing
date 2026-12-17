@@ -445,7 +445,7 @@ table.cardt{width:100%;border-collapse:collapse;margin:4px 0}table.cardt td{padd
     <div id="startBtns"></div>
     <div id="startRes"></div>
     <div id="startNote" class="startnote"></div>
-    <div class="ver">Version 6.2</div>
+    <div class="ver">Version 6.3</div>
     <div class="rose" id="rose"></div>
   </div>
 </div>
@@ -542,7 +542,7 @@ const CONFIG = {
 
   // ---- TRAFFIC ----
   // demand = K * PopA^e * PopB^e / ((distance + offset)^2 * (1 + distance / longDecay)), pops in thousands
-  demandK: 105, popExponent: 0.85, demandDistOffset: 20, demandLongDecay: 250,
+  demandK: 170, popExponent: 0.85, demandDistOffset: 20, demandLongDecay: 250,
   demandGrowthPerYear: 0.025, demandElasticity: 0.7,
   lorryShare: 0.2,
   votCar: 0.15, votLorry: 0.22,          // pence per minute
@@ -553,7 +553,19 @@ const CONFIG = {
   bprCap: 3,                             // how slow congested roads can get (x capacity)
   townDelayBase: 2, townDelaySqrt: 0.8, townCapBase: 6500, townCapPerK: 6,
   bypassTransitFactor: 0.6,
-  popGrowthMonthly: 0.0006, popGrowthPerRoad: 0.0003,
+  // ---- TOWNS AND THEIR ECONOMIES (version 6.3) ----
+  // The towns' total follows Great Britain's census (1905 = 1). Each town's share moves with its access: how much
+  // population and output it can reach, and how cheaply (time, tolls, jams), compared with the free roads alone.
+  // Building and upkeep grow dearer faster than prices from the 1970s: land compensation, public inquiries,
+  // environmental work, safety rules and traffic management for works under traffic. DIFFICULTY costs scales the rise.
+  costCreep: [[1905, 1], [1970, 1], [1980, 1.08], [1995, 1.2], [2010, 1.3], [2030, 1.4]],
+  popIndex: [[1905, 1], [1911, 1.06], [1921, 1.11], [1931, 1.16], [1939, 1.21], [1951, 1.27], [1961, 1.33], [1971, 1.40], [1981, 1.42], [1991, 1.45], [2001, 1.49], [2011, 1.59], [2021, 1.69], [2030, 1.75]],
+  // the great cities lose people to suburbs and new towns after the war, then recover (towns over bigCityFrom thousand in 1905)
+  bigCity: [[1905, 1], [1939, 1], [1951, 0.97], [1961, 0.92], [1971, 0.84], [1981, 0.77], [1991, 0.74], [2001, 0.74], [2011, 0.77], [2021, 0.79], [2030, 0.8]], bigCityFrom: 500,
+  accessDecay: 1.5, accessTerminal: 10, accessMax: 2.2,     // access weights towns by (minutes + 10)^-1.5; the gain is capped at 2.2 times
+  popAccessExp: 0.55, econAccessExp: 0.35,                  // 2.2 times the access: about 50% more people, 30% more output per head
+  popLagMonths: 180, econLagMonths: 120,                    // people follow over about fifteen years, output over ten
+  econTrips: 0.5, econFreight: 0.5,                         // car trips rise with the square root of output per head; lorries with output
 
   // ---- RUNNING COSTS AND WEAR ----
   upkeepPerKm: 1, maintPerKm: 2.5, maintPerKPcu: 1.5, lightingUpkeepPerKm: 0.6,
@@ -656,9 +668,9 @@ const STYLE = {
 const FIRMS = COMPANIES;
 // Difficulty scales the rivals and how readily the government turns against a company in poor standing.
 const DIFFICULTY = [
-  { name: 'Easy',   desc: 'Slower, poorer rivals. The government gives you the benefit of the doubt.', rivalCash: 0.85, build: 0.22, picks: 1, war: 0.85, raise: 0.085, attack: 0.1,  calm: 40, watch: 28, hostile: 18, govBias: 5,  refuse: 0.1, comOp: 0, outcryOp: 6, ramp: 0 },   // Easy: a friendly government, but a public outcry still forces a committee
-  { name: 'Normal', desc: 'Rivals expand, raise money and fight back.',                               rivalCash: 1,    build: 0.3,  picks: 2, war: 0.75, raise: 0.07, attack: 0.25, calm: 45, watch: 33, hostile: 22, govBias: 0,  refuse: 0.15, comOp: 0, ramp: 0 },
-  { name: 'Hard',   desc: 'Rich, hungry rivals and a suspicious government.',                         rivalCash: 1.3,  build: 0.38, picks: 2, war: 0.65, raise: 0.085, attack: 0.25,  calm: 50, watch: 38, hostile: 26, govBias: -4, refuse: 0.2, comOp: 6, ramp: 180 },   // Hard: a committee comes sooner; rivals take fifteen years to reach full stride
+  { name: 'Easy',   desc: 'Slower, poorer rivals. The government gives you the benefit of the doubt.', rivalCash: 0.85, costs: 0.6,  build: 0.22, picks: 1, war: 0.85, raise: 0.085, attack: 0.1,  calm: 40, watch: 28, hostile: 18, govBias: 5,  refuse: 0.1, comOp: 0, outcryOp: 6, ramp: 0 },   // Easy: a friendly government, but a public outcry still forces a committee
+  { name: 'Normal', desc: 'Rivals expand, raise money and fight back.',                               rivalCash: 1,    costs: 1,    build: 0.3,  picks: 2, war: 0.75, raise: 0.07, attack: 0.25, calm: 45, watch: 33, hostile: 22, govBias: 0,  refuse: 0.15, comOp: 0, ramp: 0 },
+  { name: 'Hard',   desc: 'Rich, hungry rivals and a suspicious government.',                         rivalCash: 1.3,  costs: 1.6,  build: 0.38, picks: 2, war: 0.65, raise: 0.085, attack: 0.25,  calm: 50, watch: 38, hostile: 26, govBias: -4, refuse: 0.2, comOp: 6, ramp: 180 },   // Hard: a committee comes sooner; rivals take fifteen years to reach full stride
 ];
 const DIF = () => DIFFICULTY[typeof S !== 'undefined' && S && S.diff != null ? S.diff : 1];
 
@@ -807,7 +819,7 @@ function townR(t) { return 0.6 + 0.17 * Math.sqrt(t.pop); }
 function newGameState(region = 0, diff = 1) {
   return {
     v: CONFIG.version, m: 0, frac: 0, cash: CONFIG.startCash, loan: 0, rep: CONFIG.startRep, region, diff,
-    towns: M.towns.map((t) => ({ name: t.name, x: t.x, y: t.y, pop: t.pop, country: t.country, county: t.county, thru: 0 })),
+    towns: M.towns.map((t) => ({ name: t.name, x: t.x, y: t.y, pop: t.pop, pop0: t.pop, pm: 1, econ: 1, acc: 1, country: t.country, county: t.county, thru: 0 })),
     roads: [], freeMods: {}, freeVol: {}, trunks: [], tenders: [], nextTender: CONFIG.tenderFirst,
     events: { winter: 0, boom: 0, recession: 0 }, goals: {}, flags: {}, history: [], capex: 0, historic: {},
     lifetimeVeh: 0, bankrupt: 0, prompt: {}, nextId: 1, tutorialDone: false, over: false,
@@ -963,7 +975,7 @@ function groundAt(x, y, skip = -1) {
 }
 // Building costs follow a yearly index (1905 = 1).
 // What building and running roads costs: prices, and three quarters of the rise in real wages.
-function costIdx(m = S ? S.m : 0) { return priceIdx(m) * Math.pow(realInc(m), 0.75); }
+function costIdx(m = S ? S.m : 0) { return priceIdx(m) * Math.pow(realInc(m), 0.75) * costCreep(m); }
 function bcpk() { return CONFIG.baseCostPerKm * costIdx(); }
 function groundRate(k, std = 0) { return bcpk() * CONFIG.ground[k] * STANDARDS[std].costMult; }
 const CROSS_BASE = { stream: 'stream', river: 'river', major: 'major', viaduct: 'viaduct', opening: 'opening', highLevel: 'highLevel', level: 'levelCrossing', over: 'overbridge' };
@@ -1306,7 +1318,7 @@ function riskLabel(k) { return k < 1.1 ? ['Low', 'goodt'] : k < 2 ? ['Moderate',
 function refTime(o, d) { return PAIR_D[o][d] * CONFIG.freeWinding / (CONFIG.freeCarMph * 1.609) * 60 + 6; }
 function demand(o, d) {
   const A = S.towns[o], B = S.towns[d], dd = PAIR_D[o][d], q = dd + CONFIG.demandDistOffset, e = CONFIG.popExponent;
-  return CONFIG.demandK * Math.pow(A.pop, e) * Math.pow(B.pop, e) / (q * q * (1 + dd / CONFIG.demandLongDecay));
+  return CONFIG.demandK * Math.pow(townMass(A), e) * Math.pow(townMass(B), e) / (q * q * (1 + dd / CONFIG.demandLongDecay));
 }
 
 // Time, toll and owner reputation on one link of a toll road.
@@ -1389,6 +1401,10 @@ function assign(extra) {
     sav.set(r, { s, u, jam, dens: byKm ? 1 : Math.max(0.15, s / Math.max(0.5, r.len)) });
   }
   out.stats = UI.netStats ? { trips: 0, multi: 0 } : null;   // test measure: journeys over two or more toll roads
+  // access (6.3): what each town can reach with the toll roads, against the free roads alone
+  const accW = towns.map((t) => t.pop * (t.econ || 1)), accT = CONFIG.accessTerminal, accA = -CONFIG.accessDecay;
+  out.acc = new Float64Array(NT); out.acc0 = new Float64Array(NT);
+  const lx = towns.map((t) => Math.pow(t.econ || 1, CONFIG.econFreight * CONFIG.popExponent));   // lorries follow output
   for (let c = 0; c < 2; c++) {
     const vt = vot(c), pcu = c ? 2 : 1;
     const ec = new Map();
@@ -1463,6 +1479,10 @@ function assign(extra) {
             g1 += extra;
           }
         }
+        if (c === 0 && (g0 < Infinity || g1 < Infinity)) {
+          const b0 = g0 < Infinity ? g0 : 2 * g1;
+          out.acc[o] += accW[d] * Math.pow(Math.min(b0, g1) + accT, accA); out.acc0[o] += accW[d] * Math.pow(b0 + accT, accA);
+        }
         let p1 = 0, best = g0;
         if (g1 < Infinity) {
           if (g0 < Infinity) { const mn = Math.min(g0, g1); p1 = 1 / (1 + Math.exp(th * (g1 - g0))); best = mn - Math.log(Math.exp(-th * (g0 - mn)) + Math.exp(-th * (g1 - mn))) / th; }
@@ -1470,7 +1490,7 @@ function assign(extra) {
         }
         // trips respond to how hard the journey is: congestion suppresses them, good roads induce more
         const elast = clamp(Math.pow(refTime(o, d) / Math.max(1, best), CONFIG.demandElasticity), 0.2, 1.5);
-        const dem = dem0[o][d] * g * 0.5 * (c ? ls : 1 - ls) * elast;
+        const dem = dem0[o][d] * g * 0.5 * (c ? ls * lx[o] * lx[d] : 1 - ls) * elast;
         if (dem < 0.01) continue;
         if (p1 < 1) trace(0, d, dem * (1 - p1));
         if (p1 > 0) trace(1, d, dem * p1, tolls);
@@ -1495,7 +1515,8 @@ function applyAssign(A, w = 0.5) {
       r.vol = Math.max(...r.lv);
     } else r.vol = r.vol * (1 - w) + (cars + 2 * lor) * (r.kind === 'bypass' ? bypassShare(r) : 1) * w;
   }
-  S.towns.forEach((t, i) => { t.thru = (t.thru || 0) * (1 - w) + A.thru[i] * w; });
+  S.towns.forEach((t, i) => { t.thru = (t.thru || 0) * (1 - w) + A.thru[i] * w;
+    if (A.acc && A.acc0[i] > 0) { const ra = A.acc[i] / A.acc0[i]; t.acc = t.acc == null || w === 1 ? ra : t.acc * (1 - w) + ra * w; } });
   for (const e of FE) S.freeVol[e.id] = (S.freeVol[e.id] || 0) * (1 - w) + (A.free[e.id] || 0) * w;
   UI.base = A;
 }
@@ -1582,7 +1603,8 @@ function roadMonthly(r) {
     if (r.lighting) run += r.len * CONFIG.lightingUpkeepPerKm;
     for (const k in r.services) run += SERVICES[k].upkeep;
     if (r._an && r._an.runs.some((x) => x.kind === 'tunnel')) run *= 0.9;   // tunnels need less upkeep
-    run *= runIdx();
+    run *= runIdx() * costCreep();
+    run += r.strSpend || 0; inc *= 1 - (r.strLost || 0);   // structures: renewal work, and lanes shut for it
   }
   return { inc, svc, run };
 }
@@ -1646,11 +1668,9 @@ function monthTick() {
     govUpgrade(pickR);
   }
 
-  // 3. towns grow, faster when connected to toll roads
-  for (let i = 0; i < S.towns.length; i++) {
-    const n = Math.min(3, S.roads.filter((r) => isOpen(r) && (r.a === i || r.b === i)).length);
-    S.towns[i].pop *= 1 + CONFIG.popGrowthMonthly + n * CONFIG.popGrowthPerRoad;
-  }
+  // 3. towns grow with the country, and with the roads that serve them (p21.js)
+  townsMonthly();
+  strMonthly();      // bridges and tunnels age; the owner's policy pays to keep them
 
   // 4. traffic
   applyAssign(assign(), CONFIG.trafficSmoothing);
@@ -1672,9 +1692,10 @@ function monthTick() {
   if (S.agent) run += agentFee();
   for (const co of S.companies || []) if (co.agent && !co.gone && !co.bust) co._run += agentFee();
   const interest = S.loan * loanRateNow() / 12 + bondInterest();
-  S.cash += inc - run - interest;
+  S.cash += inc - run - interest; taxAccrue(S, inc - run - interest);
   S.history.push({ m: S.m, inc, exp: run + interest, cap: S.capex, int: interest });
   if (S.history.length > 36) S.history.shift();
+  taxMonthly();
   S.capex = 0;
 
   // 6. wear and safety
@@ -1978,9 +1999,7 @@ function saveGame(quiet = true) {
 function loadGame() {
   try {
     let raw = localStorage.getItem(CONFIG.saveKey);
-    if (raw) { const s = JSON.parse(raw); return s && s.v === CONFIG.version && !s.over ? s : null; }
-    raw = localStorage.getItem(CONFIG.prevSaveKey);      // carry a version 2 company over
-    if (raw) { const s = JSON.parse(raw); return s && s.v === 2 && !s.over ? migrateV2(s) : null; }
+    if (raw) { const s = JSON.parse(raw); return s && s.v === CONFIG.version && s.v63 && !s.over ? s : null; }   // version 6.3: older games do not carry over
     return null;
   } catch (e) { return null; }
 }
@@ -1991,6 +2010,8 @@ function migrateV2(s) {
   return s;
 }
 function hasSave() { return !!loadGame(); }
+// a game from before version 6.3 is still on this device
+function hasPre63Save() { try { const raw = localStorage.getItem(CONFIG.saveKey); if (raw) { const s = JSON.parse(raw); return !!s && !s.v63 && !s.over; } return !!localStorage.getItem(CONFIG.prevSaveKey); } catch (e) { return false; } }
 function hasPrevSave() { try { return !localStorage.getItem(CONFIG.saveKey) && !!localStorage.getItem(CONFIG.prevSaveKey); } catch (e) { return false; } }
 function hasOldSave() { try { return !!localStorage.getItem(CONFIG.oldSaveKey); } catch (e) { return false; } }
 function clearSave() { try { localStorage.removeItem(CONFIG.saveKey); } catch (e) {} }
@@ -2276,7 +2297,7 @@ function companiesTick() {
     const st = styleOf(co), roads = roadsOf(co), info0 = coInfo(co);
     const interest = co.debt * rateFor(co.id) / 12, op = (co._inc || 0) - (co._run || 0), profit = op - interest;
     co.op12 = (co.op12 == null ? op * 12 : co.op12 * 11 / 12 + op); co.int12 = (co.int12 == null ? interest * 12 : co.int12 * 11 / 12 + interest);
-    co.cash += profit;
+    co.cash += profit; taxAccrue(co, profit);
     co.pm = co.pm * 0.85 + profit * 0.15;
     const lim = debtLimit(co);
     if (co.cash < 0 && co.debt < lim) { const take = Math.round(Math.min(lim - co.debt, -co.cash + 1000)); co.debt += take; co.cash += take; }
@@ -3127,7 +3148,7 @@ function opinionParts(id) {
   P.price = clamp(-30 * rise, -8, 2);
   P.rel = clamp((cond - 60) / 6, -10, 4) - 20 * poor - 3 * unkept - 30 * shut - clamp(8 * (cong - 0.9), 0, 8);
   const jn = S.junctions.filter((j) => !j.temp && j.on && j.on.some((rid) => roads.some((r) => r.id === rid))).length;
-  P.local = Math.min(6, 1.5 * byp) + 2 * cafes / n + 2 * lit / n + Math.min(2, 0.5 * jn) - Math.min(4, townKm * 0.8) - Math.min(3, works) + tariffOpinion(id) - 8 * wlim / Math.max(1, W);   // weight limits send heavy lorries through the villages
+  P.local = Math.min(6, 1.5 * byp) + 2 * cafes / n + 2 * lit / n + Math.min(2, 0.5 * jn) - Math.min(4, townKm * 0.8) - Math.min(3, works) + tariffOpinion(id) - 8 * wlim / Math.max(1, W) + townsBoostFor(id || null);   // weight limits send heavy lorries through the villages
   const target = clamp(50 + P.safety + P.value + P.price + P.rel + P.local + P.past + P.inquiry, 5, 95);
   return { ...P, target, n, risk, rho, rise, cond, shut, cong, poor };
 }
@@ -3830,7 +3851,7 @@ function panelRegister() {
   } else h += `<div class="note goodt" style="margin-top:8px">Nothing needs attention.</div>`;
   const sortBy = UI.regSort || 'profit';
   const key = { profit: (r) => -regProfit(r), traffic: (r) => -(r.cars + r.lorries), cond: (r) => r.cond, risk: (r) => -riskOf(r), return: (r) => -regReturn(r) }[sortBy];
-  h += tariffHTML() + progHTML() + `<div class="sec flow"><h4>Open roads</h4><div class="seg regsort">${REG_SORT.map(([k, n]) => `<button class="${k === sortBy ? 'on' : ''}" data-act="regSort" data-v="${k}">${n}</button>`).join('')}</div>`;
+  h += tariffHTML() + progHTML() + strPolicyHTML() + `<div class="sec flow"><h4>Open roads</h4><div class="seg regsort">${REG_SORT.map(([k, n]) => `<button class="${k === sortBy ? 'on' : ''}" data-act="regSort" data-v="${k}">${n}</button>`).join('')}</div>`;
   h += live.slice().sort((a, b) => key(a) - key(b)).map(regCard).join('') + `</div>`;
   if (building.length) {
     h += `<div class="sec"><h4>Being built</h4>` + building.map((r) => {
@@ -4123,7 +4144,8 @@ const yNow = () => yrOf(S ? S.m : 0);
 // ---- traffic and vehicles ----
 // Traffic growth a year from each date: steady motoring, war and rationing, the post-war car boom,
 // then a long slowdown, the 2008 slump and the 2020 lockdowns.
-const GROWTH = [[1905, 0.025], [1939, -0.03], [1946, 0.04], [1974, 0.03], [1991, 0.015], [2008, 0], [2014, 0.01], [2020, -0.2], [2021, 0.12], [2023, 0.005]];
+// (6.3: the towns now follow the census, so the car boom carries more of the growth: roughly 6% a year in all to 1974, 4% to 1991)
+const GROWTH = [[1905, 0.025], [1939, -0.03], [1946, 0.05], [1974, 0.035], [1991, 0.015], [2008, 0], [2014, 0.005], [2020, -0.2], [2021, 0.12], [2023, 0.003]];
 const DEM = (() => { const out = [1]; let v = 1; for (let y = 1905; y < 2040; y++) { let g = 0; for (const [yy, gg] of GROWTH) if (y >= yy) g = gg; v *= 1 + g; out.push(v); } return out; })();
 function demandIdx(m = S ? S.m : 0) { const t = m / 12, i = Math.min(DEM.length - 2, Math.floor(t)), f = t - i; return DEM[i] * Math.pow(DEM[i + 1] / DEM[i], f); }
 const LORRY_SHARE = [[1905, 0.2], [1960, 0.2], [1980, 0.15], [2000, 0.13]];
@@ -4131,7 +4153,7 @@ const LORRY_MPH = [[1905, 20], [1930, 20], [1931, 24], [1956, 24], [1957, 30], [
 // Cars get faster and the free roads better, from the late 1930s on.
 const FREE_SPEED = [[1935, 1], [1950, 1.1], [1965, 1.3], [1980, 1.5], [2000, 1.65], [2030, 1.7]];
 // and carry more: councils and the state widen them and add dual carriageways
-const FREE_CAP = [[1935, 1], [1950, 1.3], [1965, 2], [1975, 2.8], [1990, 3.8], [2010, 4.5], [2030, 4.8]];
+const FREE_CAP = [[1935, 1], [1950, 1.2], [1965, 1.65], [1975, 2.4], [1990, 3.8], [2010, 4.5], [2030, 4.8]];   // 6.3: a gentler 1950s and 1960s
 // Accidents per vehicle-mile fall as cars and drivers improve, and do less harm after seat belts.
 const ACC_RATE = [[1950, 1], [1970, 0.7], [1990, 0.4], [2010, 0.22], [2030, 0.17]];
 const ACC_SEV = [[1966, 1], [1983, 0.8], [2000, 0.65], [2030, 0.55]];
@@ -4244,7 +4266,7 @@ const GOV_LATE = [
   { y: 1949, k: 'specialRoads', t: 'The Special Roads Act allows roads for motor traffic only.' },
   { y: 1958, k: 'stateMotorways', t: 'The state opens its first motorway, the Preston by-pass, and will improve the free roads beside the busiest toll roads.', fn: () => {
     const busy = S.roads.filter((r) => r.kind === 'road' && isOpen(r) && isTownNode(r.a) && isTownNode(r.b)).sort((a, b) => b.vol - a.vol).slice(0, 8);
-    for (const r of busy) for (const f of FREE_BASE) if (f.kind === 'free' && (f.a === r.a || f.b === r.b || f.a === r.b || f.b === r.a)) S.freeMods[f.id] = Math.min(2.2, (S.freeMods[f.id] || 1) * 1.25);
+    for (const r of busy) for (const f of FREE_BASE) if (f.kind === 'free' && (f.a === r.a || f.b === r.b || f.a === r.b || f.b === r.a)) S.freeMods[f.id] = Math.min(2.2, (S.freeMods[f.id] || 1) * 1.15);
     rebuildFreeEdges();
   } },
   { y: 1983, k: 'belts', t: 'Front seat belts become compulsory. Accidents do less harm.' },
@@ -4556,7 +4578,7 @@ function wtTick() {
 }
 function wtApply(r, ch) {
   const L = wtNow();
-  if (ch === 'strengthen') { const c = strengthenCost(r); if (isMine(r)) { if (!spend(c)) return false; } else { const co = coById(r.owner); if (co) co.cash -= c; } r.cost += c; r.wtOk = L; r.wtLim = null; r.wtRisk = false; r.wtWeak = null; r.wtWorks = S.m + 3; }   // work under traffic: three months at 30 mph
+  if (ch === 'strengthen') { const c = strengthenCost(r); if (isMine(r)) { if (!spend(c)) return false; } else { const co = coById(r.owner); if (co) co.cash -= c; } r.cost += c; r.wtOk = L; r.wtLim = null; r.wtRisk = false; r.wtWeak = null; r.wtWorks = S.m + 3; r.sh = Math.max(r.sh == null ? 100 : r.sh, 85); r.strLim = false; }   // work under traffic: three months at 30 mph
   else if (ch === 'limit') { r.wtLim = r.wtOk; r.wtRisk = false; }
   else { r.wtRisk = true; r.wtLim = null; }
   if (isMine(r)) refreshLinks();
@@ -4710,7 +4732,7 @@ const FLOATS = [0.25, 0.49, 0.6], PAYOUT = 0.3;
 function canFloat() { return !S.listed && S.roads.filter((r) => isMine(r) && isOpen(r)).length >= 3; }
 // investors pay for growth: a company whose profits are rising fast is worth more than its roads today
 function profitGrowth() {
-  const H = S.history, yr = (a, b) => H.slice(a, b).reduce((s, x) => s + x.inc - x.exp, 0);
+  const H = S.history, yr = (a, b) => H.slice(a, b).reduce((s, x) => s + x.inc - x.exp - (x.tax || 0), 0);
   if (H.length < 36) return 0; const now = yr(-12), then = yr(0, 12);
   return then > 0 && now > 0 ? clamp(Math.sqrt(now / then) - 1, 0, 0.3) : 0;
 }
@@ -4743,7 +4765,7 @@ function stockTick() {
   const L = S.listed; if (!L) return;
   if (S.bid && S.m - S.bid.at > 2) { S.bid = null; toast('The hostile bid has lapsed.', 'info'); }
   if (S.m % 12 === 0) {
-    const prof = S.history.slice(-12).reduce((s, x) => s + x.inc - x.exp, 0), d = Math.round(Math.max(0, prof) * L.frac * PAYOUT);
+    const prof = S.history.slice(-12).reduce((s, x) => s + x.inc - x.exp - (x.tax || 0), 0), d = Math.round(Math.max(0, prof) * L.frac * PAYOUT);
     if (d > 0) {
       if (notchOf(null) <= 1 || S.cash < d + 5000 * costIdx()) { L.skipAt = S.m; toast(`${myName()} has passed its dividend. The share price has fallen.`, 'bad'); }
       else { S.cash -= d; L.lastDiv = d; L.divAt = S.m; }
@@ -4844,7 +4866,7 @@ function wireHTML() {
 // One set of rules for the whole road stock, paid from a share of last year's profit. It never borrows.
 // The worst problem on the busiest road goes first; works are spread out so drivers are not stuck in a chain of them.
 const PROG_SHARES = [0, 0.1, 0.2, 0.3, 0.45, 0.6], PROG_WIDEN = [0, 0.85, 0.95, 1.05];
-function lastYearProfit() { return (S.history || []).slice(-12).reduce((s, x) => s + x.inc - x.exp, 0); }
+function lastYearProfit() { return (S.history || []).slice(-12).reduce((s, x) => s + x.inc - x.exp - (x.tax || 0), 0); }   // after tax
 function progInit() {
   if (S.prog) return;
   S.prog = { share: 0.3, widen: 0.95, std: true, up: true, bridges: true, budget: 0, left: 0, log: { lanes: 0, std: 0, spent: 0 } };
@@ -5066,7 +5088,7 @@ async function startLaterGame(region, name, diff, era) {
   try { const res = await fetch(`starts/${era}-${region}.json`); if (res.ok) s = await res.json(); } catch (e) {}
   if (!s) return toast('That start could not be loaded. Check your connection and try again.', 'bad');
   initState(s);
-  Object.assign(S, { coName: cleanName(name) || suggestName(), diff, over: false, tutorialDone: true, v5: 1, v5p: 5, v6: 1, v62: 1, chapter: chapterOf(era), startEra: era, cards: [], region });
+  Object.assign(S, { coName: cleanName(name) || suggestName(), diff, over: false, tutorialDone: true, v5: 1, v5p: 5, v6: 1, v62: 1, v63: 1, chapter: chapterOf(era), startEra: era, cards: [], region });
   S.flags = S.flags || {}; S.flags.renamed = true; delete S.prog; progInit();
   delete S.wire; S.offers = []; UI.pendingName = null;
   settleTraffic();
@@ -5074,12 +5096,19 @@ async function startLaterGame(region, name, diff, era) {
   const mine = S.roads.find(isMine); if (mine) { const p = roadMid(mine); panTo(p[0], p[1], Math.max(cam.minZ, (H - VT - VB) / 160)); } else regionView(region);
   saveGame(); UI.running = true; updateGoalsUI(); updateViewBtn();
   letter(`${myName()}, ${era}`, `<p>You take over a going concern: ${S.roads.filter((r) => isMine(r) && isOpen(r)).length} toll roads, ${fmtMoney(S.cash)} in the bank and a credit grade of ${ratingOf(null)}. The chapter ends in ${CHAPTERS[S.chapter].to} with a scorecard.</p><p class="note">The upgrade programme in the Office looks after widening and standards at 30% of profit. Change it any time.</p>`, [{ label: 'Begin', act: 'closeModal', pri: true }], `You take over in ${era}.`);
+  v63Once();
 }
 const CHAPTER_ACTIONS = {
   finishGame: () => { closeModal(); finishGame(); },
   pickEra: (d) => { UI.pendingEra = +d.v; regionPicker(); },
 };
 
+// shown once on each device, with the first game of version 6.3
+function v63Once() {
+  try { if (localStorage.getItem('tollOrder.seen63')) return; localStorage.setItem('tollOrder.seen63', '1'); } catch (e) { return; }
+  letter('New in version 6.3: towns, tax and ageing bridges', `<p><b>Towns grow with their roads.</b> The country grows as the census did, and people and business move to the towns that good roads serve: fast, reliable and fairly priced. Jams, closures and high tolls hold a town back. A town's page shows how much it owes to the roads.</p><p><b>Tax.</b> Companies pay tax on their profit each January, at the rates of the day: wartime excess profits taxes, then corporation tax from 1965. Building earns allowances, and losses carry forward. A new government may levy a windfall tax on companies earning far above a normal return.</p><p><b>Ageing structures.</b> Bridges, viaducts and tunnels wear with age, salt and heavy lorries. Set one policy for them all in the Office, on the Roads page. Skimp and you save money now, but weight limits, closures and in the end failures follow. Every five years your engineers report.</p><p class="note">Building and upkeep also grow dearer from the 1970s, and dearer still on Hard.</p>`,
+    [{ label: 'Carry on', act: 'closeModal', pri: true }], 'New in version 6.3: towns grow with their roads, tax, and ageing bridges.');
+}
 function v62Letter() {
   letter('New in version 6.2: tolls by time saved', `<p><b>Each journey now pays a share of the time it saves.</b> The toll you post on a road is what an average journey along the whole road pays. Journeys that save more pay more, short or slower ones pay less, and a journey over several of your roads, through a junction, a town or a bypass, shares its payment between them, so networks pay. Roads that save a lot for their length, such as short river crossings, take a bigger share.</p><p><b>Old roads are back</b> for Portsmouth and along the Tay, the Forth and the Mersey, so tolls near them are set fairly.</p><p><b>Rivals build networks</b> too: branches off their roads and bypasses where their roads meet.</p>`,
     [{ label: 'Carry on', act: 'closeModal', pri: true }], 'New in version 6.2: tolls by time saved, and road networks.');
@@ -5088,6 +5117,375 @@ function v6Letter() {
   progInit();
   letter('New in version 6', `<p><b>The upgrade programme.</b> Your company now widens jammed roads, brings old roads up to the day's standard and strengthens weak bridges by itself, paid from 30% of last year's profit. It never borrows. Set the rules and the share in the Office, on the Roads page.</p><p><b>A calmer map.</b> The button at the top right switches between your roads, problems, traffic and everything.</p><p><b>Chapters.</b> The game runs in three chapters, 1905 to 1945, 1945 to 1975 and 1975 to 2030. Each ends with a graded scorecard, and you can finish there or carry on. A new game can start in 1945 or 1975.</p>`,
     [{ label: 'Turn the programme off', act: 'progOff' }, { label: 'Open the programme', act: 'officeTab', v: 'roads' }, { label: 'Keep it at 30%', act: 'closeModal', pri: true }], 'New in version 6: the upgrade programme, map views and chapters.');
+}
+/* ================= VERSION 6.3: TOWNS THAT GROW WITH THEIR ROADS ================= */
+// The towns together follow the national census. Each town's share, and its output per head, follow its access:
+// what it can reach by road and how cheaply (time, tolls, jams), against the free roads alone.
+
+// the rise from the 1970s is steeper on Hard and gentler on Easy (the early years are the same on every level)
+function costCreep(m = S ? S.m : 0) { return 1 + (tabAt(CONFIG.costCreep, yrOf(m)) - 1) * ((typeof DIF === 'function' && DIF().costs) || 1); }
+// A town's weight in the traffic model: people, with output per head lifting trips by its square root.
+function townMass(t) { return t.pop * Math.pow(t.econ || 1, CONFIG.econTrips); }
+
+function townsInit() {
+  for (let i = 0; i < S.towns.length; i++) {
+    const t = S.towns[i];
+    if (t.pop0 == null) t.pop0 = (M.towns[i] && M.towns[i].pop) || t.pop;
+    if (t.pm == null) t.pm = 1;
+    if (t.econ == null) t.econ = 1;
+    if (t.acc == null) t.acc = 1;
+  }
+  if (!S.pop0Tot) S.pop0Tot = S.towns.reduce((s, t) => s + t.pop0, 0);
+}
+
+// The gain from roads, as the town page shows it: 1 means no better off than with the free roads alone.
+function townAccess(t) { return clamp(t.acc == null ? 1 : t.acc, 1, CONFIG.accessMax); }
+function townsMonthly() {
+  const T = S.towns, y = yNow();
+  const P = S.pop0Tot * tabAt(CONFIG.popIndex, y), big = tabAt(CONFIG.bigCity, y);
+  let den = 0;
+  for (const t of T) {
+    const R = townAccess(t);
+    t.pm += (Math.pow(R, CONFIG.popAccessExp) - t.pm) / CONFIG.popLagMonths;
+    t.econ += (Math.pow(R, CONFIG.econAccessExp) - t.econ) / CONFIG.econLagMonths;
+    t._k = (t.pop0 >= CONFIG.bigCityFrom ? big : 1) * t.pm; den += t.pop0 * t._k;
+  }
+  for (const t of T) t.pop = P * t.pop0 * t._k / den;
+  if (S.m % 12 === 0) for (const t of T) { (t.ph || (t.ph = [])).push(Math.round(t.pop)); if (t.ph.length > 11) t.ph.shift(); }
+}
+// What the same town would hold with no toll roads at all (its share of the country, cities shrinking after the war).
+function townPopNoRoads(i) {
+  const T = S.towns, y = yNow(), big = tabAt(CONFIG.bigCity, y), P = S.pop0Tot * tabAt(CONFIG.popIndex, y);
+  const den = T.reduce((s, t) => s + t.pop0 * (t.pop0 >= CONFIG.bigCityFrom ? big : 1), 0);
+  return P * T[i].pop0 * (T[i].pop0 >= CONFIG.bigCityFrom ? big : 1) / den;
+}
+// Output: people times output per head (national average 1).
+function townOutput(t) { return t.pop * (t.econ || 1); }
+function nationalOutputLift() {
+  const T = S.towns, p = T.reduce((s, t) => s + t.pop, 0);
+  return T.reduce((s, t) => s + townOutput(t), 0) / Math.max(1, p);
+}
+
+/* ---- company tax (6.3) ---- */
+// Rates follow history, simplified to one rate on a company's taxable profit: income tax on company profits, with
+// the profits tax and National Defence Contribution folded in, then corporation tax from 1965.
+const TAX_RATE = [[1905, 0.05], [1909, 0.058], [1914, 0.125], [1916, 0.25], [1918, 0.3], [1922, 0.25], [1925, 0.2], [1930, 0.225], [1931, 0.25], [1934, 0.225],
+  [1937, 0.3], [1939, 0.375], [1940, 0.425], [1941, 0.5], [1946, 0.45], [1951, 0.5], [1955, 0.475], [1959, 0.45], [1965, 0.4], [1969, 0.45], [1973, 0.52],
+  [1983, 0.5], [1984, 0.45], [1985, 0.4], [1986, 0.35], [1991, 0.33], [1997, 0.31], [1999, 0.3], [2008, 0.28], [2011, 0.26], [2012, 0.24], [2013, 0.23],
+  [2014, 0.21], [2015, 0.2], [2017, 0.19], [2023, 0.25]];
+// Excess Profits Duty (1915 to 1921) and Excess Profits Tax (1939 to 1946): a share of profit above a pre-war standard.
+const TAX_EXCESS = [[1905, 0], [1915, 0.5], [1917, 0.8], [1919, 0.4], [1920, 0.6], [1921, 0], [1939, 0.6], [1940, 1], [1946, 0.6], [1947, 0]];
+// Allowances on new building: a first-year share from 1945 (two fifths with investment allowances 1954 to 1965, half in
+// 1972 to 1983), then a tenth of what is left each year.
+const TAX_INIT = [[1905, 0], [1945, 0.2], [1954, 0.4], [1966, 0.3], [1972, 0.5], [1984, 0]];   // 1954 to 1965: investment allowances on top
+const TAX_WDA = 0.1, TAX_CREDIT = 0.2;          // writing-down allowance; post-war credit: a fifth of 100% Excess Profits Tax comes back
+const WINDFALL_RATE = [0.25, 0.3, 0.5], WINDFALL_RET = [0.18, 0.15, 0.1];   // share of four years' profit above the threshold return (Easy, Normal, Hard)
+function stepAt(t, y) { let v = t[0][1]; for (const [yy, vv] of t) if (y >= yy) v = vv; return v; }
+function taxRateNow() { return stepAt(TAX_RATE, Math.floor(yNow())); }
+function txOf(e) { return e.tx || (e.tx = { p: 0, pool: null, cap: null, loss: 0, hist: [], paid: 0, credit: 0, rate: 0 }); }
+function ownsRoad(r, id) { return id == null ? !r.owner : r.owner === id; }
+function capitalOf(id) { let c = 0; for (const r of S.roads) if (ownsRoad(r, id) && r.status !== 'act') c += r.cost || 0; return c; }
+// Each road's spending in 1905 money, taken at the prices of the month it was spent (checked monthly).
+function capitalTrack() {
+  const ci = costIdx();
+  for (const r of S.roads) {
+    if (r.rc == null) { r.rc = (r.cost || 0) / costIdx(r.built || 0); r.costSeen = r.cost || 0; continue; }
+    if (r.cost !== r.costSeen) { r.rc = Math.max(0, r.rc + ((r.cost || 0) - (r.costSeen || 0)) / ci); r.costSeen = r.cost || 0; }
+  }
+}
+// the network at today's prices
+function capitalNow(id) {
+  const ci = costIdx(); let c = 0;
+  for (const r of S.roads) if (ownsRoad(r, id) && r.status !== 'act') c += (r.rc != null ? r.rc : (r.cost || 0) / costIdx(r.built || 0)) * ci;
+  return c;
+}
+function taxAccrue(e, profit) { txOf(e).p += profit; }
+function preWarStd(T, y, cap) {
+  const ys = y < 1930 ? [1911, 1912, 1913] : [1936, 1937, 1938];
+  const h = T.hist.filter((x) => ys.includes(x.y)).map((x) => x.p);
+  return Math.max(h.length ? h.reduce((s, v) => s + v, 0) / h.length : 0, (y < 1930 ? 0.06 : 0.08) * cap);
+}
+// January: last year's tax, for one company (null = the player)
+function taxAssess(id) {
+  const e = id == null ? S : coById(id); if (!e) return 0;
+  const T = txOf(e), y = Math.floor(yNow()) - 1, cap = capitalOf(id);
+  if (T.cap == null) { T.cap = cap; T.pool = cap; }
+  const add = Math.max(0, cap - T.cap); T.cap = cap;
+  const ini = stepAt(TAX_INIT, y), allow = Math.max(0, ini * add + TAX_WDA * (T.pool + add * (1 - ini)));
+  T.pool = Math.max(0, T.pool + add - allow);
+  const prof = T.p; T.p = 0;
+  let taxable = prof - allow;
+  if (taxable < 0) { T.loss += -taxable; taxable = 0; } else { const use = Math.min(T.loss, taxable); T.loss -= use; taxable -= use; }
+  const ex = stepAt(TAX_EXCESS, y); let exTax = 0;
+  if (ex > 0) {
+    const war = y < 1930 ? 1 : 2;
+    if (T.stdWar !== war) { T.stdWar = war; T.std = preWarStd(T, y, cap); }
+    exTax = ex * Math.max(0, taxable - T.std);
+    if (ex >= 1) T.credit += TAX_CREDIT * exTax;
+  }
+  const rate = stepAt(TAX_RATE, y), tax = Math.round(exTax + rate * Math.max(0, taxable - exTax));
+  T.hist.push({ y, p: Math.round(prof), tax, cap: Math.round(cap) }); if (T.hist.length > 8) T.hist.shift();
+  T.paid = tax; T.rate = rate; T.exRate = ex; T.allow = Math.round(allow); T.taxable = Math.round(taxable);
+  let refund = 0;
+  if (y >= 1947 && T.credit > 0) { refund = Math.round(T.credit); T.credit = 0; }
+  taxPay(id, tax - refund);
+  if (id == null && (tax || refund)) {
+    const why = ex > 0 ? `, including ${Math.round(ex * 100)}% ${y < 1930 ? 'Excess Profits Duty' : 'Excess Profits Tax'} on profit above the pre-war standard` : '';
+    toast(`Tax for ${y}: ${fmtMoney(tax)}${why}.${refund ? ` The post-war credit returns ${fmtMoney(refund)} of wartime tax.` : ''}`, 'info', () => openPanel('finances'));
+  }
+  return tax;
+}
+// paid from cash; whatever cash cannot cover goes on the bank loan (rivals borrow as usual)
+function taxPay(id, amt) {
+  if (!amt) return;
+  if (id == null) {
+    if (amt > 0 && S.cash < amt) { const short = amt - Math.max(0, S.cash); S.cash -= amt - short; S.loan += short; } else S.cash -= amt;
+    const h = S.history[S.history.length - 1]; if (h) h.tax = (h.tax || 0) + amt;
+  } else { const co = coById(id); if (co) co.cash -= amt; }
+}
+function taxMonthly() {
+  capitalTrack();
+  if (S.m % 12 !== 0 || S.m === 0) return;
+  taxAssess(null);
+  for (const co of S.companies || []) if (!co.gone && !co.bust) taxAssess(co.id);
+  windfallCheck();
+}
+// A new party in office may levy a one-off windfall tax on companies earning far above a normal return.
+function windfallCheck() {
+  const p = govtNow().p, y = Math.floor(yNow());
+  if (S.wfParty === undefined) { S.wfParty = p; return; }
+  if (p === S.wfParty) return;
+  S.wfParty = p;
+  if (y < 1945) return;
+  const thr = WINDFALL_RET[S.diff == null ? 1 : S.diff], hard = S.diff === 2;
+  const ents = [null, ...(S.companies || []).filter((co) => !co.gone && !co.bust).map((co) => co.id)];
+  const hit = [];
+  for (const id of ents) {
+    const e = id == null ? S : coById(id), T = txOf(e), H = T.hist.slice(-4); if (H.length < 3) continue;
+    const cc = capitalNow(id); if (cc <= 0) continue;
+    const post = H.reduce((s, x) => s + x.p - x.tax, 0) / H.length;
+    if (post / cc <= thr) continue;
+    const op = id == null ? S.rep : e.rep != null ? e.rep : 50;
+    if (!hard && rand() > clamp(0.35 + (60 - op) / 40, 0.15, 0.9)) continue;
+    const levy = Math.round(WINDFALL_RATE[S.diff == null ? 1 : S.diff] * H.length * (post - thr * cc) / 50) * 50; if (levy <= 0) continue;
+    taxPay(id, levy); hit.push(id == null ? 'you' : coInfo(e).name);
+    if (id == null) { S.flags.windfall = (S.flags.windfall || 0) + levy;
+      letter('A windfall tax', `<p>The new government has levied a one-off windfall tax on road companies earning far more than a normal return on what they have built.</p><p>Over the last ${H.length} years you earned ${Math.round(post / cc * 100)}% a year after tax on your roads at today's prices. Anything above ${Math.round(thr * 100)}% counts as a windfall, and the Treasury takes ${Math.round(WINDFALL_RATE[S.diff == null ? 1 : S.diff] * 100)}% of it.</p><p><b>Your bill: ${fmtMoney(levy)}</b>, paid now.</p>`, [{ label: 'Pay', act: 'closeModal', pri: true }], `A windfall tax takes ${fmtMoney(levy)} from your company.`); }
+  }
+  if (hit.length) wire(`The new government's windfall tax falls on ${hit.join(', ')}.`);
+}
+
+/* ---- ageing structures (6.3) ---- */
+// Bridges, viaducts and tunnels wear with age, salt and heavy lorries. Each company sets one policy for the lot;
+// the money goes into running costs month by month. Health 100 is as built. Under 55 inspectors close roads for
+// emergency repairs now and then; under 40 they impose a weight limit; under 25 a structure can fail.
+const STR_POL = [
+  { k: 'patch', name: 'Patch and mend', share: 0.4, note: 'spend four tenths of what the structures need: cheap now, decline later' },
+  { k: 'plan', name: 'Planned renewal', share: 1, note: 'spend what they need to hold their condition' },
+  { k: 'thorough', name: 'Thorough', share: 1.5, note: 'half as much again: old structures recover, but money is wasted once they are sound' },
+];
+const STR_K = 0.006, STR_NIGHT_COST = 1.25, STR_NIGHT_LOSS = 0.3, STR_LOSS = 0.02;
+const STR_IRON = ['major', 'opening', 'highLevel', 'transporter', 'bridge'], STR_ARCH = ['stream', 'river', 'viaduct'];
+function strItems(r) {
+  if (r.kind !== 'road' || !r._an) return [];
+  const out = roadBridges(r).slice();
+  for (const run of r._an.runs || []) if (run.kind === 'tunnel') out.push({ cls: 'tunnel', cost: run.cost || 0, name: run.name || 'Tunnel' });
+  return out.filter((b) => b.cost > 0);
+}
+// value of the road's structures in 1905 money (fixed when first seen), and at today's prices
+function strValue0(r) {
+  if (r.sv0 == null) { const items = strItems(r); r.sv0 = items.reduce((s, b) => s + b.cost, 0) / costIdx(r.built || 0); r.svMix = strMix(items); }
+  return r.sv0;
+}
+function strValue(r) { return strValue0(r) * costIdx(); }
+function strMix(items) {
+  const v = items.reduce((s, b) => s + b.cost, 0) || 1;
+  const f = (list) => items.filter((b) => list.includes(b.cls)).reduce((s, b) => s + b.cost, 0) / v;
+  return { iron: +f(STR_IRON).toFixed(2), arch: +f(STR_ARCH).toFixed(2), tunnel: +f(['tunnel']).toFixed(2) };
+}
+function strAge(r) { return Math.max(0, yNow() - builtYear(r)); }
+// points of health lost a year with no work done
+function strDecay(r) {
+  const a = strAge(r), y = yNow(), mix = r.svMix || { iron: 0, arch: 0, tunnel: 0 };
+  let d = a < 15 ? 0.6 : a < 35 ? 1.3 : a < 55 ? 2.2 : 3.2;
+  d *= 1 + 0.25 * mix.iron - 0.2 * mix.arch - 0.1 * mix.tunnel;            // steel needs paint; masonry lasts
+  const by = builtYear(r);
+  if (by >= 1950 && by < 1978 && y >= 1980 && !r.chlDone) d += 1;          // salt in 1960s concrete
+  d *= 1 + Math.min(1, (r.lorries || 0) / 4000) * wtNow() / 38;            // heavy lorries
+  return d;
+}
+function strPolOf(id) { if (id == null) return S.strPol != null ? S.strPol : 1; const co = coById(id); return co && co.strPol != null ? co.strPol : rivalStrPol(co); }
+function rivalStrPol(co) { const st = co ? coInfo(co).style : 'cautious'; return st === 'cheapskate' ? 0 : st === 'cautious' ? 2 : 1; }
+function strNight(id) { return id == null ? !!S.strNight : false; }
+function strBusy(r) { return 1 + 0.4 * clamp((r.vol || 0) / Math.max(1, roadCap(r)), 0, 1.5); }
+// what holding this road's structures costs a year at today's prices (traffic management included)
+function strNeed(r) { const v = strValue(r); return v > 0 ? v * STR_K * strDecay(r) * strBusy(r) : 0; }
+function strMonthly() {
+  for (const r of S.roads) {
+    r.strSpend = 0; r.strLost = 0;
+    if (r.kind !== 'road' || !(r.status === 'open' || r.status === 'works')) continue;
+    if (r.sh == null) r.sh = 100;
+    const v = strValue(r); if (v <= 0) continue;
+    const id = r.owner || null, P = STR_POL[strPolOf(id)], night = strNight(id), d = strDecay(r);
+    r.sh = clamp(r.sh + d / 12 * (P.share - 1), 0, 100);
+    r.strSpend = strNeed(r) * P.share / 12 * (night ? STR_NIGHT_COST : 1);
+    r.strLost = STR_LOSS * Math.min(1.5, P.share) * clamp((r.vol || 0) / Math.max(1, roadCap(r)) / 0.8, 0, 1) * (night ? STR_NIGHT_LOSS : 1);
+    strEvents(r, v);
+  }
+  if (S.m % 12 === 2) strYear();
+}
+function strEvents(r, v) {
+  const mine = isMine(r), id = r.owner || null, nm = roadName(r);
+  if (r.strLim && r.sh >= 50) { r.strLim = false; if (r.wtLim) r.wtLim = null; refreshLinks(); if (mine) toast(`Inspectors have lifted the weight limit on the ${nm}.`, 'good', () => selectRoad(r.id)); }
+  if (r.sh < 55 && isOpen(r) && rand() < 0.3 * (55 - r.sh) / 55 / 12) {
+    const c = Math.round(0.05 * v / 50) * 50; strCharge(id, c, r); r.sh = Math.min(100, r.sh + 10); closeRoad(r, 2, 'bridge');
+    if (mine) { shock(null, -1 * repScale()); toast(`Inspectors have closed the ${nm} for two months of emergency bridge repairs, costing ${fmtMoney(c)}.`, 'bad', () => selectRoad(r.id)); }
+  }
+  if (r.sh < 40 && !r.wtLim) {
+    r.wtLim = WT_BASE; r.strLim = true; refreshLinks();
+    if (mine) toast(`Inspectors have put a weight limit on the ${nm}: its bridges are in poor condition. Heavy lorries must go round.`, 'bad', () => selectRoad(r.id));
+  }
+  if (r.sh < 25 && isOpen(r) && rand() < 0.25 * (25 - r.sh) / 25 / 12) strFailure(r, v);
+}
+function strCharge(id, c, r) {
+  if (id == null) { S.cash -= c; S.capex += c; } else { const co = coById(id); if (co) co.cash -= c; }
+  if (r) r.cost += c;
+}
+// A structure fails: the road shuts while it is rebuilt, and there is a reckoning.
+function strFailure(r, v) {
+  const mine = isMine(r), id = r.owner || null, y = Math.floor(yNow()), veh = r.cars + r.lorries;
+  const deaths = veh < 300 ? 0 : Math.min(12, Math.floor(rand() * (1 + veh / 4000)));
+  const rebuild = Math.round(0.6 * v / 50) * 50, yearInc = (r.inc + r.svc) * 12;
+  const comp = Math.round((deaths * 0.05 + 0.1) * Math.max(yearInc, v * 0.05) / 50) * 50;
+  const e = entOf(id), turnover = id == null ? rolling12() : Math.max(0, (e && e.op12) || 0) * 2;
+  const fine = y >= 1974 ? Math.round((y >= 2008 ? 0.1 : 0.03) * turnover / 50) * 50 : 0;   // Health and Safety at Work Act; corporate manslaughter from 2008
+  strCharge(id, rebuild, r); strCharge(id, comp + fine, null);
+  r.sh = 100; r.strLim = false; r.wtLim = null; r.chlDone = true; closeRoad(r, 18, 'collapse'); refreshLinks();
+  shock(id, -(deaths ? 12 + 2 * deaths : 6)); record(id, -(deaths ? 8 : 4));
+  const co = id ? coInfo(coById(id)) : null, who = mine ? 'your company' : co ? co.name : 'its owner';
+  const what = `A bridge on the ${roadName(r)} has failed${deaths ? `, killing ${deaths === 1 ? 'one person' : deaths + ' people'}` : '. By good fortune no one was hurt'}.`;
+  if (mine) {
+    S.flags.failures = (S.flags.failures || 0) + 1;
+    letter('A bridge has failed', `<p>${what}</p><p>The road is closed for eighteen months while it is rebuilt, at ${fmtMoney(rebuild)}. Compensation comes to ${fmtMoney(comp)}${fine ? `, and the courts fine ${who} ${fmtMoney(fine)}${y >= 2008 ? ' for corporate manslaughter' : ' under health and safety law'}` : ''}.</p><p class="note">Structures left in poor condition fail. The structures policy is in the Office, on the Roads page.</p>`,
+      [{ label: 'Close', act: 'closeModal', pri: true }], what);
+  } else wire(`${what} ${co ? co.name : 'The owner'} faces the bill.`);
+}
+WHY.collapse = 'after a bridge failure';
+// one year in the life of the structures: a short summary, and every five years a review with the choices
+function strYear() {
+  const my = S.roads.filter((r) => isMine(r) && r.kind === 'road' && (r.status === 'open' || r.status === 'works') && strValue(r) > 0);
+  if (!my.length) return;
+  const st = strStats(), y = Math.floor(yNow());
+  const serious = st.limited > 0 || st.poor >= 2 || st.backlog > Math.max(1, lastYearProfit());
+  const review = y % 5 === 0;
+  if (!review && !serious) return;
+  if (S.prog && S.prog.share && S.prog.bridges && !serious) {
+    if (st.backlog > 0 && S.cash - st.backlog > progReserve() * 2) strClear();
+    toast(`Structures review, ${y}: condition ${Math.round(st.health)}%, ${STR_POL[strPolOf(null)].name.toLowerCase()}, ${fmtMoney(st.spend)} a year.${st.backlog ? ` Backlog ${fmtMoney(strStats().backlog)}.` : ''}`, 'info', () => openPanel('roads'));
+    return;
+  }
+  if (S.strAsked === y) return; S.strAsked = y;
+  letter(`Structures review, ${y}`, strReviewHTML(st),
+    [...STR_POL.map((p, i) => ({ label: p.name, act: 'strPol', v: i, pri: i === strPolOf(null) })), ...(st.backlog > 0 ? [{ label: `Clear backlog ${fmtMoney(st.backlog)}`, act: 'strClear' }] : [])],
+    `Structures review: condition ${Math.round(st.health)}%${st.limited ? `, ${st.limited} under weight limits` : ''}.`);
+}
+function strStats(id = null) {
+  let W = 0, H = 0, spend = 0, backlog = 0, poor = 0, limited = 0, n = 0, oldest = 0, value = 0;
+  for (const r of S.roads) {
+    if (!ownsRoad(r, id) || r.kind !== 'road' || !(r.status === 'open' || r.status === 'works')) continue;
+    const v = strValue(r); if (v <= 0) continue;
+    const h = r.sh == null ? 100 : r.sh, w = v * (1 + (r.cars + r.lorries) / 2000);
+    n++; W += w; H += w * h; value += v; spend += strNeed(r) * STR_POL[strPolOf(id)].share * (strNight(id) ? STR_NIGHT_COST : 1);
+    if (h < 80) backlog += strClearCost(r);
+    if (h < 55) poor++; if (r.strLim) limited++; oldest = Math.max(oldest, strAge(r));
+  }
+  return { n, health: W ? H / W : 100, spend, backlog: Math.round(backlog / 50) * 50, poor, limited, oldest: Math.round(oldest), value };
+}
+function strClearCost(r) { const h = r.sh == null ? 100 : r.sh; return h >= 85 ? 0 : (85 - h) / 100 * strValue(r) * 0.5 * strBusy(r); }
+function strClear(id = null) {
+  let spent = 0;
+  for (const r of S.roads) {
+    if (!ownsRoad(r, id) || r.kind !== 'road' || !(r.status === 'open' || r.status === 'works')) continue;
+    const c = Math.round(strClearCost(r) / 50) * 50; if (c <= 0) continue;
+    strCharge(id, c, r); spent += c; r.sh = 85; r.chlDone = true;
+    if (r.strLim) { r.strLim = false; r.wtLim = null; }
+  }
+  if (spent) refreshLinks();
+  return spent;
+}
+function strReviewHTML(st) {
+  const P = STR_POL[strPolOf(null)];
+  let h = `<p>Your engineers have inspected the bridges, viaducts and tunnels on your ${st.n} road${st.n > 1 ? 's' : ''}, worth ${fmtMoney(st.value)} at today's prices. The oldest are ${st.oldest} years old.</p>`;
+  h += `<p>Overall condition: <b>${Math.round(st.health)}%</b>.${st.poor ? ` ${st.poor} road${st.poor > 1 ? 's have' : ' has'} structures in poor condition, where inspectors may close the road for emergency repairs.` : ''}${st.limited ? ` ${st.limited} ${st.limited > 1 ? 'are' : 'is'} under weight limits.` : ''}</p>`;
+  h += `<p>Your policy is <b>${P.name}</b> (${P.note}): ${fmtMoney(st.spend)} a year.${st.backlog ? ` Bringing every structure back to good order would cost <b>${fmtMoney(st.backlog)}</b> now.` : ''}</p>`;
+  h += `<p class="note">Structures left to decline get weight limits, then can fail: a failure shuts the road for eighteen months and brings compensation, fines and public anger. Thorough work costs more than it saves once the structures are sound.</p>`;
+  return h;
+}
+function strPolicyHTML() {
+  const st = strStats(), cur = strPolOf(null);
+  const seg = (act, list, val, lab) => `<div class="seg">${list.map((v) => `<button class="${v === val ? 'on' : ''}" data-act="${act}" data-v="${v}">${lab(v)}</button>`).join('')}</div>`;
+  let h = `<div class="sec pol"><h4>Bridges and structures</h4>`;
+  h += `<div class="note">One policy for every bridge, viaduct and tunnel you own. The work is paid month by month in running costs.</div>`;
+  h += `<div class="row"><span class="k">Policy</span>${seg('strPolSet', [0, 1, 2], cur, (i) => STR_POL[i].name)}</div><div class="note">${STR_POL[cur].note}.</div>`;
+  h += `<div class="row"><span class="k">Work at night and weekends<br><small>a quarter dearer, far fewer lanes shut by day</small></span>${seg('strNightSet', [1, 0], S.strNight ? 1 : 0, (v) => (v ? 'On' : 'Off'))}</div>`;
+  if (st.n) {
+    h += row('Condition', Math.round(st.health) + '%', st.health < 60 ? 'badt' : st.health < 75 ? 'warnt' : 'goodt') + row('This year', fmtMoney(st.spend));
+    if (st.poor || st.limited) h += `<div class="note warnt">${st.poor ? `${st.poor} road${st.poor > 1 ? 's' : ''} in poor condition. ` : ''}${st.limited ? `${st.limited} under weight limits.` : ''}</div>`;
+    if (st.backlog) h += btn(`Clear the backlog <small>${fmtMoney(st.backlog)}</small>`, 'strClear', {}, 'full', S.cash < st.backlog);
+  }
+  return h + `</div>`;
+}
+function strRoadHTML(r) {
+  if (r.kind !== 'road') return '';
+  const v = strValue(r); if (v <= 0) return '';
+  const h = r.sh == null ? 100 : r.sh, items = strItems(r), kinds = [...new Set(items.map((b) => (CROSS[b.cls] ? CROSS[b.cls].short : b.cls).toLowerCase()))];
+  let o = `<div class="sec"><h4>Structures</h4>${row(`${items.length} structure${items.length > 1 ? 's' : ''}`, esc(kinds.slice(0, 3).join(', ')))}`;
+  o += row('Built', `${Math.floor(builtYear(r))} (${Math.round(strAge(r))} years)`) + row('Value today', fmtMoney(v));
+  o += row('Condition', Math.round(h) + '%', h < 40 ? 'badt' : h < 55 ? 'warnt' : 'goodt');
+  if (isOpen(r) || r.status === 'works') o += row('Renewal this year', fmtMoney(strNeed(r) * STR_POL[strPolOf(r.owner || null)].share));
+  if (r.strLim) o += `<div class="note badt">Weight limit: its bridges are in poor condition.</div>`;
+  else if (h < 25) o += `<div class="note badt">At risk of failure.</div>`;
+  return o + `</div>`;
+}
+const STR_ACTIONS = {
+  strPol: (d) => { S.strPol = +d.v; closeModal(); toast(`Structures policy: ${STR_POL[S.strPol].name}.`, 'info'); },
+  strPolSet: (d) => { S.strPol = +d.v; renderPanel(true); },
+  strNightSet: (d) => { S.strNight = d.v === '1'; renderPanel(true); },
+  strClear: () => {
+    const st = strStats(); if (S.cash < st.backlog) return toast(`Not enough cash. You need ${fmtMoney(st.backlog)}.`, 'bad');
+    const c = strClear(); closeModal(); if (c) toast(`Structures brought back to good order for ${fmtMoney(c)}.`, 'good'); renderPanel(true);
+  },
+};
+
+/* ---- the town page (6.3) ---- */
+function townEconHTML(i) {
+  const t = S.towns[i], ph = t.ph || [], p10 = ph.length >= 11 ? ph[0] : ph.length ? ph[0] : null, yrs = ph.length ? Math.min(10, ph.length - 1) : 0;
+  const ch = p10 && yrs >= 3 ? (t.pop / p10 - 1) * 100 : null, noRoads = townPopNoRoads(i), fromRoads = (t.pop / noRoads - 1) * 100;
+  const e = (t.econ || 1) * 100, R = townAccess(t);
+  let h = row('Output per head', `${Math.round(e)} <small>(national average 100)</small>`, e >= 108 ? 'goodt' : e < 100 ? 'warnt' : '');
+  if (ch != null) h += row(`Growth, last ${yrs} years`, `${ch >= 0 ? '+' : ''}${ch.toFixed(1)}%`, ch < 0 ? 'badt' : ch > 8 ? 'goodt' : '');
+  h += row('Owed to the roads', `${fromRoads >= 0 ? '+' : ''}${Math.round(fromRoads)}% people, +${Math.round(e - 100 > 0 ? (t.econ - 1) * 100 : 0)}% output`, fromRoads > 3 ? 'goodt' : fromRoads < -3 ? 'warnt' : '');
+  h += `<div class="note">${R > 1.15 ? `Good roads put ${Math.round((R - 1) * 100)}% more of the country within easy reach than the free roads alone. People and business follow over the years.` : 'Few good roads reach this town, so it grows with the country but no faster. Fast, reliable, fairly priced roads would lift it.'}</div>`;
+  return h;
+}
+// towns that prosper on a company's roads think well of it (up to 3 points of local opinion)
+function townsBoostFor(id) {
+  const seen = new Set(); let W = 0, E = 0;
+  for (const r of S.roads) if (ownsRoad(r, id) && isOpen(r)) for (const n of [r.a, r.b]) if (n < S.towns.length && !seen.has(n)) { seen.add(n); const t = S.towns[n]; W += t.pop; E += t.pop * ((t.econ || 1) - 1); }
+  return W ? Math.min(3, 12 * E / W) : 0;
+}
+// the finances page: tax
+function taxHTML() {
+  const T = txOf(S), y = Math.floor(yNow()), rate = taxRateNow(), ex = stepAt(TAX_EXCESS, y);
+  const cc = capitalNow(null), H = T.hist.slice(-3), post = H.length ? H.reduce((s, x) => s + x.p - x.tax, 0) / H.length : null;
+  let h = `<div class="sec"><h4>Tax</h4>`;
+  h += row('Rate this year', `${Math.round(rate * 1000) / 10}%${ex ? ` <small>+ ${Math.round(ex * 100)}% on excess profits</small>` : ''}`);
+  if (T.hist.length) { const L = T.hist[T.hist.length - 1]; h += row(`Paid for ${L.y}`, fmtMoney(L.tax)) + row(`Profit for ${L.y}`, fmtMoney(L.p)); }
+  if (T.loss > 0) h += row('Losses carried forward', fmtMoney(T.loss), 'goodt');
+  if (T.pool > 0) h += row('Building still to write off', fmtMoney(T.pool));
+  if (post != null && cc > 0) h += row('Return on your roads after tax', `${(post / cc * 100).toFixed(1)}% a year`, post / cc > WINDFALL_RET[S.diff == null ? 1 : S.diff] ? 'warnt' : '');
+  h += `<div class="note">Tax is paid each January on last year's profit after interest. Building is written off against it over the years. A new government may levy a windfall tax on companies earning more than ${Math.round(WINDFALL_RET[S.diff == null ? 1 : S.diff] * 100)}% a year on their roads at today's prices.</div>`;
+  return h + `</div>`;
 }
 
 /* =============================== SOUND ============================== */
@@ -6834,7 +7232,7 @@ function panelRoad(r) {
   const rs = costResurface(r);
   h += btn(`Resurface now <small>${fmtMoney(rs)}</small>`, 'resurface', { id: r.id }, 'full', r.cond > 97);
   h += `</div>`;
-  h += kitRoadHTML(r) + wtRoadHTML(r);
+  h += kitRoadHTML(r) + wtRoadHTML(r) + strRoadHTML(r);
   const busy = r.status === 'works';
   const cs = costStd(r), cl = costLanes(r), cli = Math.round(r.len * CONFIG.lightingPerKm * costIdx()), cb = Math.round(r.len * CONFIG.barriersPerKm * costIdx());
   h += `<div class="sec"><h4>Upgrades</h4><div class="btns">`;
@@ -6879,7 +7277,7 @@ function panelTown(i) {
   const byp = S.roads.find((r) => r.kind === 'bypass' && r.a === i);
   const ferries = FE.filter((e) => e.kind === 'ferry' && (e.a === i || e.b === i));
   let h = `<div class="ph">${t.name}</div><div class="sub">${COUNTRY[t.country] || ''}${t.county === 'Lancs' ? ' · Lancashire' : t.county === 'Yorks' ? ' · Yorkshire' : ''}</div>`;
-  h += row('Population', fmtNum(t.pop * 1000));
+  h += row('Population', fmtNum(t.pop * 1000)) + townEconHTML(i);
   h += row('Town land costs', `${fmtMoney(groundRate(townGround(t.pop)))}/km`, 'warnt');
   h += row('Through traffic', fmtNum(t.thru) + ' a day');
   h += row('Delay crossing the centre', `${fmtTime(cd)} <small>(normally ${fmtTime(base)})</small>`, ratio > 1.35 ? 'badt' : ratio > 1.15 ? 'warnt' : '');
@@ -6998,7 +7396,7 @@ function panelFinances() {
   h += row('Cash', fmtMoney(S.cash), S.cash < 0 ? 'badt' : '') + row('Last month income', fmtMoney(last.inc), 'goodt') + row('Last month running costs', fmtMoney(last.exp), 'badt');
   h += row('Income over 12 months', fmtMoney(rolling12()));
   h += `<canvas id="chart"></canvas><div class="legend"><span style="--c:#2e5e3e">Monthly income</span><span style="--c:#a3291f">Running costs</span></div>`;
-  h += creditHTML() + stockHTML();
+  h += taxHTML() + creditHTML() + stockHTML();
   const roads = S.roads.filter((r) => isMine(r) && r.status !== 'act' && r.status !== 'build').sort((a, b) => (b.pm || 0) - (a.pm || 0));
   h += `<div class="sec"><h4>Your roads</h4>`;
   h += roads.length ? roads.slice(0, 3).map((r) => `<button class="li" data-act="selRoad" data-id="${r.id}"><span>${roadName(r)}</span><span class="v ${(r.pm || 0) >= 0 ? 'goodt' : 'badt'}">${fmtMoney(r.pm || 0)}/mo</span></button>`).join('') + (roads.length > 3 ? `<div class="note">Your three best earners, of ${roads.length}.</div>` : '') : `<div class="note">No roads open yet.</div>`;
@@ -7038,9 +7436,9 @@ function panelGoals() {
   return h;
 }
 function panelMenu() {
-  return `<div class="ph">Menu</div><div class="sub">${esc(myName())} · Toll Order version 6.2 · ${DIF().name}</div>
+  return `<div class="ph">Menu</div><div class="sub">${esc(myName())} · Toll Order version 6.3 · ${DIF().name}</div>
   <div class="btns" style="flex-direction:column">${btn('Standing: opinion and government', 'standing', {}, 'full')}${standalone() ? '' : btn('Play full screen', 'full', {}, 'full')}${btn(`Sound: ${SND.on ? 'on' : 'off'}`, 'soundToggle', {}, 'full')}${btn(`Contract notices: ${noticesPopUp() ? 'pop up and pause' : 'telegram only'}`, 'noticesToggle', {}, 'full')}${btn('Rename company', 'rename', {}, 'full')}${btn('Building costs', 'help', {}, 'full')}${btn('Jump to region', 'regions', {}, 'full')}${btn('Save game', 'saveNow', {}, 'full')}${btn('How to play', 'tutorial', {}, 'full')}${btn('New game', 'askNewGame', {}, 'full bad')}</div>
-  <div class="sec"><h4>Tips</h4><div class="note">Hold a finger on the map to survey the ground. The £ map button shades the whole country by build cost. Long routes between big towns earn the most, but town land, bog, hills and estuaries are expensive and risky. Start a road on one of your own roads to make a branch. Each journey pays a share of the time it saves, split between the roads it uses, so roads that join up through junctions, towns and bypasses earn from the traffic they carry together. Keep cash back for overruns. Watch the rivals in Companies: an aggressive rival will undercut a road that competes with theirs. Fair tolls and safe roads win public opinion, and the government listens to the public, especially before an election. The game saves every January and when you leave.</div></div><div class="sec"><h4>Map</h4><div class="note">Coast and lakes © OpenStreetMap contributors (ODbL), via geo-maps. Rivers and canals: contains OS data © Crown copyright and database right (OS Open Rivers, Open Government Licence). Railways and some lochs: Natural Earth. Woods, moors and hills drawn by hand for the game.</div></div>`;
+  <div class="sec"><h4>Tips</h4><div class="note">Hold a finger on the map to survey the ground. The £ map button shades the whole country by build cost. Long routes between big towns earn the most, but town land, bog, hills and estuaries are expensive and risky. Start a road on one of your own roads to make a branch. Each journey pays a share of the time it saves, split between the roads it uses, so roads that join up through junctions, towns and bypasses earn from the traffic they carry together. Towns grow with the roads that serve them, and bigger, busier towns send more traffic, so serving them well pays twice over. Tax takes a share of profit each January; building earns allowances against it. Keep your bridges in order: a cheap structures policy saves money now and costs far more later. Keep cash back for overruns. Watch the rivals in Companies: an aggressive rival will undercut a road that competes with theirs. Fair tolls and safe roads win public opinion, and the government listens to the public, especially before an election. The game saves every January and when you leave.</div></div><div class="sec"><h4>Map</h4><div class="note">Coast and lakes © OpenStreetMap contributors (ODbL), via geo-maps. Rivers and canals: contains OS data © Crown copyright and database right (OS Open Rivers, Open Government Licence). Railways and some lochs: Natural Earth. Woods, moors and hills drawn by hand for the game.</div></div>`;
 }
 function panelHelp() {
   const sm = (v) => fmtMoney(v);
@@ -7272,7 +7670,7 @@ document.addEventListener('click', (e) => {
   const f = ACTIONS[el.dataset.act]; if (f) { e.preventDefault(); if (!el.disabled) sfx(OWN_SOUND.has(el.dataset.act) ? 'none' : 'tap'); f(el.dataset, el); }
 });
 // actions that make their own sound
-Object.assign(ACTIONS, STANDING_ACTIONS, REGISTER_ACTIONS, CREDIT_ACTIONS, TARIFF_ACTIONS, OFFICE_ACTIONS, KIT_ACTIONS, WEIGHT_ACTIONS, STOCK_ACTIONS, PROG_ACTIONS, VIEW_ACTIONS, CHAPTER_ACTIONS, { full: () => goFull() });
+Object.assign(ACTIONS, STANDING_ACTIONS, REGISTER_ACTIONS, CREDIT_ACTIONS, TARIFF_ACTIONS, OFFICE_ACTIONS, KIT_ACTIONS, WEIGHT_ACTIONS, STOCK_ACTIONS, PROG_ACTIONS, STR_ACTIONS, VIEW_ACTIONS, CHAPTER_ACTIONS, { full: () => goFull() });
 const OWN_SOUND = new Set(['inviteYes', 'confirmBuild', 'confirmBypass', 'submitBid', 'coBuy', 'coTakeoverYes', 'coMergeYes', 'roadBuyYes', 'aucBid', 'offerYes', 'coDD', 'soundToggle']);
 function updateSpeedUI() { document.querySelectorAll('#speeds button').forEach((b) => b.classList.toggle('on', +b.dataset.v === UI.speed)); }
 
@@ -7304,19 +7702,20 @@ function initState(s) {
   for (const r of S.roads) { if (r.openFrac == null) r.openFrac = 1; if (!r.choices) r.choices = {}; if (r.owner === undefined) r.owner = null; prepRoad(r); }
   refreshLinks();
   if (!S.companies) setupCompanies();     // new games, and version 2 saves carried over
-  standingInit(); creditInit(); techInit(); tariffInit(); wtInit(); if (S.wtLast == null) S.wtLast = wtNow();
+  townsInit(); standingInit(); creditInit(); techInit(); tariffInit(); wtInit(); if (S.wtLast == null) S.wtLast = wtNow();
   UI.cashShown = S.cash; UI.lastHud = {}; UI.coins = []; UI.marks = []; UI.floats = [];
   applyEra(false);
   updateGoalsUI(); updateBadge(); updateCoBadge(); updateFullBtn();
 }
 function startNewGame(region = 0, name = '', diff = 1) {
   initState(newGameState(region, diff));
-  S.coName = cleanName(name) || suggestName(); UI.pendingName = null; S.v5 = 1; S.v5p = 5; S.v6 = 1; S.v62 = 1; S.chapter = 0; S.flags.renamed = true;
+  S.coName = cleanName(name) || suggestName(); UI.pendingName = null; S.v5 = 1; S.v5p = 5; S.v6 = 1; S.v62 = 1; S.v63 = 1; S.chapter = 0; S.flags.renamed = true;
   settleTraffic(); primeProfits();
   $('#start').classList.add('hidden');
   regionView(region);
   saveGame();
   if (!S.tutorialDone) showTutorial(0); else UI.running = true;
+  v63Once();
 }
 function continueGame() {
   const s = loadGame(); if (!s) return regionPicker();
@@ -7339,7 +7738,7 @@ function continueGame() {
 function renderStart() {
   $('#startBtns').innerHTML = (hasSave() ? btn('Continue', 'continueGame', {}, 'pri') : '') + btn('New game', 'startNew', {}, hasSave() ? '' : 'pri');
   $('#startRes').innerHTML = pastResultsHTML();
-  $('#startNote').textContent = hasPrevSave() ? 'Your version 2 company carries over. Rival companies now build roads too.' : !hasSave() && hasOldSave() ? 'Your version 1 company is not carried over.' : '';
+  $('#startNote').textContent = hasPre63Save() ? 'Version 6.3 changes how towns grow and how money works, so games from earlier versions cannot carry on. Start a new company.' : !hasSave() && hasOldSave() ? 'Your version 1 company is not carried over.' : '';
   $('#start').classList.remove('hidden');
 }
 

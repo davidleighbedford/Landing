@@ -475,9 +475,88 @@ between the roads used, short costly crossings earning more per km, bypasses as 
   1 to 4): fair giant ends at opinion 62 to 63 and Calm; that 1950 nationalisation is the only one in 8 runs. Later
   starts: 3 to 5 rivals, no years over 70%, opinion 68 to 82.
 
+### Version 6.3: towns that grow with their roads, tax and ageing structures, 17 Dec 2026
+
+David found the game too easy to get rich in, even on Hard, especially late. A money trace (fair bot, Hard, 1905 to
+2030) showed the economy balanced until about 1965 and then running away: by 2029 income was nearly 12 times running
+costs, a year's profit would buy about 6,500 basic 30 km roads, and cash reached about 80,000 roads' worth. Causes:
+towns compounded 0.7% to 1.8% a year forever (London passed 19m by 1975) and trips rise with population to the
+power 1.7; no tax; no renewals. David chose: towns grow with their roads (clear but bounded), tax following history
+but keeping companies viable, older games not carried over, and structures handled as strategy rather than bridge
+by bridge.
+
+- **Towns** (p21.js, CONFIG popIndex, bigCity, access settings). The towns together follow the Great Britain census
+  (1905 = 1, 1.75 by 2030). Each town's share follows its access: what it can reach by road, weighted by population
+  and output and by (minutes + 10)^-1.5, with the toll roads against the free roads alone (from the traffic model:
+  the better of the free and toll routes, tolls counted as time, so jams, closures and high tolls cut it). Access
+  is capped at 2.2 times; people follow it to the power 0.55 over about fifteen years, output per head to the power
+  0.35 over ten. The great cities (over 500k in 1905) lose people to suburbs and new towns after the war and recover
+  from the 1990s. Trips use population times output per head to the power 0.5; lorries follow output. demandK rose
+  from 105 to 170 to keep the early game's money, and the post-war car boom carries more of the growth (5% a year
+  1946 to 1974, 3.5% to 1991, slower after 2014). The town page shows output per head, ten-year growth and what the
+  town owes to the roads; towns that prosper on a company's roads add up to 3 points of its local opinion.
+- **Tax**: each January on last year's profit after interest, less capital allowances (a tenth of the unwritten
+  pool a year, with first-year allowances of 20% from 1945 and 50% in 1972 to 1983), losses carried forward.
+  Rates follow history, simplified to one rate (5% in 1905 rising through the wars, 45% to 50% from 1941 to 1964,
+  corporation tax 40% from 1965, 52% 1973 to 1982, falling to 19% by 2017 and 25% from 2023). Excess Profits Duty
+  (1915 to 1921) and Excess Profits Tax (1939 to 1946) take a share of profit above the pre-war standard (the
+  average of the three pre-war years, or 6% or 8% of capital); a fifth of the 100% tax comes back as a post-war
+  credit. Rivals pay the same. A new party in office (from 1945) may levy a windfall tax on a company whose return
+  after tax on its roads at today's prices averaged above 18%, 15% or 10% (Easy, Normal, Hard) over four years: it
+  takes 25%, 30% or 50% of four years' profit above that. Shown on the Finances page.
+- **Capital at today's prices**: each road's spending is kept in 1905 money at the prices of the month it was spent
+  (r.rc), so returns can be measured against what the network would cost now.
+- **Costs**: building and upkeep grow dearer than prices from 1970 (1.08 by 1980, 1.4 by 2030: land compensation,
+  inquiries, environmental work, safety rules, traffic management). The rise is 0.6 times as steep on Easy and 1.6
+  times on Hard; the early years are the same on every level.
+- **Ageing structures**: each road's bridges, viaducts and tunnels lose health with age (0.6 to 3.2 points a year),
+  faster for steel, slower for masonry, faster with heavy lorries and for 1950 to 1977 concrete from 1980 (salt).
+  One policy per company: Patch and mend (40% of what they need), Planned renewal (100%), Thorough (150%, which
+  restores old structures but wastes money once they are sound), paid month by month in running costs at 0.6% of
+  their value today per point, dearer on busy roads; night and weekend working costs a quarter more but shuts far
+  fewer lanes by day (lane closures cost a little toll income). Under 55 inspectors close roads for emergency
+  repairs now and then; under 40 they impose a weight limit (lifted at 50); under 25 a structure can fail: eighteen
+  months shut, rebuilding at 60% of the value, compensation, a fine from 1974 (heavier from 2008, corporate
+  manslaughter), and opinion falls. A review letter comes every five years (and whenever things are serious) with
+  the policy choices and a button to clear the backlog; with the upgrade programme handling bridges it comes as a
+  short telegram unless something is serious. Rivals: cheapskates patch, cautious rivals are thorough. Strengthening
+  for heavier lorries restores health to 85.
+- **Saves**: games from before 6.3 do not carry on (loadGame needs S.v63); the start screen says so. A letter
+  explains 6.3 once on each device.
+- **Balance after the change.** Without the old population boom the 1950s to 1980s got tight (two fair bots went bust
+  in early trials), so the car boom now carries more growth (above), free roads improve a little more gently in the
+  1950s and 1960s (FREE_CAP 1.65 by 1965, was 2), the 1958 state motorways improve the free roads beside the busiest
+  toll roads by 15% (was 25%), and investment allowances (two fifths first-year) apply from 1954 to 1965.
+- **Money now** (fair bot, Normal, 1905 to 2030, seeds 1 to 4): return after tax on the network at today's prices
+  3% to 5% in the 1950s to 1970s, 8% to 10% in the 2020s (was far above); income about 2.2 times running costs and
+  interest in the 2020s (was nearly 12); a year's profit after tax worth about 240 to 280 basic 30 km roads in the
+  2020s (was about 6,500); about 23% of profit goes in tax. The bots still bank most of it (2,000 to 3,000 basic
+  roads by 2030, was about 80,000): they run out of good roads to build, which the next phase's late projects and
+  concessions should address.
+- **Tests** (dev/health-v63-30.md, -70.md, -2030.md, -hard.md, laterstarts-v63.md, sweep-v63.md, handsoff-v63.md).
+  New targets in dev/bots.py: the fair bot's return after tax on capital at today's prices 2% to 15% in every
+  decade from 1950; income no more than 3 times running costs and interest; towns within 5% of the census;
+  London 6.5m to 10.5m from 1940; well-served towns no more than about 60% bigger than with no toll roads; roads
+  lift national output 3% to 20%; no bridge failures for fair or cautious bots. Results: 30 years (none, fair,
+  gouger, splurge; seeds 1 to 3) all met. 1905 to 2030 (fair and gouger, seeds 1 to 4) all met: fair opinion 80 to
+  82, return 2.7% to 9.7%, London 7.7m to 10.3m, output lifted 9% to 17%. 70 years (fair, cautious, aggressive,
+  gouger; seeds 1 to 6): all met but one: seed 5's 1960s return averaged 1.8% against 2% (the 1958 state motorways
+  and dear money; the bot recovers to 4.2% in the 1970s). Hard 1905 to 2030 (fair and gouger, seeds 1 to 3): all
+  met but nationalisation, 2 of 6 runs, both of rivals at opinion 1 and 3. Hard is harder but not by much: late
+  returns 7.3% against 8.2% on Normal, a year's profit 15% lower, worth 1.7 times the top rival against 2.0.
+  Later starts rebuilt: 3 to 5 rivals, no years over 70%, opinion 76 to 86. Panel sweep after 80 years: no errors.
+  Hands-off 1960 to 1990: the programme beats the tariff alone (opinion 75 and 73 against 73 and 71).
+  David accepted these three misses on 17 Dec 2026 and asked to publish; making Hard clearly harder goes with the next
+  phase (price reviews and concessions).
+
 ## Next
 
-Version 6: phases 6A to 6C are live (v6.0), the finer map (v6.1), and networks with tolls by time saved (v6.2). Still to do from the version 6 prompt: 6D big late projects (a few
+Version 6: phases 6A to 6C are live (v6.0), the finer map (v6.1), networks with tolls by time saved (v6.2), and
+towns, tax and ageing structures (v6.3). The phase after 6.3 (agreed with David): concessions that end (a term per
+Act, then the road returns to the state or goes out to tender against rivals; council buy-outs to free a bridge),
+price reviews from the 1980s (toll rises capped at inflation minus a set amount, based on the capital invested),
+late mega-projects (see 6D), and rivals spending their cash (takeover bids, buying roads, 1990s infrastructure
+funds). Still to do from the version 6 prompt: 6D big late projects (a few
 large schemes after 1960 such as estuary crossings and orbitals, tendered against rivals) and 6E simple mode on
 Easy (hide bonds and the Stock Exchange, politics detail and routine letters). Open: Easy over 70 years lets a
 careful player run far ahead when rivals stay small (accepted). Since 6.2 the bots and rivals build bypasses and branches off their own roads; they still never buy roads, so a
@@ -486,6 +565,9 @@ bots never build relief roads alongside); opinion still holds above 60.
 
 ## Known issues
 
+- Version 6.3: Hard is only a little harder than Normal for your own money (late returns 7.3% against 8.2%);
+  the 1950s and 1960s are tight (one fair bot in six averaged 1.8% in the 1960s); and the bots bank most of
+  their late profit because they run out of good roads to build.
 - Later starts inherit the goals their ready-made company already met, so a 1975 start has almost none of
   chapter 3's goals left and the goal pin falls back to small early ones (a petrol station). 6D's big late
   projects should give late chapters goals of their own.
@@ -566,6 +648,12 @@ Performance: standing adds about 0.05 ms to a 33 ms month tick on a 61-road game
 p14.js prices, the tariff, the Office, full screen and sliders (Phase 3), p15.js technology to 2030 (Phase 4),
 p16.js terrain, earthworks and heavier lorries (Phase 5), p17.js reports, the Stock Exchange, hostile bids and the Monopolies Commission (Phase 6). map-uk.js now exports bng() for the peaks. CONFIG stays at the top
 of p1.js. Keep the noindex meta when copying index.html to the site, and bump VERSION in sw.js.
+
+**Version 6.3 state.** S.v63 (required to load), S.pop0Tot, S.tx {p, pool, cap, loss, hist [{y, p, tax, cap}], paid,
+credit, rate, std, stdWar} (rivals co.tx the same), S.wfParty, S.strPol (0 to 2), S.strNight, S.strAsked; towns pop0,
+pm, econ, acc, ph (yearly populations); roads rc and costSeen (spending in 1905 money), sh (structures health),
+sv0 and svMix (structures value in 1905 money and its mix), strLim, chlDone, strSpend and strLost (monthly).
+S.history entries carry tax. lastYearProfit() is after tax.
 
 **Saves.** Still key `bridgeTycoon.save.v3` with `v: 3`. New fields are filled in by `standingInit()` in
 `initState`; S.v5 marks that the version 5 welcome letter has been shown. Every phase must add its own

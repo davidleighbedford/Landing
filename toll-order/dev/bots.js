@@ -16,7 +16,7 @@ window.runBot = function (strategy, seed, diff, months, opts) {
   BT.seedRandom(seed * 7919 + 13);
   localStorage.clear();
   if (opts.state) { BT.initState(JSON.parse(opts.state)); BT.UI.base = assign(); BT.seedRandom(seed * 104729 + 7); }   // carry on from a saved moment (the bridge test branches here)
-  else { BT.initState(BT.newGameState(opts.region || 0, diff)); BT.S.coName = 'Bot Roads Ltd'; BT.S.v5 = 1; BT.S.v5p = 5; BT.S.v6 = 1; BT.S.chapter = 0;
+  else { BT.initState(BT.newGameState(opts.region || 0, diff)); BT.S.coName = 'Bot Roads Ltd'; BT.S.v5 = 1; BT.S.v5p = 5; BT.S.v6 = 1; BT.S.v62 = 1; BT.S.v63 = 1; BT.S.chapter = 0;
   BT.settleTraffic(); primeProfits(); }
   const S = BT.S, T = S.towns, reg = BT.M.regions[opts.region || 0];
   const P = {
@@ -37,6 +37,8 @@ window.runBot = function (strategy, seed, diff, months, opts) {
   const stdNow = () => { const y = yearOf(S.m); return y < 1920 ? (S.m > 180 ? 1 : 0) : y < 1945 ? 1 : y < 1960 ? 2 : y < 1968 ? 3 : 4; };
   // the company tariff and upkeep standard
   const TP = { cautious: [0.5, 0, 0, 50, 1], aggressive: [0.5, 0, 0, 50, 0], fair: [0.5, 1, 1, 60, 1], gouger: [0.75, 0, 0, 0, 0], splurge: [0.5, 0, 0, 50, 0] }[strategy] || [0.5, 0, 0, 50, 0];
+  // version 6.3: each bot's structures policy (0 patch, 1 planned, 2 thorough); a test may set it
+  S.strPol = opts.strPol != null ? opts.strPol : { gouger: 0, cautious: 2, splurge: 1, aggressive: 1, fair: 1 }[strategy] != null ? { gouger: 0, cautious: 2, splurge: 1, aggressive: 1, fair: 1 }[strategy] : 1;
   if (typeof progInit === 'function') { progInit(); if (!opts.prog) Object.assign(S.prog, { share: 0, bridges: false }); else Object.assign(S.prog, opts.prog); }   // the bots run their own upgrades unless a test asks for the programme
   Object.assign(S.tariff, { lv: opts.lv || TP[0], local: !!TP[1], season: !!TP[2], resurf: TP[3], kit: !!TP[4], maint: P.maint !== 'min' });
   function candidates() {
@@ -196,6 +198,13 @@ window.runBot = function (strategy, seed, diff, months, opts) {
       if (S.loan > 0) { stats.rates = stats.rates || {}; const k = RATINGS[n]; stats.rates[k] = stats.rates[k] || []; stats.rates[k].push(loanRateNow() - bankRate()); }
       stats.peakDebt = Math.max(stats.peakDebt || 0, debtOf(null));
     }
+    if (S.m % 12 === 0 && typeof capitalNow === 'function' && S.m > 0) {   // version 6.3: money and towns, by decade
+      const H = S.history.slice(-12), pt = H.reduce((s, h) => s + h.inc - h.exp - (h.tax || 0), 0), inc = H.reduce((s, h) => s + h.inc, 0), ex = H.reduce((s, h) => s + h.exp, 0);
+      const cap = capitalNow(null), y = Math.floor(yearOf(S.m)) - 1, dec = Math.floor(y / 10) * 10, M = stats.money || (stats.money = {}), d = M[dec] || (M[dec] = { roce: [], ir: [], pt: [], cash: [], london: [] });
+      const ref = bcpk() * 30, lon = S.towns.find((t) => t.name === 'London');
+      if (cap > 0) d.roce.push(pt / cap); if (ex > 0) d.ir.push(inc / ex); d.pt.push(pt / ref); d.cash.push(S.cash / ref); if (lon) d.london.push(lon.pop);
+      stats.tax = (stats.tax || 0) + H.reduce((s, h) => s + (h.tax || 0), 0) / ref; stats.ptSum = (stats.ptSum || 0) + Math.max(0, pt + H.reduce((s, h) => s + (h.tax || 0), 0)) / ref;
+    }
     if (S.m % 12 === 0) {
       const sh = trafficShares();
       for (const k in sh) { stats.maxShare[k] = Math.max(stats.maxShare[k] || 0, sh[k]); if (sh[k] > 0.7) stats.yearsOver70[k] = (stats.yearsOver70[k] || 0) + 1; }
@@ -230,6 +239,10 @@ window.runBot = function (strategy, seed, diff, months, opts) {
     rating: typeof ratingOf === 'function' ? ratingOf(null) : null, ratingLow: stats.low != null ? RATINGS[stats.low] + ' in ' + stats.lowAt : null, notch: typeof notchOf === 'function' ? notchOf(null) : null, lowNotch: stats.low,
     spreads: stats.rates ? Object.fromEntries(Object.entries(stats.rates).map(([k, v]) => [k, +(v.reduce((a, x) => a + x, 0) / v.length * 100).toFixed(2)])) : null, peakDebt: stats.peakDebt || 0,
     log: stats.log, events: stats.events,
+    money: stats.money ? Object.fromEntries(Object.entries(stats.money).map(([k, d]) => { const mean = (a) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : null); return [k, { roce: mean(d.roce), ir: mean(d.ir), pt: mean(d.pt), cash: mean(d.cash), london: d.london.length ? Math.max(...d.london) : null, londonMin: d.london.length ? Math.min(...d.london) : null, n: d.roce.length }]; })) : null,
+    taxShare: stats.ptSum ? stats.tax / stats.ptSum : 0, windfall: (S.flags.windfall || 0) / (bcpk() * 30), failures: S.flags.failures || 0,
+    str: typeof strStats === 'function' ? (() => { const st = strStats(); return { health: Math.round(st.health), poor: st.poor, limited: st.limited, pol: S.strPol }; })() : null,
+    towns: typeof townPopNoRoads === 'function' ? (() => { const T = S.towns, r = T.map((t, i) => t.pop / townPopNoRoads(i)); return { tot: Math.round(T.reduce((s, t) => s + t.pop, 0)), table: Math.round(S.pop0Tot * tabAt(CONFIG.popIndex, yNow())), maxBoost: +Math.max(...r).toFixed(2), minBoost: +Math.min(...r).toFixed(2), lift: +nationalOutputLift().toFixed(3), econMax: +Math.max(...T.map((t) => t.econ || 1)).toFixed(2) }; })() : null,
     net: (() => {   // how far the networks have grown: junctions and bypasses, and journeys using two or more toll roads
       UI.netStats = true; const A = assign(); UI.netStats = false; const N = S.towns.length;
       const jMine = S.junctions.filter((j) => j.on && j.on.some((id) => { const r = S.roads.find((q) => q.id === id); return r && !r.owner; })).length;
