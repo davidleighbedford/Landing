@@ -475,6 +475,36 @@ between the roads used, short costly crossings earning more per km, bypasses as 
   1 to 4): fair giant ends at opinion 62 to 63 and Calm; that 1950 nationalisation is the only one in 8 runs. Later
   starts: 3 to 5 rivals, no years over 70%, opinion 68 to 82.
 
+### Version 6.4: roads and towns drawn properly, 17 Dec 2026
+
+David asked for better roads and town graphics (the background map and theme stay). He chose all of it; 6.4 is the
+looks-only part, 6.5 brings the parts that change play (curved alignments, industry and landmarks).
+
+- **Roads by standard** (p22.js drawRoadBody): roads keep their standard's colour; from zoom 7 macadam is a pale
+  stone road with stone edges and hedgerows (zoom 9), tarmac grey with a centre line, dual roads (arterial and up
+  with two lanes or more) two carriageways with a green central reservation and barrier, motorways with hard
+  shoulders and lane lines; roads are wider up close (roadWidth up to 1.8 times from zoom 10). Rivals' roads keep
+  their colour as an edging; yours a cream edging with a dark line up close.
+- **Ends and junctions**: from zoom 5 roads stop at the edge of a town's streets, with a roundabout there from zoom 8
+  (no two piled on each other); junctions get a roundabout, beneath the road where a motorway or motor road runs on
+  through, on top otherwise.
+- **Corridors and clutter**: roads between the same two places sit side by side; crossing prices and toll chips
+  only on the selected road; service areas drawn beside the road (slip road, car park, building, fuel canopy) from
+  zoom 6, a small coloured dot from 2.5.
+- **Structures**: bridge and viaduct decks up close carry the road's lanes with parapets and a shadow; cuttings and
+  embankments drawn with tapered hachures (the route analysis now keeps cuts and fills); toll points by era from
+  zoom 8: toll house and gate to 1950, booths under a canopy to 2008, then an overhead gantry; period car colours;
+  articulated lorries from 1960.
+- **Towns** (painted into the cached map tiles, under railways and free roads): a built-up shape from the
+  population, stretched along the roads out of town and stopped by sea, lakes and high ground (more than 140 m above
+  the centre); core and inner tints; from zoom 7 main roads out, ring streets, and patches of side streets each at
+  its own angle, winding estate roads beyond the 1905 town after 1950, parks and a market place; from zoom 16 rows
+  of terraces and semis. Tiles round a town repaint when its shape changes. A jammed town keeps its red outline.
+  Labels show a green or red arrow when a town grew more than 6% or shrank over ten years.
+- **Checks**: no drawing errors at zooms 0.5 to 32 in every map view after 10 years from the 1975 start; drawing
+  time about the same as 6.3 (median 77 ms against 69 for a cold jump to a new view, 3 to 30 ms with tiles cached);
+  panel sweep after 60 years: OK. No change to the money or the tests.
+
 ### Version 6.3: towns that grow with their roads, tax and ageing structures, 17 Dec 2026
 
 David found the game too easy to get rich in, even on Hard, especially late. A money trace (fair bot, Hard, 1905 to
@@ -552,7 +582,8 @@ by bridge.
 ## Next
 
 Version 6: phases 6A to 6C are live (v6.0), the finer map (v6.1), networks with tolls by time saved (v6.2), and
-towns, tax and ageing structures (v6.3). The phase after 6.3 (agreed with David): concessions that end (a term per
+towns, tax and ageing structures (v6.3), and roads and towns drawn properly (v6.4). Next, 6.5: curved alignments
+that follow the land, and industry and landmarks that change traffic and town economies. After that (agreed with David): concessions that end (a term per
 Act, then the road returns to the state or goes out to tender against rivals; council buy-outs to free a bridge),
 price reviews from the 1980s (toll rises capped at inflation minus a set amount, based on the capital invested),
 late mega-projects (see 6D), and rivals spending their cash (takeover bids, buying roads, 1990s infrastructure

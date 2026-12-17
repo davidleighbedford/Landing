@@ -445,7 +445,7 @@ table.cardt{width:100%;border-collapse:collapse;margin:4px 0}table.cardt td{padd
     <div id="startBtns"></div>
     <div id="startRes"></div>
     <div id="startNote" class="startnote"></div>
-    <div class="ver">Version 6.3</div>
+    <div class="ver">Version 6.4</div>
     <div class="rose" id="rose"></div>
   </div>
 </div>
@@ -1065,12 +1065,12 @@ function analyseLines(lines, std = 0, choices = {}, opt = {}) {
   const rxCost = res.roadX.reduce((s, x) => s + x.cost, 0) + res.endJ.reduce((s, x) => s + x.cost, 0);
   // the hills: cuttings and embankments, or tunnels and viaducts (new plans only)
   const ew = terrain ? earthworks(prof, std, choices, sm * gf) : null;
-  res.structs = []; res.earthCost = 0; res.climb = 0;
+  res.structs = []; res.earthCost = 0; res.climb = 0; res.cuts = []; res.fills = [];   // cuts and fills kept for drawing (6.4)
   if (ew) {
     ch.cut = ew.cutChoice; ch.fill = ew.fillChoice; res.climb = ew.climb; res.cutTotals = ew.cutTotals; res.fillTotals = ew.fillTotals;
     res.earthCost = ew.earthCost; res.earthKm = ew.earthKm;
-    for (const r of ew.cutRuns) { if (ch.cut === 'struct') { res.structs.push({ kind: 'tunnel', km: r.km, cost: r.struct, p0: r.p0, p1: r.p1, li: r.li, s0: r.s0, s1: r.s1 }); } else { res.earthCost += r.alt; res.earthKm += r.km; } }
-    for (const r of ew.fillRuns) { if (ch.fill === 'struct') { res.structs.push({ kind: 'viaduct', km: r.km, cost: r.struct, p0: r.p0, p1: r.p1, li: r.li, s0: r.s0, s1: r.s1 }); } else { res.earthCost += r.alt; res.earthKm += r.km; } }
+    for (const r of ew.cutRuns) { if (ch.cut === 'struct') { res.structs.push({ kind: 'tunnel', km: r.km, cost: r.struct, p0: r.p0, p1: r.p1, li: r.li, s0: r.s0, s1: r.s1 }); } else { res.earthCost += r.alt; res.earthKm += r.km; if (r.p0) res.cuts.push({ p0: r.p0, p1: r.p1 }); } }
+    for (const r of ew.fillRuns) { if (ch.fill === 'struct') { res.structs.push({ kind: 'viaduct', km: r.km, cost: r.struct, p0: r.p0, p1: r.p1, li: r.li, s0: r.s0, s1: r.s1 }); } else { res.earthCost += r.alt; res.earthKm += r.km; if (r.p0) res.fills.push({ p0: r.p0, p1: r.p1 }); } }
     res.earthCost = Math.round(res.earthCost / 50) * 50;
   }
   const structCost = res.structs.reduce((s, x) => s + x.cost, 0);
@@ -5487,6 +5487,416 @@ function taxHTML() {
   h += `<div class="note">Tax is paid each January on last year's profit after interest. Building is written off against it over the years. A new government may levy a windfall tax on companies earning more than ${Math.round(WINDFALL_RET[S.diff == null ? 1 : S.diff] * 100)}% a year on their roads at today's prices.</div>`;
   return h + `</div>`;
 }
+/* ================= VERSION 6.4: ROADS AND TOWNS DRAWN PROPERLY ================= */
+// Roads keep their standard's colour, and show more of what they are as you zoom in: hedged lanes for macadam,
+// a centre line for tarmac, two carriageways and a central reservation for dual roads, hard shoulders and lane
+// lines for motorways. Rivals' roads carry their colour as an edging.
+
+function scrPts(a) { return a.map((q) => w2s(q[0], q[1])); }
+// a parallel line d pixels to the left of a screen polyline
+function offPts(P, d) {
+  const n = P.length, out = new Array(n);
+  for (let i = 0; i < n; i++) {
+    const p0 = P[Math.max(0, i - 1)], p1 = P[Math.min(n - 1, i + 1)];
+    let dx = p1[0] - p0[0], dy = p1[1] - p0[1]; const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
+    out[i] = [P[i][0] - dy * d, P[i][1] + dx * d];
+  }
+  return out;
+}
+function strokePts(P) { ctx.beginPath(); for (let i = 0; i < P.length; i++) i ? ctx.lineTo(P[i][0], P[i][1]) : ctx.moveTo(P[i][0], P[i][1]); ctx.stroke(); }
+// dots every `step` pixels along a screen polyline
+function dotsAlong(P, step, fn) {
+  let carry = step / 2;
+  for (let i = 1; i < P.length; i++) {
+    const a = P[i - 1], b = P[i], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); if (!L) continue;
+    for (let s = carry; s < L; s += step) fn(a[0] + dx * s / L, a[1] + dy * s / L, dx / L, dy / L);
+    carry = (carry - L) % step; if (carry < 0) carry += step;
+  }
+}
+const ROAD_TINT = { 0: '#d6b170', 1: '#4a525c' };     // up close: a pale stone road, grey tarmac
+const RESERVE = '#86a46c', HEDGE = '#557040';
+function isDual(r) { return r.std >= 2 && r.lanes >= 2; }
+function roadDetail() { return cam.z >= 7; }
+// the road itself: edging, carriageways and markings
+function drawRoadBody(r, arcs, w, col, oc, flat) {
+  const det = !flat && roadDetail(), mid = !flat && cam.z >= 2;
+  for (const a of arcs) {
+    const P = scrPts(a);
+    if (det && !oc) { ctx.strokeStyle = 'rgba(42,52,64,.45)'; ctx.lineWidth = w + 4.6; strokePts(P); }
+    ctx.strokeStyle = oc || '#fffaf0'; ctx.lineWidth = w + (oc ? 4 : 3); strokePts(P);
+    const body = det && ROAD_TINT[r.std] ? ROAD_TINT[r.std] : col;
+    ctx.strokeStyle = body; ctx.lineWidth = w; strokePts(P);
+    if (!mid) continue;
+    if (r.std === 0) {                                     // macadam: stone edges, hedgerows up close
+      if (det) {
+        ctx.strokeStyle = 'rgba(120,80,40,.7)'; ctx.lineWidth = 0.8; strokePts(offPts(P, w / 2 - 0.4)); strokePts(offPts(P, -w / 2 + 0.4));
+        if (cam.z >= 9) { ctx.fillStyle = HEDGE; for (const sd of [-1, 1]) dotsAlong(offPts(P, sd * (w / 2 + 3.2)), 4.5, (x, y) => { ctx.beginPath(); ctx.arc(x, y, 1.3, 0, 6.3); ctx.fill(); }); }
+      }
+      continue;
+    }
+    if (!isDual(r)) {                                      // single carriageway: a centre line, lanes either side
+      ctx.strokeStyle = 'rgba(255,250,235,.85)'; ctx.lineWidth = det ? 1 : 0.9; ctx.setLineDash(det ? [5, 4] : [4, 4]);
+      if (r.lanes > 1 && det) { const lw = w / (2 * r.lanes); for (let k = 1; k < r.lanes; k++) for (const sd of [-1, 1]) strokePts(offPts(P, sd * lw * k)); ctx.setLineDash([]); ctx.lineWidth = 0.8; strokePts(offPts(P, 0.8)); strokePts(offPts(P, -0.8)); }
+      else strokePts(P);
+      ctx.setLineDash([]);
+      continue;
+    }
+    // dual carriageway: a green central reservation with a barrier, lanes, and hard shoulders on motorways
+    const rw = det ? clamp(w * 0.15, 1.6, 6) : Math.max(1, w * 0.12), cw = (w - rw) / 2;
+    ctx.strokeStyle = det ? RESERVE : '#fffaf0'; ctx.lineWidth = rw; strokePts(P);
+    if (!det) continue;
+    ctx.strokeStyle = 'rgba(40,46,52,.8)'; ctx.lineWidth = 0.6; strokePts(P);
+    const hs = r.std === 4 ? cw * 0.2 : 0, lanesW = cw - hs;
+    ctx.strokeStyle = 'rgba(255,250,235,.9)';
+    for (const sd of [-1, 1]) {
+      if (hs) { ctx.lineWidth = 0.8; ctx.setLineDash([]); strokePts(offPts(P, sd * (w / 2 - hs))); }
+      ctx.lineWidth = 0.75; ctx.setLineDash([5, 5]);
+      for (let k = 1; k < r.lanes; k++) strokePts(offPts(P, sd * (rw / 2 + lanesW * k / r.lanes)));
+      ctx.setLineDash([]);
+    }
+  }
+}
+
+// ---- corridors: roads between the same two places sit side by side ----
+function corridorOffsets() {
+  const g = new Map();
+  for (const r of S.roads) {
+    r._co = 0; if (r.kind !== 'road' || !r._pts || r.status === 'act') continue;
+    const k = Math.min(r.a, r.b) + '-' + Math.max(r.a, r.b); let l = g.get(k); if (!l) g.set(k, (l = [])); l.push(r);
+  }
+  for (const list of g.values()) {
+    if (list.length < 2) continue;
+    list.sort((x, y) => (x.id < y.id ? -1 : 1));
+    const ws = list.map(roadWidth), tot = ws.reduce((s, x) => s + x + 5, -5); let acc = -tot / 2;
+    const a = nodeXY(Math.min(list[0].a, list[0].b)), b = nodeXY(Math.max(list[0].a, list[0].b)), L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const nx = -(b[1] - a[1]) / L, ny = (b[0] - a[0]) / L;
+    list.forEach((r, i) => { const o = acc + ws[i] / 2; r._co = o; r._cox = nx * o; r._coy = ny * o; acc += ws[i] + 5; });
+  }
+}
+function withCorridor(r, fn) { if (!r._co) return fn(r); ctx.save(); ctx.translate(r._cox, r._coy); fn(r); ctx.restore(); }
+
+// ---- where roads meet towns and junctions, up close ----
+// Up close a road stops at the edge of the town's streets, at a roundabout, instead of running to the centre.
+function townEdge(n) { return isTownNode(n) ? townR(S.towns[n]) * 0.82 : 0; }
+function trimEnds(r) {
+  if (cam.z < 5 || r.kind !== 'road' || !r._cum) return [0, r._cum ? r._cum[r._cum.length - 1] : 0];
+  const L = r._cum[r._cum.length - 1], ja = junctionRing(r.a), jb = junctionRing(r.b);
+  let s0 = isTownNode(r.a) ? townEdge(r.a) : ja, s1 = L - (isTownNode(r.b) ? townEdge(r.b) : jb);
+  if (s1 - s0 < L * 0.3) { s0 = 0; s1 = L; }
+  return [s0, s1];
+}
+// a junction node's roundabout radius in world units (grade-separated ones keep the road running on)
+function junctionRing(n) {
+  if (isTownNode(n) || cam.z < 8) return 0;
+  const j = S.junctions[n - S.towns.length]; return j && j._ring ? j._ring : 0;
+}
+function roundabout(x, y, R, std) {
+  ctx.beginPath(); ctx.arc(x, y, R + 2, 0, 6.3); ctx.fillStyle = '#fffaf0'; ctx.fill();
+  ctx.beginPath(); ctx.arc(x, y, R, 0, 6.3); ctx.fillStyle = std >= 1 ? '#5a6068' : ROAD_TINT[0]; ctx.fill();
+  ctx.beginPath(); ctx.arc(x, y, R * 0.55, 0, 6.3); ctx.fillStyle = RESERVE; ctx.fill(); ctx.strokeStyle = 'rgba(255,250,235,.9)'; ctx.lineWidth = 0.8; ctx.stroke();
+  ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.arc(x, y, R * 0.78, 0, 6.3); ctx.stroke(); ctx.setLineDash([]);
+}
+const RINGS = [];   // roundabouts drawn this frame, so they do not pile up
+function drawRoadEnds(r, w) {
+  if (cam.z < 8 || r.kind !== 'road' || !(r.status === 'open' || r.status === 'works')) return;
+  const [s0, s1] = trimEnds(r), L = r._cum[r._cum.length - 1];
+  for (const [s, n] of [[s0, r.a], [s1, r.b]]) {
+    if (!isTownNode(n) || s <= 0 || s >= L) continue;
+    const p = pointAt(r._pts, r._cum, s), q = w2s(p[0], p[1]), R = Math.max(4, w * 0.8);
+    if (RINGS.some((g) => Math.hypot(g[0] - q[0], g[1] - q[1]) < (g[2] + R) * 1.1)) continue;
+    RINGS.push([q[0], q[1], R]); roundabout(q[0], q[1], R, r.std);
+  }
+}
+// Interchanges at junctions: a roundabout; where a motorway or motor road runs through, it passes over the
+// roundabout on a bridge with slip roads (drawn beneath the roads); otherwise an at-grade roundabout on top.
+function prepJunctionRings() {
+  const N = S.towns.length;
+  S.junctions.forEach((j, i) => {
+    j._ring = 0; j._gs = false; if (j.temp) return;
+    const n = N + i, meet = S.roads.filter((r) => r.kind === 'road' && isOpen(r) && !roadFaded(r) && (r.a === n || r.b === n || (j.on && j.on.includes(r.id))));
+    if (!meet.length) return;
+    const host = meet.find((r) => j.on && j.on.includes(r.id)), maxW = Math.max(...meet.map(roadWidth)), top = Math.max(...meet.map((r) => r.std));
+    j._gs = !!host && host.std >= 3; j._host = host ? host.id : null; j._std = top;
+    j._ringPx = Math.max(6, maxW * (j._gs ? 1.25 : 0.95)); j._ring = j._ringPx / cam.z;
+  });
+}
+function drawJunctionsUnder() {
+  if (cam.z < 8) return;
+  for (const j of S.junctions) {
+    if (!j._ring || !j._gs || !onScreen(j.x, j.y, 60)) continue;
+    const s = w2s(j.x, j.y), R = j._ringPx;
+    roundabout(s[0], s[1], R, j._std);
+  }
+}
+function nearestOnRoad(r, x, y) {
+  if (!r._pts) return null; let best = null, bd = Infinity;
+  for (let i = 1; i < r._pts.length; i++) {
+    const a = r._pts[i - 1], b = r._pts[i], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1;
+    const t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / L2, 0, 1), px = a[0] + dx * t, py = a[1] + dy * t, d = Math.hypot(px - x, py - y);
+    if (d < bd) { bd = d; best = [px, py, Math.atan2(dy, dx)]; }
+  }
+  return best;
+}
+function drawJunctionsOver() {
+  if (cam.z < 8) return false;
+  for (const j of S.junctions) {
+    if (!j._ring || j._gs || !onScreen(j.x, j.y, 40)) continue;
+    const s = w2s(j.x, j.y); roundabout(s[0], s[1], j._ringPx, j._std);
+  }
+  return true;
+}
+
+// ---- service areas beside the road, up close; a small mark further out ----
+const SVC_LOOK = { petrol: { roof: '#c0392b' }, cafe: { roof: '#2e7d4f' }, garage: { roof: '#2a5d8f' } };
+function drawServiceAreas(r, w) {
+  const svc = Object.keys(r.services || {}); if (!svc.length || cam.z < 2.5) return;
+  const L = r._cum[r._cum.length - 1];
+  svc.forEach((k, i) => {
+    const p = pointAt(r._pts, r._cum, L * (0.3 + i * 0.2)), s = w2s(p[0], p[1]), nx = -Math.sin(p[2]), ny = Math.cos(p[2]), look = SVC_LOOK[k] || SVC_LOOK.cafe;
+    if (cam.z < 6) { ctx.beginPath(); ctx.arc(s[0] + nx * (w / 2 + 5), s[1] + ny * (w / 2 + 5), 3, 0, 6.3); ctx.fillStyle = look.roof; ctx.fill(); ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = 1.2; ctx.stroke(); return; }
+    const k2 = clamp(cam.z / 12, 0.8, 1.8);
+    ctx.save(); ctx.translate(s[0], s[1]); ctx.rotate(p[2]);
+    const y0 = w / 2 + 1, y1 = y0 + 6 * k2, x0 = 14 * k2;
+    // a slip road off and back on, a car park, the building
+    ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = 3.4 * k2; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-x0 - 6 * k2, y0); ctx.lineTo(-x0, y1); ctx.lineTo(x0, y1); ctx.lineTo(x0 + 6 * k2, y0); ctx.stroke();
+    ctx.strokeStyle = '#6a7078'; ctx.lineWidth = 2 * k2; ctx.stroke();
+    ctx.fillStyle = '#9aa0a6'; ctx.fillRect(-x0 * 0.85, y1 + 1.5 * k2, x0 * 1.7, 6 * k2);
+    ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 0.5; for (let x = -x0 * 0.75; x <= x0 * 0.75; x += 2.2 * k2) { ctx.beginPath(); ctx.moveTo(x, y1 + 2 * k2); ctx.lineTo(x, y1 + 4.5 * k2); ctx.stroke(); }
+    ctx.fillStyle = '#f4ecd8'; ctx.fillRect(-4 * k2, y1 + 8 * k2, 8 * k2, 5 * k2); ctx.fillStyle = look.roof; ctx.fillRect(-4.8 * k2, y1 + 7.4 * k2, 9.6 * k2, 1.8 * k2);
+    if (k === 'petrol') { ctx.fillStyle = look.roof; ctx.fillRect(x0 * 0.45, y1 - 2.2 * k2, 5 * k2, 3 * k2); }
+    ctx.restore();
+  });
+}
+// a town's growth over the last ten years, as an arrow beside its population
+function townGrowthArrow(t) {
+  const ph = t.ph || []; if (ph.length < 4) return null;
+  const g = (t.pop / ph[0] - 1) / Math.max(1, ph.length - 1) * 10;
+  if (g > 0.06) return { c: '▲', col: '#2e7d4f' };
+  if (g < -0.01) return { c: '▼', col: '#a8442f' };
+  return null;
+}
+
+/* ---- towns: built-up shapes that follow the roads and the land, streets up close ---- */
+function srand(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function angDiff(a, b) { let d = (a - b) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return d; }
+const TSHAPE = [], TN = 48;
+// the directions people build along: the roads out of town, toll and free
+function townDirs(i) {
+  const t = S.towns[i], out = [];
+  for (const r of S.roads) {
+    if ((r.a !== i && r.b !== i) || !r._pts || r.status === 'act' || r.kind !== 'road') continue;
+    const L = r._cum[r._cum.length - 1], p = pointAt(r._pts, r._cum, r.a === i ? Math.min(L, 3) : Math.max(0, L - 3));
+    out.push(Math.atan2(p[1] - t.y, p[0] - t.x));
+  }
+  for (const e of FE) { if (e.kind === 'ferry' || (e.a !== i && e.b !== i)) continue; const o = nodeXY(e.a === i ? e.b : e.a); out.push(Math.atan2(o[1] - t.y, o[0] - t.x)); }
+  return out;
+}
+function townShape(i) {
+  const t = S.towns[i], R = townR(t), dirs = townDirs(i), key = Math.round(R * (R > 4 ? 6 : 20)) + ':' + dirs.length;
+  let sh = TSHAPE[i]; if (sh && sh.key === key) return sh;
+  const rnd = srand(i * 7919 + 17), raw = Array.from({ length: TN }, () => 0.82 + 0.36 * rnd());
+  const noise = raw.map((v, k) => (raw[(k + TN - 1) % TN] + 2 * v + raw[(k + 1) % TN]) / 4);
+  const base = new Array(TN), lim = new Array(TN), h0 = heightAt(t.x, t.y);
+  for (let k = 0; k < TN; k++) {
+    const th = k / TN * 2 * Math.PI; let f = 1;
+    for (const d of dirs) { const dd = angDiff(th, d); f += 0.5 * Math.exp(-dd * dd / (2 * 0.2 * 0.2)); }
+    base[k] = f * noise[k];
+    // build out until the sea, a lake or high ground stops it
+    let r = 0.3 * R; const cx = Math.cos(th), cy = Math.sin(th), step = Math.max(0.12, R * 0.08);
+    for (; r < 2.6 * R; r += step) { const x = t.x + cx * r, y = t.y + cy * r, v = cellAt(x, y); if (!isLandCell(v) || heightAt(x, y) - h0 > 140) break; }
+    lim[k] = Math.max(0.35 * R, r);
+  }
+  // scale so the area matches the population (a circle of the town's radius)
+  const area = (s) => { let a = 0; for (let k = 0; k < TN; k++) { const r1 = Math.min(s * base[k], lim[k]), r2 = Math.min(s * base[(k + 1) % TN], lim[(k + 1) % TN]); a += 0.5 * r1 * r2 * Math.sin(2 * Math.PI / TN); } return a; };
+  let lo = 0.2 * R, hi = 4 * R; const A = Math.PI * R * R;
+  for (let it = 0; it < 18; it++) { const m = (lo + hi) / 2; if (area(m) < A) lo = m; else hi = m; }
+  const rk = base.map((b, k) => Math.min(lo * b, lim[k]));
+  sh = TSHAPE[i] = { key, rk, R, dirs, fab: null };
+  return sh;
+}
+// the edge of town in a given direction
+function townRAt(sh, th) { const f = ((th / (2 * Math.PI)) % 1 + 1) % 1 * TN, k = Math.floor(f) % TN, u = f - Math.floor(f); return sh.rk[k] * (1 - u) + sh.rk[(k + 1) % TN] * u; }
+function shapePts(t, sh, f = 1) { const out = []; for (let k = 0; k < TN; k++) { const th = k / TN * 2 * Math.PI, r = sh.rk[k] * f; out.push([t.x + Math.cos(th) * r, t.y + Math.sin(th) * r]); } return out; }
+function fillPoly(P) { ctx.beginPath(); P.forEach((q, k) => { const s = w2s(q[0], q[1]); k ? ctx.lineTo(s[0], s[1]) : ctx.moveTo(s[0], s[1]); }); ctx.closePath(); }
+// Streets, generated once for each shape: a few main roads out from the centre, ring streets, and in between
+// patches of side streets, each patch at its own angle as estates were laid out piece by piece. Patches beyond the
+// 1905 town and built after 1950 get winding estate roads.
+function mergeDirs(dirs, gap) {
+  const a = dirs.map((d) => ((d % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)).sort((x, y) => x - y), out = [];
+  for (const d of a) if (!out.length || d - out[out.length - 1] > gap) out.push(d);
+  if (out.length > 1 && out[0] + 2 * Math.PI - out[out.length - 1] < gap) out.pop();
+  return out;
+}
+function townFabric(i, sh) {
+  if (sh.fab) return sh.fab;
+  const t = S.towns[i], rnd = srand(i * 104729 + 3), R = sh.R, main = [], minor = [], est = [], parks = [];
+  let dirs = mergeDirs(sh.dirs, 0.4);
+  while (dirs.length < 4) dirs = mergeDirs(dirs.concat([rnd() * 2 * Math.PI]), 0.6);
+  if (dirs.length > 10) dirs = dirs.filter((_, k) => k % Math.ceil(dirs.length / 10) === 0);
+  for (const d of dirs) {                                  // main roads out with a little wander
+    const pts = [[t.x, t.y]], e = townRAt(sh, d) * 1.02;
+    for (let k = 1; k <= 6; k++) { const r = e * k / 6, w = (rnd() - 0.5) * 0.06 * R * (k < 6 ? 1 : 0); pts.push([t.x + Math.cos(d) * r - Math.sin(d) * w, t.y + Math.sin(d) * r + Math.cos(d) * w]); }
+    main.push(pts);
+  }
+  const old = clamp(Math.sqrt(t.pop0 / Math.max(t.pop, 1)), 0.3, 1);   // how far the town reached in 1905
+  const rings = R > 1.6 ? [0.3, 0.62, 0.88] : [0.55];
+  for (const f of rings) { const P = shapePts(t, sh, f).map((q) => [q[0] + (rnd() - 0.5) * 0.03 * R, q[1] + (rnd() - 0.5) * 0.03 * R]); P.push(P[0]); main.push(P); }
+  // side streets: for each band between rings and each sector between main roads, parallel streets at the patch's angle
+  const bands = [0.05].concat(rings, [1]), sp = 0.6, smp = 0.12;
+  const secs = dirs.length ? dirs.concat([dirs[0] + 2 * Math.PI]) : [0, 2 * Math.PI];
+  for (let b = 0; b < bands.length - 1; b++) for (let k = 0; k < secs.length - 1; k++) {
+    const f0 = bands[b], f1 = bands[b + 1], a0 = secs[k], a1 = secs[k + 1], am = (a0 + a1) / 2;
+    const estate = (f0 + f1) / 2 > old && yNow() > 1950 && rnd() < 0.85;
+    const phi = am + (rnd() < 0.5 ? 0 : Math.PI / 2) + (rnd() - 0.5) * 0.7, ux = Math.cos(phi), uy = Math.sin(phi), nx = -uy, ny = ux;
+    const rm = townRAt(sh, am) * (f0 + f1) / 2, cx = t.x + Math.cos(am) * rm, cy = t.y + Math.sin(am) * rm;
+    const ext = townRAt(sh, am) * Math.max(f1 - f0, (a1 - a0) * f1) + 0.5;
+    const inside = (x, y) => { const dx = x - t.x, dy = y - t.y, d = Math.hypot(dx, dy); let th = Math.atan2(dy, dx); while (th < a0) th += 2 * Math.PI; while (th > a0 + 2 * Math.PI) th -= 2 * Math.PI; if (th > a1) return false; const e = townRAt(sh, th); return d >= e * f0 + 0.08 && d <= e * f1 - 0.08; };
+    const wav = estate ? 0.18 + rnd() * 0.12 : 0, ph = rnd() * 6, out = estate ? est : minor;
+    const lay = (ax, ay, bx, by, gap, wv0) => {
+      for (let o = -ext + gap * rnd(); o <= ext; o += gap) {
+        let run = [];
+        for (let u = -ext; u <= ext; u += smp) {
+          const wv = wv0 * Math.sin(u * 2.2 + ph + o), x = cx + ax * u + bx * (o + wv), y = cy + ay * u + by * (o + wv);
+          if (inside(x, y)) run.push([x, y]); else { if (run.length > 2) out.push(run); run = []; }
+        }
+        if (run.length > 2) out.push(run);
+      }
+    };
+    lay(ux, uy, nx, ny, sp * (estate ? 1.15 : 1), wav);
+    if (!estate) lay(nx, ny, ux, uy, sp * 2.6, 0);         // cross streets make blocks
+  }
+  const np = Math.min(6, 1 + Math.floor(R / 1.2));
+  for (let k = 0; k < np; k++) { const th = rnd() * 2 * Math.PI, f = 0.35 + rnd() * 0.45, r = townRAt(sh, th) * f; parks.push([t.x + Math.cos(th) * r, t.y + Math.sin(th) * r, R * (0.05 + rnd() * 0.05)]); }
+  sh.fab = { main, minor, est, parks, old };
+  return sh.fab;
+}
+const TOWN_FILL = { core: 'rgba(170,112,90,.55)', inner: 'rgba(190,140,112,.42)', outer: 'rgba(204,166,134,.34)' };
+// Towns are painted into the map tiles (cached), under the railways and free roads; only a jammed town's red
+// outline and its spire are drawn each frame.
+function gPoly(g, P) { g.beginPath(); P.forEach((q, k) => (k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.closePath(); }
+function gLines(g, list, view) {
+  g.beginPath();
+  for (const L of list) {
+    let on = false; for (const q of L) if (q[0] > view[0] && q[0] < view[2] && q[1] > view[1] && q[1] < view[3]) { on = true; break; }
+    if (on) L.forEach((q, k) => (k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])));
+  }
+}
+function paintTowns(g, b, view, px) {
+  for (let i = 0; i < S.towns.length; i++) {
+    const t = S.towns[i], R = townR(t), sh = townShape(i), ext = R * 2.7;
+    if (t.x + ext < view[0] || t.x - ext > view[2] || t.y + ext < view[1] || t.y - ext > view[3]) continue;
+    gPoly(g, shapePts(t, sh)); g.fillStyle = b < 7 ? 'rgba(176,96,66,.2)' : TOWN_FILL.outer; g.fill();
+    g.strokeStyle = 'rgba(140,72,48,.4)'; g.lineWidth = 1 * px; g.stroke();
+    if (b >= 3) {
+      if (b >= 7) { gPoly(g, shapePts(t, sh, 0.62)); g.fillStyle = TOWN_FILL.inner; g.fill(); }
+      gPoly(g, shapePts(t, sh, 0.32)); g.fillStyle = TOWN_FILL.core; g.fill();
+    }
+    if (b >= 7) { paintStreets(g, b, view, px, i, sh, t); continue; }
+    if (R * b < 14) continue;
+    const list = TOWN_BLOCKS[i], k = clamp(b / 10, 0.6, 1.4);
+    g.fillStyle = '#c9a189'; g.strokeStyle = 'rgba(110,70,50,.55)'; g.lineWidth = 0.7 * px;
+    for (const bl of list) {
+      if (bl.d > R * 1.6) break;
+      if (bl.d > townRAt(sh, bl.a) * 0.95) continue;
+      const x = t.x + Math.cos(bl.a) * bl.d, y = t.y + Math.sin(bl.a) * bl.d;
+      if (x < view[0] || x > view[2] || y < view[1] || y > view[3]) continue;
+      const w = Math.max(2 * px, bl.s * k), h = w * bl.q;
+      g.save(); g.translate(x, y); g.rotate(bl.rot); g.fillRect(-w / 2, -h / 2, w, h); g.strokeRect(-w / 2, -h / 2, w, h); g.restore();
+    }
+  }
+}
+function paintStreets(g, b, view, px, i, sh, t) {
+  const fab = townFabric(i, sh), kw = clamp(b / 12, 0.7, 2);
+  for (const [x, y, r] of fab.parks) { g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fillStyle = 'rgba(134,164,108,.85)'; g.fill(); }
+  if (b >= 16) {                                           // terraces along the older streets, semis with gaps on the estates
+    const off = 0.075, hw = Math.max(1.4 * px, 0.07);
+    const rows = (list, col, dash) => { g.strokeStyle = col; g.lineWidth = hw; g.setLineDash(dash); g.beginPath();
+      for (const L of list) for (const sd of [-1, 1]) { const P = offPtsW(L, off * sd); P.forEach((q, k) => (k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); }
+      g.stroke(); g.setLineDash([]); };
+    rows(fab.minor, '#a97a62', [hw * 3.2, hw * 0.35]);
+    rows(fab.est, '#c99d7f', [hw * 0.9, hw * 1.1]);
+  }
+  gLines(g, fab.minor, view); g.strokeStyle = 'rgba(110,90,70,.5)'; g.lineWidth = 1.9 * kw * px; g.stroke(); g.strokeStyle = '#f6efdf'; g.lineWidth = 1.1 * kw * px; g.stroke();
+  gLines(g, fab.est, view); g.strokeStyle = 'rgba(110,90,70,.45)'; g.lineWidth = 1.8 * kw * px; g.stroke(); g.strokeStyle = '#f8f3e6'; g.lineWidth = 1 * kw * px; g.stroke();
+  gLines(g, fab.main, view); g.strokeStyle = 'rgba(90,70,55,.7)'; g.lineWidth = 3.4 * kw * px; g.stroke(); g.strokeStyle = '#f2d9a0'; g.lineWidth = 2.2 * kw * px; g.stroke();
+  const q = 4 * kw * px;
+  g.fillStyle = '#efe4cc'; g.fillRect(t.x - q, t.y - q, q * 2, q * 2); g.strokeStyle = 'rgba(90,70,55,.7)'; g.lineWidth = 1 * px; g.strokeRect(t.x - q, t.y - q, q * 2, q * 2);
+}
+function offPtsW(P, d) {
+  const n = P.length, out = new Array(n);
+  for (let k = 0; k < n; k++) { const p0 = P[Math.max(0, k - 1)], p1 = P[Math.min(n - 1, k + 1)]; let dx = p1[0] - p0[0], dy = p1[1] - p0[1]; const L = Math.hypot(dx, dy) || 1; out[k] = [P[k][0] - dy / L * d, P[k][1] + dx / L * d]; }
+  return out;
+}
+// when a town's shape changes, repaint only the tiles around it
+function clearTilesNear(x, y, r) {
+  for (const [key] of tiles) { const [b, tx, ty] = key.split(':').map(Number), tw = TILE / b; if ((tx + 1) * tw < x - r || tx * tw > x + r || (ty + 1) * tw < y - r || ty * tw > y + r) continue; tiles.delete(key); }
+  OVERVIEW = null;
+}
+function drawTownAreas() {
+  const z = cam.z;
+  for (let i = 0; i < S.towns.length; i++) {
+    const t = S.towns[i], R = townR(t), rp = R * z;
+    if (rp < 3 || !onScreen(t.x, t.y, rp * 2.6 + 10)) continue;
+    const prev = TSHAPE[i], sh = townShape(i);
+    if (prev && prev !== sh) clearTilesNear(t.x, t.y, Math.max(R, prev.R) * 2.8);
+    const ratio = centreDelay(i) / centreBase(i), hot = clamp((ratio - 1.2) / 0.5, 0, 1);
+    if (hot > 0.05) { fillPoly(shapePts(t, sh)); ctx.strokeStyle = `rgba(200,60,40,${0.4 + hot * 0.5})`; ctx.lineWidth = 1.5 + hot * 1.5; ctx.stroke(); }
+    if (z < 7 && rp >= 16) { const s = w2s(t.x, t.y); ctx.fillStyle = '#5b3a2a'; ctx.fillRect(s[0] - 2.5, s[1] - 3, 5, 6); ctx.beginPath(); ctx.moveTo(s[0] - 3, s[1] - 3); ctx.lineTo(s[0], s[1] - 11); ctx.lineTo(s[0] + 3, s[1] - 3); ctx.closePath(); ctx.fill(); }
+  }
+}
+
+// ---- cuttings and embankments: tapered hachures, broad end at the top of the slope ----
+function drawEarthworks(r, w) {
+  if (cam.z < 6 || !r._an || (!r._an.cuts && !r._an.fills)) return;
+  ctx.fillStyle = 'rgba(110,84,52,.55)';
+  for (const [list, cut] of [[r._an.cuts || [], true], [r._an.fills || [], false]]) for (const e of list) {
+    const a = w2s(e.p0[0], e.p0[1]), b = w2s(e.p1[0], e.p1[1]), dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); if (L < 6) continue;
+    const ux = dx / L, uy = dy / L, nx = -uy, ny = ux, o = w / 2 + 2.5, len = clamp(cam.z * 0.35, 4, 9);
+    for (let s = 3; s < L - 2; s += 4) for (const sd of [-1, 1]) {
+      const x = a[0] + ux * s + nx * o * sd, y = a[1] + uy * s + ny * o * sd, ex = x + nx * len * sd, ey = y + ny * len * sd;
+      const [bx, by, tx, ty] = cut ? [ex, ey, x, y] : [x, y, ex, ey];
+      ctx.beginPath(); ctx.moveTo(bx - ux * 1.2, by - uy * 1.2); ctx.lineTo(bx + ux * 1.2, by + uy * 1.2); ctx.lineTo(tx, ty); ctx.closePath(); ctx.fill();
+    }
+  }
+}
+// a bridge or viaduct deck up close: shadow, parapets, and the road's own lanes carried across
+function drawDeck(r, p0, p1, w, col, oc) {
+  const a = w2s(p0[0], p0[1]), b = w2s(p1[0], p1[1]);
+  ctx.lineCap = 'butt';
+  ctx.strokeStyle = 'rgba(30,36,44,.28)'; ctx.lineWidth = w + 6; ctx.beginPath(); ctx.moveTo(a[0] + 2.5, a[1] + 3); ctx.lineTo(b[0] + 2.5, b[1] + 3); ctx.stroke();
+  ctx.strokeStyle = '#2a3440'; ctx.lineWidth = w + 5; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+  ctx.lineCap = 'round';
+  drawRoadBody(r, [[p0, p1]], w, col, oc, false);
+}
+// toll points through the ages: a toll house and gate, then booths under a canopy, then an overhead gantry
+function tollEra() { const y = yNow(); return y < 1950 ? 0 : y < 2008 ? 1 : 2; }
+function drawPlaza(s, nx, ny, w, era, z) {
+  const ux = ny, uy = -nx;
+  if (era === 2) {
+    ctx.strokeStyle = '#2a3440'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(s[0] - nx * (w / 2 + 5), s[1] - ny * (w / 2 + 5)); ctx.lineTo(s[0] + nx * (w / 2 + 5), s[1] + ny * (w / 2 + 5)); ctx.stroke();
+    for (const sd of [-1, 1]) { ctx.fillStyle = '#2a3440'; ctx.fillRect(s[0] + nx * (w / 2 + 5) * sd - 1.6, s[1] + ny * (w / 2 + 5) * sd - 1.6, 3.2, 3.2); }
+    ctx.fillStyle = '#f2c95c'; ctx.fillRect(s[0] - 1.5, s[1] - 1.5, 3, 3);
+    return;
+  }
+  const half = w / 2 + 5, depth = clamp(z * 0.5, 5, 12);
+  ctx.save(); ctx.translate(s[0], s[1]); ctx.rotate(Math.atan2(uy, ux));
+  ctx.fillStyle = '#6a7078'; ctx.fillRect(-depth, -half, depth * 2, half * 2);
+  ctx.fillStyle = '#3a4048'; ctx.fillRect(-depth * 0.35, -half - 1, depth * 0.7, half * 2 + 2);
+  const n = Math.max(2, Math.round(half / 3.5));
+  ctx.fillStyle = '#f4ecd8'; for (let i = 0; i < n; i++) { const y = -half + (i + 0.5) * (half * 2 / n); ctx.fillRect(-1.2, y - 1, 2.4, 2); }
+  ctx.fillStyle = '#c0392b'; ctx.fillRect(-depth * 0.35, -half - 1, depth * 0.7, 1.2);
+  ctx.restore();
+}
+// period colours for cars
+const CAR_ERA = [
+  [1905, ['#1a1a1a', '#2b2b2b', '#1f3b57', '#4a1f1f', '#2f4f2f', '#3b2f22']],
+  [1946, ['#e8e0c8', '#9cb8c9', '#2f4f2f', '#7a1f1f', '#c9b48a', '#3b3b3b', '#8fb09a']],
+  [1968, ['#d9822b', '#c9a227', '#6b4a2b', '#7d9a3a', '#b8342e', '#e8e0c8', '#2a5d8f']],
+  [1985, ['#b8342e', '#f2f2ee', '#1f3b57', '#2a2a2a', '#8a9099', '#2a5d8f', '#5a6b3a']],
+  [2003, ['#b9bec4', '#8a9099', '#2a2a2a', '#f2f2ee', '#2a5d8f', '#6d1f2a', '#4a5560']],
+];
+function carColNow() { const y = yNow(); let list = CAR_ERA[0][1]; for (const [yy, l] of CAR_ERA) if (y >= yy) list = l; return list[Math.floor(Math.random() * list.length)]; }
 
 /* =============================== SOUND ============================== */
 // Small interface sounds made with Web Audio, no sound files. Off switch in the menu.
@@ -6003,6 +6413,7 @@ function paintMap(g, b, ox, oy, wk, hk, dpr) {
   for (const br of M.borders) g.stroke(polyPath(br.pts, false));
   for (const br of M.irishBorder) g.stroke(polyPath(br, false));
   g.setLineDash([]);
+  paintTowns(g, b, view, px);   // 6.4: towns under the railways and free roads
   // railways: black with white dashes
   if (b >= 0.4) for (const l of LINES) {
     if (l.type !== 'rail' || !inBox(l.bb, view)) continue;
@@ -6115,7 +6526,7 @@ function partialPath(pts, cum, s0, s1) {
   for (let i = 1; i < pts.length; i++) if (cum[i] > s0 && cum[i] < s1) { const s = w2s(pts[i][0], pts[i][1]); ctx.lineTo(s[0], s[1]); }
   const b = pointAt(pts, cum, s1), sb = w2s(b[0], b[1]); ctx.lineTo(sb[0], sb[1]);
 }
-function roadWidth(r) { return (2.2 + r.lanes * 1.6 + r.std * 0.5) * clamp(cam.z / 6, 0.6, 1.7); }
+function roadWidth(r) { return (2.2 + r.lanes * 1.6 + r.std * 0.5) * clamp(cam.z / 6, 0.6, 1.7) * clamp(1 + (cam.z - 10) / 12, 1, 1.8); }   // wider up close to show the lanes
 const PLAIN_CHIP = new Set(['#2a3b4b', '#fffaf0', '#f4ecd8', '#ffffff', '#fff']);
 function chip(x, y, txt, bg, fg) {
   ctx.font = '700 10.5px Caslon,Georgia,serif'; const band = bg && !PLAIN_CHIP.has(String(bg).toLowerCase()) ? bg : null, tw = ctx.measureText(txt).width + 10 + (band ? 4 : 0);
@@ -6137,9 +6548,10 @@ function draw() {
     if (t) { linePath(t.pts); ctx.setLineDash([8, 6]); ctx.strokeStyle = '#7d4bb3'; ctx.lineWidth = 4; ctx.stroke(); ctx.setLineDash([]); }
   }
   drawHistoricMarkers();
-  for (const r of S.roads) drawRoad(r);
-  for (const r of S.roads) drawVehicles(r);
-  drawJunctions();
+  RINGS.length = 0; corridorOffsets(); prepJunctionRings(); drawJunctionsUnder();   // 6.4
+  for (const r of S.roads) withCorridor(r, drawRoad);
+  for (const r of S.roads) withCorridor(r, drawVehicles);
+  if (!drawJunctionsOver()) drawJunctions();
   drawProblemPins();
   drawPreview();
   drawLabels();
@@ -6175,32 +6587,7 @@ function drawCostOverlay() {
     ctx.fillStyle = costColour(CONFIG.ground[townGround(t.pop)]); ctx.globalAlpha = 0.8; ctx.fill(); ctx.globalAlpha = 1;
   }
 }
-function drawTownAreas() {
-  const z = cam.z;
-  for (let i = 0; i < S.towns.length; i++) {
-    const t = S.towns[i], r = townR(t) * z;
-    if (r < 3 || !onScreen(t.x, t.y, r + 10)) continue;
-    const s = w2s(t.x, t.y);
-    const ratio = centreDelay(i) / centreBase(i), hot = clamp((ratio - 1.2) / 0.5, 0, 1);
-    ctx.beginPath(); ctx.arc(s[0], s[1], r, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(${176 + hot * 40},${96 - hot * 30},${66 - hot * 20},0.2)`; ctx.fill();
-    ctx.strokeStyle = hot > 0.05 ? `rgba(200,60,40,${0.4 + hot * 0.5})` : 'rgba(140,72,48,.4)'; ctx.lineWidth = hot > 0.05 ? 1.5 + hot * 1.5 : 1; ctx.stroke();
-    if (r < 16) continue;
-    // building blocks, revealed as the town grows
-    const R = townR(t), list = TOWN_BLOCKS[i], k = clamp(z / 10, 0.6, 1.4);
-    ctx.fillStyle = '#c9a189'; ctx.strokeStyle = 'rgba(110,70,50,.55)'; ctx.lineWidth = 0.7;
-    for (const bl of list) {
-      if (bl.d > R * 0.95) break;
-      const x = t.x + Math.cos(bl.a) * bl.d, y = t.y + Math.sin(bl.a) * bl.d, p = w2s(x, y);
-      if (p[0] < -10 || p[0] > W + 10 || p[1] < -10 || p[1] > H + 10) continue;
-      const w = Math.max(2, bl.s * z * k), h = w * bl.q;
-      ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(bl.rot); ctx.fillRect(-w / 2, -h / 2, w, h); ctx.strokeRect(-w / 2, -h / 2, w, h); ctx.restore();
-    }
-    // church spire at the centre
-    ctx.fillStyle = '#5b3a2a'; ctx.fillRect(s[0] - 2.5, s[1] - 3, 5, 6);
-    ctx.beginPath(); ctx.moveTo(s[0] - 3, s[1] - 3); ctx.lineTo(s[0], s[1] - 11); ctx.lineTo(s[0] + 3, s[1] - 3); ctx.closePath(); ctx.fill();
-  }
-}
+// drawTownAreas: see p22.js (6.4)
 function drawHistoricMarkers() {
   if (cam.z < 0.7) return;
   for (const h of M.historic) {
@@ -6225,7 +6612,7 @@ function drawRoad(r) {
   const arcs = r.kind === 'bypass' ? r._an.arcs : [r.pts];
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   if (!sel && roadFaded(r)) return drawFaded(arcs, w);   // version 6: one thing at a time
-  if (mapView() === 'traffic' && r.status !== 'act' && r.status !== 'build') col = capCol(r);
+  const flat = mapView() === 'traffic' && r.status !== 'act' && r.status !== 'build'; if (flat) col = capCol(r);
   if (sel) for (const a of arcs) { linePath(a); ctx.strokeStyle = 'rgba(242,201,92,.55)'; ctx.lineWidth = w + 10; ctx.stroke(); }
   if (r.status === 'act' || r.status === 'build') {
     for (const a of arcs) {
@@ -6243,25 +6630,18 @@ function drawRoad(r) {
     if (!oc || sel || z > 3) { const m = pointAt(pts, cum, L / 2), s = w2s(m[0], m[1]); chip(s[0], s[1] - w - 9, (oc ? coShort(r) + ' · ' : '') + label, oc || '#2a3b4b', '#f4ecd8'); }
     return;
   }
-  for (const a of arcs) { linePath(a); ctx.strokeStyle = oc || '#fffaf0'; ctx.lineWidth = w + (oc ? 4 : 3); ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke(); }
-  if (r.lanes > 1) for (const a of arcs) { linePath(a); ctx.strokeStyle = 'rgba(255,250,235,.85)'; ctx.lineWidth = 0.9; ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]); }
-  if (r.kind === 'road') { for (const run of r._an.runs) drawWaterCrossing(run, w, col); for (const st of r._an.structs || []) drawLandStruct(st, w, col); }
-  if (z >= 1.5) for (const c of r._an.crossings) drawCrossingIcon(c, w, z > 12 || (sel && z > 5));
+  const tr = r.kind === 'road' ? trimEnds(r) : null, bodyArcs = tr && (tr[0] > 0 || tr[1] < L) ? [slicePts(pts, cum, tr[0], tr[1])] : arcs;
+  drawRoadBody(r, bodyArcs, w, col, oc, flat);   // 6.4: carriageways and markings by standard (p22.js)
+  drawRoadEnds(r, w);
+  if (r.kind === 'road') { drawEarthworks(r, w); for (const run of r._an.runs) drawWaterCrossing(run, w, col, r, oc, flat); for (const st of r._an.structs || []) drawLandStruct(st, w, col, r, oc, flat); }
+  if (z >= 1.5) for (const c of r._an.crossings) drawCrossingIcon(c, w, sel && z > 5);   // prices only on the chosen road
   if (z >= 1.5 && r.xo) for (const x of r.xo) drawCrossingIcon({ x: x[0], y: x[1], ang: x[2], cls: 'over' }, w, false);
   if (r.kind === 'road' && z >= 3) { drawTollBooth(r, 0); drawTollBooth(r, 1); }
   const bad = !isOpen(r), works = r.status === 'works';
-  if (bad || works) for (const a of arcs) { linePath(a); ctx.setLineDash([5, 5]); ctx.strokeStyle = bad ? '#d63c2f' : '#e98a2b'; ctx.lineWidth = Math.max(2, w * 0.6); ctx.stroke(); ctx.setLineDash([]); }
+  if (bad || works) for (const a of bodyArcs) { linePath(a); ctx.setLineDash([5, 5]); ctx.strokeStyle = bad ? '#d63c2f' : '#e98a2b'; ctx.lineWidth = Math.max(2, w * (roadDetail() ? 0.3 : 0.6)); ctx.stroke(); ctx.setLineDash([]); }
   if (bad && r.closedWhy === 'gale') { const m = roadMid(r), s = w2s(m[0], m[1]); drawGale(s[0], s[1] - w - 12); }
-  const svc = Object.keys(r.services);
-  if (svc.length && z > 2.5) {
-    svc.forEach((k, i) => {
-      const p = pointAt(pts, cum, L * (0.3 + i * 0.2)), s = w2s(p[0], p[1]);
-      const c = { petrol: '#c0392b', cafe: '#2e7d4f', garage: '#2a5d8f' }[k], letter = { petrol: 'P', cafe: 'C', garage: 'G' }[k];
-      ctx.beginPath(); ctx.arc(s[0], s[1] - w - 7, 6.5, 0, Math.PI * 2); ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
-      ctx.fillStyle = '#fff'; ctx.font = 'bold 8.5px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(letter, s[0], s[1] - w - 6.5);
-    });
-  }
-  if (sel || z > 14) {
+  drawServiceAreas(r, w);   // 6.4
+  if (sel) {
     const m = pointAt(pts, cum, L * 0.5), s = w2s(m[0], m[1]);
     const txt = (oc ? coShort(r) + ' · ' : '') + (r.contract && r.contract.type === 'shadow' ? 'shadow toll' : fmtD(r.tollCar) + ' · ' + effLimit(r) + ' mph');
     chip(s[0], s[1] + w + 10, txt, oc || '#fffaf0', oc ? '#fff' : '#2a3440');
@@ -6294,7 +6674,7 @@ function hatch(a, b, col) {
   for (let s = step / 2; s < L; s += step) { const x = p[0] + ux * s, y = p[1] + uy * s; ctx.moveTo(x - nx * hw - ux * 2.5, y - ny * hw - uy * 2.5); ctx.lineTo(x + nx * hw + ux * 2.5, y + ny * hw + uy * 2.5); }
   ctx.stroke();
 }
-function drawWaterCrossing(run, w, col) {
+function drawWaterCrossing(run, w, col, r, oc, flat) {
   const a = w2s(run.p0[0], run.p0[1]), b = w2s(run.p1[0], run.p1[1]), dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
   ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
   if (run.kind === 'tunnel') {
@@ -6310,7 +6690,8 @@ function drawWaterCrossing(run, w, col) {
     ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(g[0] + nx * hgt, g[1] + ny * hgt); ctx.lineTo(g[0], g[1]); ctx.stroke();
     ctx.fillStyle = col; ctx.fillRect(g[0] - 3, g[1] - 2, 6, 4);
   } else {
-    ctx.strokeStyle = '#2a3440'; ctx.lineWidth = w + 5; ctx.stroke(); ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = w + 2; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke();
+    if (r && !flat && roadDetail()) drawDeck(r, run.p0, run.p1, w, col, oc);
+    else { ctx.strokeStyle = '#2a3440'; ctx.lineWidth = w + 5; ctx.stroke(); ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = w + 2; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke(); }
     const step = Math.max(7, 0.8 * cam.z); ctx.strokeStyle = '#2a3440'; ctx.lineWidth = 1.4;
     for (let s = step / 2; s < L; s += step) { const x = a[0] + ux * s, y = a[1] + uy * s, o = w / 2 + 2.5; ctx.beginPath(); ctx.moveTo(x + nx * o, y + ny * o); ctx.lineTo(x + nx * (o + 3), y + ny * (o + 3)); ctx.moveTo(x - nx * o, y - ny * o); ctx.lineTo(x - nx * (o + 3), y - ny * (o + 3)); ctx.stroke(); }
   }
@@ -6354,6 +6735,7 @@ function drawCrossingIcon(c, w, showCost) {
 function drawTollBooth(r, end) {
   const L = r._cum[r._cum.length - 1], n = end ? r.b : r.a, d = isTownNode(n) ? clamp(townR(S.towns[n]) + 0.4, 0.3, L * 0.3) : clamp(0.35, 0.1, L * 0.3);
   const p = pointAt(r._pts, r._cum, end ? L - d : d), s = w2s(p[0], p[1]), nx = -Math.sin(p[2]), ny = Math.cos(p[2]), w = roadWidth(r);
+  if (cam.z >= 8 && (tollEra() > 0 || r.std >= 3)) return drawPlaza(s, nx, ny, w, tollEra(), cam.z);   // 6.4: plazas and gantries
   ctx.strokeStyle = '#c0392b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(s[0] - nx * (w / 2 + 3), s[1] - ny * (w / 2 + 3)); ctx.lineTo(s[0] + nx * (w / 2 + 3), s[1] + ny * (w / 2 + 3)); ctx.stroke();
   const hx = s[0] + nx * (w / 2 + 9), hy = s[1] + ny * (w / 2 + 9);
   ctx.fillStyle = '#f4ecd8'; ctx.strokeStyle = '#5b3a2a'; ctx.lineWidth = 1.2;
@@ -6381,10 +6763,11 @@ function drawVehicles(r) {
   if (!r._dots.length || !r._pts || r._pts.length < 2) return;
   const view = mapView(); if (view === 'traffic' || roadFaded(r)) return;
   const thin = view !== 'all' && cam.z < 1.2;   // zoomed out: a few dots per road
-  const w = roadWidth(r), off = Math.max(1.2, w * 0.27), sprites = cam.z >= 2.5, k = clamp(cam.z / 10, 0.75, 1.5), links = dotLinks(r);
+  const w = roadWidth(r), off = Math.max(1.2, w * 0.27), sprites = cam.z >= 2.5, k = clamp(cam.z / 10, 0.75, 1.5), links = dotLinks(r), tr = trimEnds(r);
   for (let di = 0; di < r._dots.length; di++) {
     const d = r._dots[di]; if (thin && di % 4) continue;
-    const Lk = links[d.k] || links[0], p = pointAt(r._pts, r._cum, Lk.s0 + d.t * (Lk.s1 - Lk.s0)), s = w2s(p[0], p[1]);
+    const Lk = links[d.k] || links[0], sAt = Lk.s0 + d.t * (Lk.s1 - Lk.s0); if (sAt < tr[0] || sAt > tr[1]) continue;
+    const p = pointAt(r._pts, r._cum, sAt), s = w2s(p[0], p[1]);
     if (s[0] < -10 || s[0] > W + 10 || s[1] < -10 || s[1] > H + 10) continue;
     const head = p[2] + (d.dir < 0 ? Math.PI : 0), lx = Math.sin(head) * off, ly = -Math.cos(head) * off;   // keep left
     const x = s[0] + lx, y = s[1] + ly;
@@ -6395,7 +6778,7 @@ function drawVehicles(r) {
     }
     ctx.save(); ctx.translate(x, y); ctx.rotate(head); ctx.scale(k, k);
     if (d.kind === 'car') { ctx.fillStyle = d.col; roundRect(-2.7, -1.35, 5.4, 2.7, 0.9); ctx.fill(); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(-0.9, -1.0, 2, 2); }
-    else if (d.kind === 'lorry') { ctx.fillStyle = '#7a5a3a'; ctx.fillRect(-4, -1.6, 5.4, 3.2); ctx.fillStyle = '#e0702a'; ctx.fillRect(1.7, -1.5, 2.2, 3); }
+    else if (d.kind === 'lorry') { if (S.m >= 660) { ctx.fillStyle = '#d9d6cc'; ctx.fillRect(-6, -1.6, 8.2, 3.2); ctx.fillStyle = d.col; ctx.fillRect(2.6, -1.5, 2.4, 3); } else { ctx.fillStyle = '#7a5a3a'; ctx.fillRect(-4, -1.6, 5.4, 3.2); ctx.fillStyle = '#e0702a'; ctx.fillRect(1.7, -1.5, 2.2, 3); } }
     else { ctx.fillStyle = '#b8342e'; ctx.fillRect(-4.2, -1.5, 8.4, 3); ctx.fillStyle = '#f6e7c8'; ctx.fillRect(-3.6, -0.5, 7, 1); }
     ctx.restore();
   }
@@ -6430,7 +6813,7 @@ function drawLabels() {
       const x0 = al === 'left' ? x : al === 'right' ? x - tw : x - tw / 2;
       if (!free(x0 - 2, y - fs / 2 - 1, x0 + tw + 2, y - fs / 2 + h + 1)) continue;
       ctx.font = font; ctx.textAlign = al; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(250,245,230,.92)'; ctx.strokeText(t.name, x, y); ctx.fillStyle = '#2b2118'; ctx.fillText(t.name, x, y);
-      if (sub) { const f2 = `500 ${fs - 3}px system-ui,sans-serif`, tx = fmtNum(t.pop) + 'k'; ctx.font = f2; ctx.lineWidth = 3; ctx.strokeText(tx, x, y + fs * 0.95); ctx.fillStyle = '#6b5a48'; ctx.fillText(tx, x, y + fs * 0.95); }
+      if (sub) { const f2 = `500 ${fs - 3}px system-ui,sans-serif`, g10 = townGrowthArrow(t), tx = fmtNum(t.pop) + 'k' + (g10 ? ' ' + g10.c : ''); ctx.font = f2; ctx.lineWidth = 3; ctx.strokeText(tx, x, y + fs * 0.95); ctx.fillStyle = g10 ? g10.col : '#6b5a48'; ctx.fillText(tx, x, y + fs * 0.95); }
       break;
     }
   }
@@ -6525,7 +6908,7 @@ function updateAnim(dt) {
       const lv = !isOpen(r) ? 0 : links.length === 1 ? veh : lvOK ? r.lv[Lk.k] * veh / Math.max(1, r.cars + 2 * r.lorries) : veh;
       const target = lv > 5 ? clamp(Math.round(lv / 110 * Math.max(0.3, Math.sqrt(Lk.frac))), 1, 45) : 0;
       let have = 0; for (const d of r._dots) if (d.k === Lk.k) have++;
-      for (; have < target; have++) { const lorry = rand() < r.lorries / Math.max(1, veh); r._dots.push({ k: Lk.k, t: rand(), dir: rand() < 0.5 ? 1 : -1, kind: lorry ? 'lorry' : rand() < 0.08 ? 'bus' : 'car', col: pick(CAR_COLS) }); }
+      for (; have < target; have++) { const lorry = rand() < r.lorries / Math.max(1, veh); r._dots.push({ k: Lk.k, t: rand(), dir: rand() < 0.5 ? 1 : -1, kind: lorry ? 'lorry' : rand() < 0.08 ? 'bus' : 'car', col: carColNow() }); }
       if (have > target) { let drop = have - target; r._dots = r._dots.filter((d) => !(d.k === Lk.k && drop-- > 0)); }
     }
     if (!gs) continue;
@@ -6567,7 +6950,7 @@ function panTo(x, y, z) {
 }
 
 // a tunnel through high ground (dashed, with portals) or a viaduct across a valley (arches)
-function drawLandStruct(st, w, col) {
+function drawLandStruct(st, w, col, r, oc, flat) {
   const a = w2s(st.p0[0], st.p0[1]), b = w2s(st.p1[0], st.p1[1]), dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
   ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
   if (st.kind === 'tunnel') {
@@ -6575,7 +6958,8 @@ function drawLandStruct(st, w, col) {
     ctx.strokeStyle = '#2a3440'; ctx.lineWidth = 1.6;
     for (const [p, sgn] of [[a, 1], [b, -1]]) { ctx.beginPath(); ctx.arc(p[0], p[1], w / 2 + 3, Math.atan2(uy, ux) + (sgn > 0 ? -Math.PI / 2 : Math.PI / 2), Math.atan2(uy, ux) + (sgn > 0 ? Math.PI / 2 : Math.PI * 1.5)); ctx.stroke(); }
   } else {
-    ctx.strokeStyle = '#2a3440'; ctx.lineWidth = w + 5; ctx.stroke(); ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = w + 2; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke();
+    if (r && !flat && roadDetail()) drawDeck(r, st.p0, st.p1, w, col, oc);
+    else { ctx.strokeStyle = '#2a3440'; ctx.lineWidth = w + 5; ctx.stroke(); ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = w + 2; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke(); }
     const step = Math.max(6, 0.6 * cam.z), o = w / 2 + 2; ctx.strokeStyle = '#2a3440'; ctx.lineWidth = 1.2;
     for (let s = step / 2; s < L - step / 2; s += step) { const x = a[0] + ux * s, y = a[1] + uy * s; ctx.beginPath(); ctx.arc(x + nx * o, y + ny * o, step / 2 - 0.5, Math.atan2(ny, nx) - Math.PI / 2 + Math.PI, Math.atan2(ny, nx) + Math.PI / 2 + Math.PI); ctx.stroke(); }
   }
@@ -7436,7 +7820,7 @@ function panelGoals() {
   return h;
 }
 function panelMenu() {
-  return `<div class="ph">Menu</div><div class="sub">${esc(myName())} · Toll Order version 6.3 · ${DIF().name}</div>
+  return `<div class="ph">Menu</div><div class="sub">${esc(myName())} · Toll Order version 6.4 · ${DIF().name}</div>
   <div class="btns" style="flex-direction:column">${btn('Standing: opinion and government', 'standing', {}, 'full')}${standalone() ? '' : btn('Play full screen', 'full', {}, 'full')}${btn(`Sound: ${SND.on ? 'on' : 'off'}`, 'soundToggle', {}, 'full')}${btn(`Contract notices: ${noticesPopUp() ? 'pop up and pause' : 'telegram only'}`, 'noticesToggle', {}, 'full')}${btn('Rename company', 'rename', {}, 'full')}${btn('Building costs', 'help', {}, 'full')}${btn('Jump to region', 'regions', {}, 'full')}${btn('Save game', 'saveNow', {}, 'full')}${btn('How to play', 'tutorial', {}, 'full')}${btn('New game', 'askNewGame', {}, 'full bad')}</div>
   <div class="sec"><h4>Tips</h4><div class="note">Hold a finger on the map to survey the ground. The £ map button shades the whole country by build cost. Long routes between big towns earn the most, but town land, bog, hills and estuaries are expensive and risky. Start a road on one of your own roads to make a branch. Each journey pays a share of the time it saves, split between the roads it uses, so roads that join up through junctions, towns and bypasses earn from the traffic they carry together. Towns grow with the roads that serve them, and bigger, busier towns send more traffic, so serving them well pays twice over. Tax takes a share of profit each January; building earns allowances against it. Keep your bridges in order: a cheap structures policy saves money now and costs far more later. Keep cash back for overruns. Watch the rivals in Companies: an aggressive rival will undercut a road that competes with theirs. Fair tolls and safe roads win public opinion, and the government listens to the public, especially before an election. The game saves every January and when you leave.</div></div><div class="sec"><h4>Map</h4><div class="note">Coast and lakes © OpenStreetMap contributors (ODbL), via geo-maps. Rivers and canals: contains OS data © Crown copyright and database right (OS Open Rivers, Open Government Licence). Railways and some lochs: Natural Earth. Woods, moors and hills drawn by hand for the game.</div></div>`;
 }
