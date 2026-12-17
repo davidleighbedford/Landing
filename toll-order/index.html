@@ -445,7 +445,7 @@ table.cardt{width:100%;border-collapse:collapse;margin:4px 0}table.cardt td{padd
     <div id="startBtns"></div>
     <div id="startRes"></div>
     <div id="startNote" class="startnote"></div>
-    <div class="ver">Version 6.4</div>
+    <div class="ver">Version 6.5</div>
     <div class="rose" id="rose"></div>
   </div>
 </div>
@@ -551,17 +551,17 @@ const CONFIG = {
   trunkCarMph: 22, trunkLorryMph: 16, trunkCap: 7000,
   lorryMaxMph: 20,
   bprCap: 3,                             // how slow congested roads can get (x capacity)
-  townDelayBase: 2, townDelaySqrt: 0.8, townCapBase: 6500, townCapPerK: 6,
+  townDelayBase: 2, townDelaySqrt: 0.8, townCapBase: 6500, townCapPerK: 6, townBprCap: 2.15,   // 6.5: a jammed centre is at most about 4x slower (was 13x)
   bypassTransitFactor: 0.6,
   // ---- TOWNS AND THEIR ECONOMIES (version 6.3) ----
   // The towns' total follows Great Britain's census (1905 = 1). Each town's share moves with its access: how much
   // population and output it can reach, and how cheaply (time, tolls, jams), compared with the free roads alone.
   // Building and upkeep grow dearer faster than prices from the 1970s: land compensation, public inquiries,
   // environmental work, safety rules and traffic management for works under traffic. DIFFICULTY costs scales the rise.
-  costCreep: [[1905, 1], [1970, 1], [1980, 1.08], [1995, 1.2], [2010, 1.3], [2030, 1.4]],
+  costCreep: [[1905, 1], [1970, 1], [1980, 1.1], [1995, 1.3], [2010, 1.55], [2030, 1.75]],
   popIndex: [[1905, 1], [1911, 1.06], [1921, 1.11], [1931, 1.16], [1939, 1.21], [1951, 1.27], [1961, 1.33], [1971, 1.40], [1981, 1.42], [1991, 1.45], [2001, 1.49], [2011, 1.59], [2021, 1.69], [2030, 1.75]],
   // the great cities lose people to suburbs and new towns after the war, then recover (towns over bigCityFrom thousand in 1905)
-  bigCity: [[1905, 1], [1939, 1], [1951, 0.97], [1961, 0.92], [1971, 0.84], [1981, 0.77], [1991, 0.74], [2001, 0.74], [2011, 0.77], [2021, 0.79], [2030, 0.8]], bigCityFrom: 500,
+  bigCity: [[1905, 1], [1939, 1], [1951, 0.97], [1961, 0.92], [1971, 0.84], [1981, 0.77], [1991, 0.74], [2001, 0.73], [2011, 0.755], [2021, 0.77], [2030, 0.78]], bigCityFrom: 500,
   accessDecay: 1.5, accessTerminal: 10, accessMax: 2.2,     // access weights towns by (minutes + 10)^-1.5; the gain is capped at 2.2 times
   popAccessExp: 0.55, econAccessExp: 0.35,                  // 2.2 times the access: about 50% more people, 30% more output per head
   popLagMonths: 180, econLagMonths: 120,                    // people follow over about fifteen years, output over ten
@@ -1100,12 +1100,17 @@ function analyseLines(lines, std = 0, choices = {}, opt = {}) {
   res.snowProne = (res.km.moor + res.km.mountains) / L > 0.25;
   res.galeProne = res.runs.some((r) => r.kind !== 'tunnel');
   res.designCap = (ew ? ew.steepFrac > 0.3 : res.mtnFrac > 0.15) ? CONFIG.mountainDesignCap : 99;
-  // sharp bends where a winding road changes direction limit its design speed (new plans only)
+  // sharp bends limit design speed (new plans only). 6.5: judged by the largest curve that fits each change of direction
+  // (half of the shorter straight either side), against desirable minimum radii in the style of the DMRB: 720 m for
+  // 70 mph, 510 m for 60, 360 m for 50, 255 m for 45, 180 m for 35. A gentle curve drawn as many short pieces is not a bend.
   res.bendCap = 99;
   if (terrain) for (const pts of lines) for (let i = 1; i < pts.length - 1; i++) {
-    const a1 = Math.atan2(pts[i][1] - pts[i - 1][1], pts[i][0] - pts[i - 1][0]), a2 = Math.atan2(pts[i + 1][1] - pts[i][1], pts[i + 1][0] - pts[i][0]);
-    let th = Math.abs(a2 - a1) * 180 / Math.PI; if (th > 180) th = 360 - th;
-    res.bendCap = Math.min(res.bendCap, th > 70 ? 30 : th > 40 ? 35 : th > 20 ? 45 : 99);
+    const p0 = pts[i - 1], p1 = pts[i], p2 = pts[i + 1], s1 = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), s2 = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+    if (s1 < 0.005 || s2 < 0.005) continue;
+    let th = Math.abs(Math.atan2(p2[1] - p1[1], p2[0] - p1[0]) - Math.atan2(p1[1] - p0[1], p1[0] - p0[0])); if (th > Math.PI) th = 2 * Math.PI - th;
+    if (th < 0.01) continue;
+    const R = th > 3.1 ? 0 : Math.min(s1, s2) / 2 / Math.tan(th / 2);
+    res.bendCap = Math.min(res.bendCap, R >= 0.72 ? 99 : R >= 0.51 ? 60 : R >= 0.36 ? 50 : R >= 0.255 ? 45 : R >= 0.18 ? 35 : 30);
   }
   res.designCap = Math.min(res.designCap, res.bendCap);
   res.months = Math.ceil(CONFIG.buildMonthsBase + res.len / CONFIG.buildKmPerMonth + res.waterKm * CONFIG.waterMonthsPerKm +
@@ -1289,7 +1294,7 @@ function roadTime(r, c) {
   return r.len / (mph * 1.609) * 60 * bpr((r.vol || 0) / roadCap(r)) + (r._an ? r._an.delay + (c ? (r._an.climb || 0) / 200 : 0) : 0);   // lorries slow on long climbs
 }
 function centreBase(i) { return CONFIG.townDelayBase + CONFIG.townDelaySqrt * Math.sqrt(S.towns[i].pop); }
-function centreDelay(i) { const t = S.towns[i]; return centreBase(i) * bpr((t.thru || 0) / (CONFIG.townCapBase + t.pop * CONFIG.townCapPerK)); }
+function centreDelay(i) { const t = S.towns[i]; return centreBase(i) * bpr(Math.min(CONFIG.townBprCap, (t.thru || 0) / (CONFIG.townCapBase + t.pop * CONFIG.townCapPerK))); }
 // Through traffic round a bypass only uses the arc between its two roads, so any one stretch carries a share of it.
 function bypassShare(b) { return clamp(Math.PI * (b.R || 1) * CONFIG.bypassTransitFactor / Math.max(1, b.len), 0.2, 1); }
 function tripKm(r) { return r.kind === 'bypass' ? r.len * bypassShare(r) : r.len; }   // vehicle km on a road = vehicles x this
@@ -1404,7 +1409,7 @@ function assign(extra) {
   // access (6.3): what each town can reach with the toll roads, against the free roads alone
   const accW = towns.map((t) => t.pop * (t.econ || 1)), accT = CONFIG.accessTerminal, accA = -CONFIG.accessDecay;
   out.acc = new Float64Array(NT); out.acc0 = new Float64Array(NT);
-  const lx = towns.map((t) => Math.pow(t.econ || 1, CONFIG.econFreight * CONFIG.popExponent));   // lorries follow output
+  const lx = towns.map((t) => Math.pow(t.econ || 1, CONFIG.econFreight * CONFIG.popExponent) * Math.sqrt(t._ind ? t._ind.freight : 1));   // lorries follow output and industry
   for (let c = 0; c < 2; c++) {
     const vt = vot(c), pcu = c ? 2 : 1;
     const ec = new Map();
@@ -2377,6 +2382,7 @@ function rivalTry(co, i, j, pts, attack, host) {
   const budget = co.cash - 3000 * costIdx() + credit;
   const std = rivalStd();
   if (host && S.junctions.length >= CONFIG.rivalJunctionsMax) return 'skip';
+  pts = alignRoute(pts, std);   // 6.5: rivals' roads follow the land too
   const an = analyseRoute(pts, std, {}, host ? { endJ: [{ x: pts[0][0], y: pts[0][1], rn: roadName(host) }] } : {});
   if (!an.valid || an.runs.length) return 'skip';
   const rk = riskAssess(an, 'target', false, { std });
@@ -4652,7 +4658,7 @@ function commissionReport(lv) {
   // the better reports know your finances: a quick note may suggest anything, a full report roads a little beyond your means at most, a thorough study what you could raise even if the build overran
   const std = reportStd(), routes = [], means = Math.max(0, S.cash) + Math.max(0, loanLimit() - S.loan), reach = [Infinity, 1.3, 1.2][L.k];
   for (const [i, j] of pool.slice(0, L.cands)) {
-    const pts = [[T[i].x, T[i].y], [T[j].x, T[j].y]], an = analyseRoute(pts, std); if (!an.valid || an.runs.length > 1) continue;
+    const pts = alignRoute([[T[i].x, T[i].y], [T[j].x, T[j].y]], std), an = analyseRoute(pts, std); if (!an.valid || an.runs.length > 1) continue;
     if ((L.k === 2 ? riskAssess(an, 'target', false, { mine: true, std }).high : an.total * 1.15) > means * reach) continue;   // the study allows for overruns
     const hyp = hypRoad(pts, std, {}, i, j, 'preview', an), sg = suggestTolls(hyp, S.tariff ? S.tariff.lv : 0.5); hyp.tollCar = sg.car; hyp.tollLorry = sg.lorry;
     const v = assign(hyp).road.preview || { cars: 0, lorries: 0 }; setFlow(hyp, v);
@@ -5096,13 +5102,19 @@ async function startLaterGame(region, name, diff, era) {
   const mine = S.roads.find(isMine); if (mine) { const p = roadMid(mine); panTo(p[0], p[1], Math.max(cam.minZ, (H - VT - VB) / 160)); } else regionView(region);
   saveGame(); UI.running = true; updateGoalsUI(); updateViewBtn();
   letter(`${myName()}, ${era}`, `<p>You take over a going concern: ${S.roads.filter((r) => isMine(r) && isOpen(r)).length} toll roads, ${fmtMoney(S.cash)} in the bank and a credit grade of ${ratingOf(null)}. The chapter ends in ${CHAPTERS[S.chapter].to} with a scorecard.</p><p class="note">The upgrade programme in the Office looks after widening and standards at 30% of profit. Change it any time.</p>`, [{ label: 'Begin', act: 'closeModal', pri: true }], `You take over in ${era}.`);
-  v63Once();
+  v63Once(); v65Once();
 }
 const CHAPTER_ACTIONS = {
   finishGame: () => { closeModal(); finishGame(); },
   pickEra: (d) => { UI.pendingEra = +d.v; regionPicker(); },
 };
 
+// shown once on each device: version 6.5
+function v65Once() {
+  try { if (localStorage.getItem('tollOrder.seen65')) return; localStorage.setItem('tollOrder.seen65', '1'); } catch (e) { return; }
+  letter('New in version 6.5: roads that follow the land, industry and landmarks', `<p><b>Roads follow the land.</b> A new road bends round hills and along valleys and skirts other towns, like a real trunk road: a little longer, but gentler and often cheaper in the hills. Motor roads and motorways hold straighter than country roads. Water crossings stay where you put them, and you can still choose a straight line when you plan it. Bends now slow a road only where the curve is tight.</p><p><b>Industry.</b> Mills, pits, steelworks, shipyards, docks, car works, refineries, power stations and airports open and close as they did. While they work their towns do better and send more lorries; when they close the town suffers. A town's page lists them.</p><p><b>Landmarks</b> such as York Minster, Blackpool Tower and the Forth Bridge draw visitors, more as motoring for pleasure grows.</p><p class="note">Building and upkeep also grow dearer faster from the 1980s than before, so the later years stay a challenge. Version 6.4 redrew the roads and towns: zoom in to see lanes, junctions and streets.</p>`,
+    [{ label: 'Carry on', act: 'closeModal', pri: true }], 'New in version 6.5: roads follow the land; industry and landmarks.');
+}
 // shown once on each device, with the first game of version 6.3
 function v63Once() {
   try { if (localStorage.getItem('tollOrder.seen63')) return; localStorage.setItem('tollOrder.seen63', '1'); } catch (e) { return; }
@@ -5125,7 +5137,20 @@ function v6Letter() {
 // the rise from the 1970s is steeper on Hard and gentler on Easy (the early years are the same on every level)
 function costCreep(m = S ? S.m : 0) { return 1 + (tabAt(CONFIG.costCreep, yrOf(m)) - 1) * ((typeof DIF === 'function' && DIF().costs) || 1); }
 // A town's weight in the traffic model: people, with output per head lifting trips by its square root.
-function townMass(t) { return t.pop * Math.pow(t.econ || 1, CONFIG.econTrips); }
+// 6.5: plus visitors to its landmarks. Half their trips are new leisure travel; the other half are trips the country would
+// have made anyway, now drawn to the places worth visiting, so the rest of the map gives up that half.
+function townMass(t) { const k = S._visK == null ? townsIndRefresh() : S._visK; return (t.pop + (t._vis || 0)) * k * Math.pow(t.econ || 1, CONFIG.econTrips); }
+// Industry and visitors, once a year. Industry is measured against the national average, so it moves output and lorries
+// between towns rather than lifting the whole country.
+function townsIndRefresh(y = yNow()) {
+  const T = S.towns; let W = 0, E = 0, F = 0, V = 0;
+  T.forEach((t, i) => { t._ind = townIndustry(i, y); t._vis = townVisitors(i, y); const w = t.pop || t.pop0 || 1; W += w; E += w * t._ind.econ; F += w * t._ind.freight; V += t._vis; });
+  const e = E / Math.max(1, W), f = F / Math.max(1, W);
+  for (const t of T) t._ind = { econ: t._ind.econ / e, freight: t._ind.freight / f };
+  return (S._visK = W / Math.max(1, W + 0.5 * V));
+}
+// Big cities' size follows the big-city table; industry pulls people only to the smaller towns.
+function indPull(t) { return t.pop0 >= CONFIG.bigCityFrom ? 1 : Math.pow(t._ind ? t._ind.econ : 1, 0.8); }
 
 function townsInit() {
   for (let i = 0; i < S.towns.length; i++) {
@@ -5136,6 +5161,7 @@ function townsInit() {
     if (t.acc == null) t.acc = 1;
   }
   if (!S.pop0Tot) S.pop0Tot = S.towns.reduce((s, t) => s + t.pop0, 0);
+  if (S.m === 0) { townsIndRefresh(); for (const t of S.towns) if (t.econ === 1 && t.pm === 1) { t.econ = t._ind.econ; t.pm = indPull(t); } }   // 6.5: industry at the start
 }
 
 // The gain from roads, as the town page shows it: 1 means no better off than with the free roads alone.
@@ -5143,11 +5169,13 @@ function townAccess(t) { return clamp(t.acc == null ? 1 : t.acc, 1, CONFIG.acces
 function townsMonthly() {
   const T = S.towns, y = yNow();
   const P = S.pop0Tot * tabAt(CONFIG.popIndex, y), big = tabAt(CONFIG.bigCity, y);
+  // 6.5: industry and visitors, reckoned once a year
+  if (S.m % 12 === 0 || T[0]._ind == null || S._visK == null) { townsIndRefresh(y); if (S.m % 12 === 0 && S.m > 0) indNews(); }
   let den = 0;
   for (const t of T) {
-    const R = townAccess(t);
-    t.pm += (Math.pow(R, CONFIG.popAccessExp) - t.pm) / CONFIG.popLagMonths;
-    t.econ += (Math.pow(R, CONFIG.econAccessExp) - t.econ) / CONFIG.econLagMonths;
+    const R = townAccess(t), ie = t._ind ? t._ind.econ : 1;
+    t.pm += (Math.pow(R, CONFIG.popAccessExp) * indPull(t) - t.pm) / CONFIG.popLagMonths;
+    t.econ += (Math.pow(R, CONFIG.econAccessExp) * ie - t.econ) / CONFIG.econLagMonths;
     t._k = (t.pop0 >= CONFIG.bigCityFrom ? big : 1) * t.pm; den += t.pop0 * t._k;
   }
   for (const t of T) t.pop = P * t.pop0 * t._k / den;
@@ -5161,9 +5189,9 @@ function townPopNoRoads(i) {
 }
 // Output: people times output per head (national average 1).
 function townOutput(t) { return t.pop * (t.econ || 1); }
-function nationalOutputLift() {
+function nationalOutputLift() {   // the part owed to roads: industry only moves output between towns
   const T = S.towns, p = T.reduce((s, t) => s + t.pop, 0);
-  return T.reduce((s, t) => s + townOutput(t), 0) / Math.max(1, p);
+  return T.reduce((s, t) => s + townOutput(t) / (t._ind ? t._ind.econ : 1), 0) / Math.max(1, p);
 }
 
 /* ---- company tax (6.3) ---- */
@@ -5460,18 +5488,18 @@ const STR_ACTIONS = {
 /* ---- the town page (6.3) ---- */
 function townEconHTML(i) {
   const t = S.towns[i], ph = t.ph || [], p10 = ph.length >= 11 ? ph[0] : ph.length ? ph[0] : null, yrs = ph.length ? Math.min(10, ph.length - 1) : 0;
-  const ch = p10 && yrs >= 3 ? (t.pop / p10 - 1) * 100 : null, noRoads = townPopNoRoads(i), fromRoads = (t.pop / noRoads - 1) * 100;
+  const ch = p10 && yrs >= 3 ? (t.pop / p10 - 1) * 100 : null, noRoads = townPopNoRoads(i) * indPull(t), fromRoads = (t.pop / noRoads - 1) * 100;
   const e = (t.econ || 1) * 100, R = townAccess(t);
   let h = row('Output per head', `${Math.round(e)} <small>(national average 100)</small>`, e >= 108 ? 'goodt' : e < 100 ? 'warnt' : '');
   if (ch != null) h += row(`Growth, last ${yrs} years`, `${ch >= 0 ? '+' : ''}${ch.toFixed(1)}%`, ch < 0 ? 'badt' : ch > 8 ? 'goodt' : '');
-  h += row('Owed to the roads', `${fromRoads >= 0 ? '+' : ''}${Math.round(fromRoads)}% people, +${Math.round(e - 100 > 0 ? (t.econ - 1) * 100 : 0)}% output`, fromRoads > 3 ? 'goodt' : fromRoads < -3 ? 'warnt' : '');
+  h += row('Owed to the roads', `${fromRoads >= 0 ? '+' : ''}${Math.round(fromRoads)}% people, +${Math.round(Math.max(0, (t.econ || 1) / (t._ind ? t._ind.econ : 1) - 1) * 100)}% output`, fromRoads > 3 ? 'goodt' : fromRoads < -3 ? 'warnt' : '');
   h += `<div class="note">${R > 1.15 ? `Good roads put ${Math.round((R - 1) * 100)}% more of the country within easy reach than the free roads alone. People and business follow over the years.` : 'Few good roads reach this town, so it grows with the country but no faster. Fast, reliable, fairly priced roads would lift it.'}</div>`;
   return h;
 }
 // towns that prosper on a company's roads think well of it (up to 3 points of local opinion)
 function townsBoostFor(id) {
   const seen = new Set(); let W = 0, E = 0;
-  for (const r of S.roads) if (ownsRoad(r, id) && isOpen(r)) for (const n of [r.a, r.b]) if (n < S.towns.length && !seen.has(n)) { seen.add(n); const t = S.towns[n]; W += t.pop; E += t.pop * ((t.econ || 1) - 1); }
+  for (const r of S.roads) if (ownsRoad(r, id) && isOpen(r)) for (const n of [r.a, r.b]) if (n < S.towns.length && !seen.has(n)) { seen.add(n); const t = S.towns[n]; W += t.pop; E += t.pop * Math.max(0, (t.econ || 1) / (t._ind ? t._ind.econ : 1) - 1); }   // the part owed to roads, not industry
   return W ? Math.min(3, 12 * E / W) : 0;
 }
 // the finances page: tax
@@ -5897,6 +5925,369 @@ const CAR_ERA = [
   [2003, ['#b9bec4', '#8a9099', '#2a2a2a', '#f2f2ee', '#2a5d8f', '#6d1f2a', '#4a5560']],
 ];
 function carColNow() { const y = yNow(); let list = CAR_ERA[0][1]; for (const [yy, l] of CAR_ERA) if (y >= yy) list = l; return list[Math.floor(Math.random() * list.length)]; }
+/* ================= VERSION 6.5: ROADS THAT FOLLOW THE LAND ================= */
+// A new road between its ends and waypoints is laid out like an engineered trunk road: it keeps to gentle
+// gradients, bends round hills and along valleys, skirts other towns, and keeps its water crossings where the
+// straight line has them (so the bridges and tunnels the player plans stay put). Curves are smoothed to long
+// radii. Longer, but cheaper in the hills: build costs, structures and journey times all follow the line.
+// lenW: the weight on length itself, by standard. Faster roads value the time a detour costs, so they hold straighter
+// and pay for more cuttings and embankments; a country lane follows the lie of the land.
+const ALIGN = { corridor: 0.32, maxHalf: 16, gradeMw: 28, gradeRd: 40, townPen: 2.5, simplify: 0.7, minLand: 2.5, lenW: [1.5, 2, 2.5, 3, 3.5] };
+const ALIGN_CACHE = new Map();
+function alignOn(choices) { return !choices || choices.align !== 'straight'; }
+// the route through all control points (ends and waypoints)
+function alignRoute(ctrl, std = 0, ends = null) {
+  const key = std + '|' + ctrl.map((p) => p[0].toFixed(2) + ',' + p[1].toFixed(2)).join(';');
+  if (ALIGN_CACHE.has(key)) return ALIGN_CACHE.get(key);
+  const out = [ctrl[0]];
+  for (let i = 0; i < ctrl.length - 1; i++) out.push(...alignStretch(ctrl[i], ctrl[i + 1], std, ends).slice(1));
+  const res = out.map((p) => [+p[0].toFixed(3), +p[1].toFixed(3)]);
+  if (ALIGN_CACHE.size > 400) ALIGN_CACHE.clear();
+  ALIGN_CACHE.set(key, res);
+  return res;
+}
+// split the straight line at its water crossings; route each stretch of land between them
+function alignStretch(a, b, std, ends) {
+  const L = dist(a, b), n = Math.max(2, Math.ceil(L / 0.25)), pieces = [];
+  let land = isLandCell(cellAt(a[0], a[1])), start = a, lastLand = a;
+  for (let k = 1; k <= n; k++) {
+    const t = k / n, p = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], on = isLandCell(cellAt(p[0], p[1]));
+    if (land && !on) { pieces.push({ land: true, p0: start, p1: lastLand }); start = lastLand; land = false; }
+    else if (!land && on) { pieces.push({ land: false, p0: start, p1: p }); start = p; land = true; }
+    if (on) lastLand = p;
+  }
+  pieces.push({ land, p0: start, p1: b });
+  const out = [a];
+  for (const pc of pieces) {
+    const seg = pc.land && dist(pc.p0, pc.p1) >= ALIGN.minLand ? trunkRoute(pc.p0, pc.p1, std, ends) : null;
+    out.push(...(seg ? seg.slice(1) : [pc.p1]));
+  }
+  return out;
+}
+function trunkRoute(a, b, std, ends) {
+  const H = heights(), { w, h } = HG, R = routeGrid(), L = dist(a, b), half = clamp(ALIGN.corridor * L, 1.5, ALIGN.maxHalf);
+  const cell = (p) => [clamp(Math.floor(p[0] - HG.x0), 0, w - 1), clamp(Math.floor(p[1] - HG.y0), 0, h - 1)];
+  const [c0, r0] = cell(a), [c1, r1] = cell(b), s = c0 + r0 * w, goal = c1 + r1 * w;
+  if (s === goal) return null;
+  const ax = a[0] - HG.x0 - 0.5, ay = a[1] - HG.y0 - 0.5, dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1, half2 = half * half;
+  const gk = 1 / (std >= 3 ? ALIGN.gradeMw : ALIGN.gradeRd), lw = ALIGN.lenW[clamp(std | 0, 0, ALIGN.lenW.length - 1)];
+  // other towns' built-up areas cost more to cross
+  const towns = S.towns.map((t, i) => [t.x - HG.x0 - 0.5, t.y - HG.y0 - 0.5, townR(t) * 0.9, i]).filter((t) => Math.hypot(t[0] - ax, t[1] - ay) > t[2] + 0.5 && Math.hypot(t[0] - (ax + dx), t[1] - (ay + dy)) > t[2] + 0.5);
+  const run = ++R.run, G = R.g, ST = R.stamp, FR = R.from, heap = [];
+  const push = (f, i) => { heap.push([f, i]); let k = heap.length - 1; while (k > 0) { const p = (k - 1) >> 1; if (heap[p][0] <= heap[k][0]) break; [heap[p], heap[k]] = [heap[k], heap[p]]; k = p; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let k = 0; for (;;) { const l = 2 * k + 1, r = l + 1; let m = k; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === k) break; [heap[m], heap[k]] = [heap[k], heap[m]]; k = m; } } return top; };
+  ST[s] = run; G[s] = 0; FR[s] = -1; push(0, s);
+  let n = 0, found = false;
+  while (heap.length && n++ < 60000) {
+    const [f, i] = pop(); if (i === goal) { found = true; break; }
+    const gi = G[i]; if (f - lw * Math.hypot((i % w) - c1, Math.floor(i / w) - r1) > gi + 1e-9) continue;
+    const c = i % w, r = (i - c) / w;
+    for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
+      if (!ox && !oy) continue;
+      const nc = c + ox, nr = r + oy; if (nc < 0 || nr < 0 || nc >= w || nr >= h) continue;
+      const j = nc + nr * w;
+      let pen = 0;
+      if (j !== goal) {
+        if (!R.pass[j]) continue;
+        const px = nc - ax, py = nr - ay; let tt = (px * dx + py * dy) / L2; tt = tt < 0 ? 0 : tt > 1 ? 1 : tt;
+        const ex = px - tt * dx, ey = py - tt * dy; if (ex * ex + ey * ey > half2) continue;
+        for (const t of towns) if (Math.abs(t[0] - nc) < t[2] && Math.abs(t[1] - nr) < t[2] && Math.hypot(t[0] - nc, t[1] - nr) < t[2]) { pen = ALIGN.townPen; break; }
+      }
+      const step = ox && oy ? 1.414 : 1, g = Math.abs(H[j] - H[i]) / step * gk;
+      const ng = gi + step * (lw + g * g * 2 + g + 0.35 * R.base[j] + pen);
+      if (ST[j] !== run || ng < G[j]) { ST[j] = run; G[j] = ng; FR[j] = i; push(ng + lw * Math.hypot(nc - c1, nr - r1), j); }
+    }
+  }
+  if (!found) return null;
+  const cells = []; for (let i = goal; i !== s; i = FR[i]) cells.push(i); cells.reverse();
+  const raw = [a, ...cells.slice(0, -1).map((i) => [HG.x0 + (i % w) + 0.5, HG.y0 + Math.floor(i / w) + 0.5]), b];
+  // the same costs along any line, sampled each kilometre, to check the smoothed line still beats the straight one
+  const cix = (x, y) => clamp(Math.floor(x - HG.x0), 0, w - 1) + clamp(Math.floor(y - HG.y0), 0, h - 1) * w;
+  const price = (P) => {
+    let c = 0;
+    for (let i = 1; i < P.length; i++) {
+      const p = P[i - 1], q = P[i], d = dist(p, q), n = Math.max(1, Math.round(d)), st = d / n; let h0 = H[cix(p[0], p[1])];
+      for (let k = 1; k <= n; k++) {
+        const x = p[0] + (q[0] - p[0]) * k / n, y = p[1] + (q[1] - p[1]) * k / n, j = cix(x, y), g = Math.abs(H[j] - h0) / Math.max(0.3, st) * gk; h0 = H[j];
+        let pen = 0; for (const t of towns) if (Math.hypot(t[0] - (x - HG.x0 - 0.5), t[1] - (y - HG.y0 - 0.5)) < t[2]) { pen = ALIGN.townPen; break; }
+        c += st * (lw + g * g * 2 + g + 0.35 * R.base[j] + pen);
+      }
+    }
+    return c;
+  };
+  const straight = price([a, b]);
+  // long-radius curves, ends kept (the faster the road, the longer the straights between bends); if smoothing cuts a
+  // corner over water, smooth less. A line no cheaper than the straight one is not worth its extra length.
+  for (const [tol, passes] of [[ALIGN.simplify * (1 + 0.2 * std), 3], [ALIGN.simplify, 3], [0.35, 2], [0.2, 0]]) {
+    let pts = rdp(raw, tol);
+    for (let k = 0; k < passes; k++) {
+      const o = [pts[0]];
+      for (let i = 0; i < pts.length - 1; i++) { const p = pts[i], q = pts[i + 1]; o.push([p[0] * 0.75 + q[0] * 0.25, p[1] * 0.75 + q[1] * 0.25], [p[0] * 0.25 + q[0] * 0.75, p[1] * 0.25 + q[1] * 0.75]); }
+      o.push(pts[pts.length - 1]); pts = o;
+    }
+    pts = rdp(pts, 0.05);
+    if (overLand(pts)) return price(pts) < straight * 0.97 ? pts : null;
+  }
+  return null;
+}
+// every 0.2 km on land (the ends may sit at a water crossing)
+function overLand(P) {
+  for (let i = 1; i < P.length; i++) {
+    const a = P[i - 1], b = P[i], n = Math.max(1, Math.ceil(dist(a, b) / 0.2));
+    for (let k = i === 1 ? 1 : 0; k < n; k++) { const t = k / n, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t; if (!isLandCell(cellAt(x, y))) return false; }
+  }
+  return true;
+}
+function polyLen(P) { let s = 0; for (let i = 1; i < P.length; i++) s += dist(P[i - 1], P[i]); return s; }
+/* ================= VERSION 6.5: INDUSTRY AND LANDMARKS ================= */
+// Industries come and go with history. While they work they lift their town's output per head (and so its
+// trips), send lorries, and draw people; as they decline and close the town loses that, over the years the
+// economy takes to adjust. Landmarks draw visitors, more of them as leisure motoring grows.
+
+const IND_KIND = {
+  mill:      { name: 'Mills', econ: 0.08, freight: 0.3 },
+  pit:       { name: 'Coal pits', econ: 0.08, freight: 0.5 },
+  steel:     { name: 'Steelworks', econ: 0.1, freight: 0.6 },
+  yard:      { name: 'Shipyards', econ: 0.08, freight: 0.2 },
+  docks:     { name: 'Docks', econ: 0.08, freight: 0.8 },
+  cars:      { name: 'Car works', econ: 0.1, freight: 0.4 },
+  kilns:     { name: 'Potteries', econ: 0.06, freight: 0.3 },
+  power:     { name: 'Power station', econ: 0.03, freight: 0.3 },
+  refinery:  { name: 'Oil refinery', econ: 0.05, freight: 0.6 },
+  chem:      { name: 'Chemical works', econ: 0.06, freight: 0.5 },
+  air:       { name: 'Airport', econ: 0.06, freight: 0.2 },
+  finance:   { name: 'Offices and banks', econ: 0.1, freight: 0 },
+  science:   { name: 'Science and research', econ: 0.08, freight: 0 },
+  oil:       { name: 'North Sea oil base', econ: 0.12, freight: 0.4 },
+  naval:     { name: 'Naval dockyard', econ: 0.06, freight: 0.1 },
+  ferry:     { name: 'Ferry port', econ: 0.04, freight: 0.8 },
+  fishing:   { name: 'Fishing port', econ: 0.05, freight: 0.3 },
+  aero:      { name: 'Aero works', econ: 0.07, freight: 0.1 },
+};
+// [town, kind, opens, starts to decline, closes (0 = still working), name]
+const INDUSTRY = [
+  ['London', 'docks', 1905, 1967, 1981, 'London docks'], ['London', 'cars', 1931, 1990, 2002, 'Dagenham car works'], ['London', 'air', 1946, 0, 0, 'Heathrow'], ['London', 'finance', 1986, 0, 0, 'The City after the Big Bang'],
+  ['Glasgow', 'yard', 1905, 1960, 1990, 'Clyde shipyards'], ['Glasgow', 'steel', 1957, 1980, 1992, 'Ravenscraig'], ['Glasgow', 'pit', 1905, 1950, 1970, 'Lanarkshire pits'], ['Glasgow', 'air', 1966, 0, 0, 'Glasgow Airport'],
+  ['Liverpool', 'docks', 1905, 1966, 1985, 'Liverpool docks'], ['Liverpool', 'cars', 1963, 0, 0, 'Halewood car works'],
+  ['Manchester', 'mill', 1905, 1955, 1980, 'Cotton mills'], ['Manchester', 'docks', 1905, 1970, 1982, 'Manchester docks'], ['Manchester', 'air', 1938, 0, 0, 'Ringway'],
+  ['Birmingham', 'cars', 1905, 1975, 2005, 'Longbridge'], ['Birmingham', 'air', 1939, 0, 0, 'Elmdon airport'],
+  ['Leeds', 'mill', 1905, 1955, 1985, 'Clothing and woollen mills'], ['Leeds', 'pit', 1905, 1984, 1994, 'Yorkshire pits'], ['Leeds', 'power', 1966, 2010, 2016, 'Ferrybridge'], ['Leeds', 'finance', 1990, 0, 0, 'Banks and offices'],
+  ['Sheffield', 'steel', 1905, 1975, 1995, 'Steelworks'], ['Sheffield', 'pit', 1905, 1984, 1994, 'South Yorkshire pits'],
+  ['Belfast', 'yard', 1905, 1965, 2003, 'Harland and Wolff'], ['Belfast', 'mill', 1905, 1950, 1975, 'Linen mills'],
+  ['Bristol', 'docks', 1905, 1970, 0, 'Avonmouth docks'], ['Bristol', 'aero', 1910, 0, 0, 'Filton aero works'],
+  ['Edinburgh', 'finance', 1980, 0, 0, 'Banks and insurers'],
+  ['Bradford', 'mill', 1905, 1955, 1985, 'Woollen mills'],
+  ['Hull', 'docks', 1905, 1975, 0, 'Hull docks'], ['Hull', 'fishing', 1905, 1970, 1980, 'Trawler fleet'],
+  ['Nottingham', 'pit', 1905, 1985, 2015, 'Nottinghamshire pits'], ['Nottingham', 'power', 1968, 2015, 2022, 'Ratcliffe power station'],
+  ['Stoke', 'kilns', 1905, 1956, 1975, 'Bottle kilns'], ['Stoke', 'pit', 1905, 1985, 1998, 'North Staffordshire pits'],
+  ['Newcastle', 'yard', 1905, 1965, 1988, 'Tyne shipyards'], ['Newcastle', 'pit', 1905, 1960, 1994, 'Durham and Northumberland pits'],
+  ['Leicester', 'mill', 1905, 1970, 2000, 'Hosiery and knitwear mills'],
+  ['Portsmouth', 'naval', 1905, 1981, 0, 'Naval dockyard'],
+  ['Bolton', 'mill', 1905, 1955, 1980, 'Cotton mills'],
+  ['Cardiff', 'docks', 1905, 1930, 1964, 'Coal docks'], ['Cardiff', 'steel', 1905, 1970, 1978, 'East Moors steelworks'],
+  ['Dundee', 'mill', 1905, 1950, 1999, 'Jute mills'], ['Dundee', 'yard', 1905, 1960, 1981, 'Shipyards'],
+  ['Aberdeen', 'fishing', 1905, 1970, 1990, 'Fishing fleet'], ['Aberdeen', 'oil', 1971, 2015, 0, 'North Sea oil base'],
+  ['Sunderland', 'yard', 1905, 1965, 1988, 'Wear shipyards'], ['Sunderland', 'pit', 1905, 1980, 1993, 'Durham pits'], ['Sunderland', 'cars', 1986, 0, 0, 'Nissan car works'],
+  ['Blackburn', 'mill', 1905, 1955, 1980, 'Cotton mills'],
+  ['Preston', 'mill', 1905, 1955, 1980, 'Cotton mills'], ['Preston', 'aero', 1948, 0, 0, 'Warton aero works'],
+  ['Birkenhead', 'yard', 1905, 1975, 1993, 'Cammell Laird'],
+  ['Plymouth', 'naval', 1905, 1990, 0, 'Devonport dockyard'],
+  ['Derby', 'aero', 1908, 0, 0, 'Rolls-Royce'], ['Derby', 'cars', 1992, 0, 0, 'Toyota car works'], ['Derby', 'power', 1957, 1990, 1999, 'Willington power station'],
+  ['Southampton', 'docks', 1905, 0, 0, 'Southampton docks'], ['Southampton', 'refinery', 1951, 0, 0, 'Fawley refinery'],
+  ['Swansea', 'steel', 1951, 1980, 0, 'Port Talbot steelworks'], ['Swansea', 'refinery', 1921, 1985, 1998, 'Llandarcy refinery'], ['Swansea', 'pit', 1905, 1960, 1990, 'South Wales pits'],
+  ['Huddersfield', 'mill', 1905, 1955, 1985, 'Woollen mills'],
+  ['Middlesbrough', 'steel', 1905, 1975, 2015, 'Teesside steelworks'], ['Middlesbrough', 'chem', 1926, 1990, 0, 'Billingham and Wilton chemical works'],
+  ['Northampton', 'mill', 1905, 1960, 1990, 'Boot and shoe factories'],
+  ['York', 'power', 1974, 2020, 0, 'Drax power station'],
+  ['Reading', 'science', 1980, 0, 0, 'Technology firms'],
+  ['Coventry', 'cars', 1905, 1975, 2006, 'Car works'],
+  ['Ipswich', 'docks', 1967, 0, 0, 'Felixstowe container port'],
+  ['Newport', 'steel', 1962, 1990, 2001, 'Llanwern steelworks'], ['Newport', 'docks', 1905, 1930, 1965, 'Coal docks'], ['Newport', 'pit', 1905, 1960, 1989, 'Valleys pits'],
+  ['Warrington', 'chem', 1905, 1980, 0, 'Wire and chemical works'],
+  ['Wigan', 'pit', 1905, 1950, 1970, 'Wigan pits'], ['Wigan', 'mill', 1905, 1955, 1980, 'Cotton mills'],
+  ['Oxford', 'cars', 1913, 0, 0, 'Cowley car works'], ['Oxford', 'science', 1960, 0, 0, 'Science park'],
+  ['Cambridge', 'science', 1970, 0, 0, 'Science and technology'],
+  ['Derry', 'mill', 1905, 1970, 1990, 'Shirt factories'],
+  ['Chester', 'refinery', 1924, 0, 0, 'Stanlow refinery'],
+  ['Stranraer', 'ferry', 1905, 0, 0, 'Ferry to Larne'], ['Holyhead', 'ferry', 1905, 0, 0, 'Ferry to Ireland'], ['Larne', 'ferry', 1905, 0, 0, 'Ferry to Stranraer'],
+  ['Chatham', 'naval', 1905, 1981, 1984, 'Naval dockyard'],
+  ['Dover', 'ferry', 1905, 1994, 0, 'Channel ferries'],
+  ['Grimsby', 'fishing', 1905, 1970, 1980, 'Fishing fleet'],
+  ['Stirling', 'refinery', 1924, 0, 0, 'Grangemouth refinery'],
+  ['Dunfermline', 'pit', 1905, 1985, 1990, 'Fife pits'], ['Dunfermline', 'naval', 1916, 1995, 0, 'Rosyth dockyard'],
+  ['Paisley', 'mill', 1905, 1960, 1993, 'Thread mills'], ['Paisley', 'cars', 1963, 1975, 1981, 'Linwood car works'],
+  ['Dumbarton', 'yard', 1905, 1960, 1963, 'Denny shipyard'],
+];
+// [town, name, look, appeal 1 to 5, from, offset x, offset y (km, for places just outside the town)]
+const LANDMARKS = [
+  ['London', 'Tower Bridge', 'towerbridge', 5, 1894], ['Edinburgh', 'Edinburgh Castle', 'castle', 5, 1100], ['York', 'York Minster', 'minster', 4, 1472],
+  ['Bath', 'The Roman Baths', 'temple', 4, 1897], ['Brighton', 'The Royal Pavilion and the piers', 'pavilion', 4, 1823], ['Liverpool', 'The Royal Liver Building', 'liver', 3, 1911],
+  ['Preston', 'Blackpool Tower', 'lattice', 4, 1894, -21.5, -5], ['Cardiff', 'Cardiff Castle', 'castle', 3, 1100], ['Stirling', 'Stirling Castle', 'castle', 3, 1100],
+  ['Chester', 'The Rows and the city walls', 'walls', 3, 1300], ['Oxford', 'The Radcliffe Camera', 'dome', 3, 1749], ['Cambridge', "King's College Chapel", 'chapel', 3, 1515],
+  ['Lincoln', 'Lincoln Cathedral', 'cathedral', 2, 1311], ['Norwich', 'Norwich Cathedral', 'cathedral', 2, 1145], ['Exeter', 'Exeter Cathedral', 'cathedral', 2, 1400],
+  ['Gloucester', 'Gloucester Cathedral', 'cathedral', 2, 1499], ['Carlisle', 'Carlisle Castle', 'castle', 2, 1100], ['Newcastle', 'The Tyne Bridge', 'arch', 2, 1928],
+  ['Bristol', 'Clifton Suspension Bridge', 'suspension', 3, 1864], ['Glasgow', 'Kelvingrove', 'dome', 2, 1901], ['Belfast', 'Belfast City Hall', 'dome', 2, 1906],
+  ['Dover', 'Dover Castle and the white cliffs', 'castle', 3, 1100], ['Portsmouth', 'HMS Victory', 'ship', 3, 1922], ['Plymouth', "Smeaton's Tower on the Hoe", 'lighthouse', 2, 1884],
+  ['Coventry', 'Coventry Cathedral', 'cathedral', 2, 1962], ['Inverness', 'Loch Ness and Urquhart Castle', 'castle', 3, 1100, -9, 8], ['Douglas', 'The TT races', 'flag', 3, 1907],
+  ['Ryde', 'Osborne House', 'palace', 2, 1904, 3, 1], ['Derry', 'The city walls', 'walls', 2, 1619], ['Manchester', 'Manchester Town Hall', 'clock', 1, 1877], ['Leeds', 'Leeds Town Hall', 'clock', 1, 1858],
+  ['Dunfermline', 'The Forth Bridge', 'cantilever', 3, 1890, 6, 2],
+];
+let IND = null, LMK = null;
+function indInit() {
+  const byName = new Map(S.towns.map((t, i) => [t.name, i]));
+  IND = INDUSTRY.map(([town, kind, from, dec, to, name], k) => ({ k, ti: byName.get(town), kind, from, dec, to, name })).filter((x) => x.ti != null);
+  LMK = LANDMARKS.map(([town, name, look, appeal, from, ox, oy]) => ({ ti: byName.get(town), name, look, appeal, from, ox: ox || 0, oy: oy || 0 })).filter((x) => x.ti != null);
+}
+// how fully an industry is working this year: ramping up over five years, declining to nothing at closure
+function indState(x, y = yNow()) {
+  if (y < x.from) return 0;
+  const up = clamp((y - x.from) / 5 + (x.from <= 1905 ? 1 : 0), 0, 1);
+  if (!x.dec || y < x.dec) return up;
+  if (!x.to) return up * clamp(1 - 0.5 * (y - x.dec) / 25, 0.5, 1);    // declining but still working
+  return up * clamp(1 - (y - x.dec) / Math.max(1, x.to - x.dec), 0, 1);
+}
+function townIndustry(i, y) {
+  if (!IND) indInit();
+  let econ = 1, freight = 1;
+  for (const x of IND) if (x.ti === i) { const s = indState(x, y), K = IND_KIND[x.kind]; econ *= 1 + K.econ * s; freight *= 1 + K.freight * s; }
+  return { econ, freight };
+}
+// leisure motoring: visitors to landmarks grow with the car
+function leisure(y = yNow()) { return y < 1920 ? 0.4 : y < 1950 ? 0.4 + (y - 1920) / 30 * 0.6 : y < 1975 ? 1 + (y - 1950) / 25 * 0.6 : Math.min(2.2, 1.6 + (y - 1975) / 30 * 0.6); }
+function townVisitors(i, y = yNow()) {
+  if (!LMK) indInit();
+  let v = 0; for (const l of LMK) if (l.ti === i && y >= l.from) v += l.appeal * 15 * leisure(y);
+  return v;   // thousand people's worth of trips
+}
+
+// ---- where things sit: industries on the edge of town (by the water for docks and yards), landmarks near the centre ----
+const WATERY = new Set(['docks', 'yard', 'ferry', 'fishing', 'naval', 'oil']);
+function indPos(x) {
+  if (x._p) return x._p;
+  const t = S.towns[x.ti], R = townR(t), rnd = srand(x.k * 7717 + 11);
+  let best = null;
+  if (WATERY.has(x.kind)) {
+    for (let a = 0; a < 32; a++) { const th = a / 32 * 2 * Math.PI; for (let r = 0.3 * R; r < 2.4 * R + 3; r += 0.25) { if (!isLandCell(cellAt(t.x + Math.cos(th) * r, t.y + Math.sin(th) * r))) { if (!best || r < best[1]) best = [th, r - 0.4]; break; } } }
+  }
+  const same = IND.filter((y) => y.ti === x.ti), n = same.indexOf(x);
+  const th = best ? best[0] + n * 0.35 : rnd() * 2 * Math.PI + n * 2.1, r = best ? Math.max(0.4, best[1]) : R * (0.95 + 0.3 * rnd()) + 0.6;
+  return (x._p = [t.x + Math.cos(th) * r, t.y + Math.sin(th) * r]);
+}
+function lmkPos(l) { const t = S.towns[l.ti], R = townR(t); return l.ox || l.oy ? [t.x + l.ox, t.y + l.oy] : [t.x - R * 0.35, t.y - R * 0.3]; }
+// ---- drawing ----
+const INK = '#3a3530', CREAM = '#f6efdf';
+function smoke(x, y, k) { const t = performance.now() / 900; ctx.fillStyle = 'rgba(120,115,110,.35)'; for (let i = 0; i < 3; i++) { const f = (t + i / 3) % 1; ctx.beginPath(); ctx.arc(x + f * 5 * k, y - f * 8 * k, (1 + f * 2.2) * k, 0, 6.3); ctx.fill(); } }
+function chimney(x, y, h, k, live) { ctx.fillStyle = INK; ctx.fillRect(x - 0.9 * k, y - h * k, 1.8 * k, h * k); if (live) smoke(x, y - h * k, k); }
+function drawIndIcon(kind, x, y, k, s, closed) {
+  ctx.save(); ctx.globalAlpha = closed ? 0.45 : 1; const live = s > 0.05 && !closed, col = closed ? '#8e8880' : INK;
+  ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1 * k; ctx.lineJoin = 'round';
+  const box = (bx, by, w, h, f = CREAM) => { ctx.fillStyle = f; ctx.fillRect(bx, by, w, h); ctx.strokeRect(bx, by, w, h); ctx.fillStyle = col; };
+  switch (kind) {
+    case 'mill': box(x - 6 * k, y - 4 * k, 10 * k, 5 * k); for (let i = 0; i < 4; i++) ctx.fillRect(x - 5 * k + i * 2.4 * k, y - 3 * k, 1 * k, 1 * k); chimney(x + 5.5 * k, y + 1 * k, 10, k, live); break;
+    case 'pit': ctx.beginPath(); ctx.moveTo(x - 4 * k, y + 1 * k); ctx.lineTo(x, y - 8 * k); ctx.lineTo(x + 4 * k, y + 1 * k); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y - 8 * k, 2 * k, 0, 6.3); ctx.stroke();
+      ctx.fillStyle = closed ? '#9a9a90' : '#4a4540'; ctx.beginPath(); ctx.moveTo(x + 3 * k, y + 1 * k); ctx.lineTo(x + 8 * k, y - 4 * k); ctx.lineTo(x + 13 * k, y + 1 * k); ctx.fill(); break;
+    case 'steel': box(x - 7 * k, y - 3 * k, 6 * k, 4 * k); ctx.fillRect(x - 0.5 * k, y - 8 * k, 3.5 * k, 9 * k); ctx.fillRect(x + 3.5 * k, y - 6 * k, 2.5 * k, 7 * k); if (live) { ctx.fillStyle = 'rgba(240,140,40,.8)'; ctx.beginPath(); ctx.arc(x + 1.2 * k, y - 9 * k, 1.6 * k, 0, 6.3); ctx.fill(); } chimney(x + 7.5 * k, y + 1 * k, 11, k, live); break;
+    case 'yard': ctx.beginPath(); ctx.moveTo(x - 7 * k, y + 1 * k); ctx.lineTo(x - 7 * k, y - 9 * k); ctx.lineTo(x + 7 * k, y - 9 * k); ctx.lineTo(x + 7 * k, y + 1 * k); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x - 5 * k, y - 1 * k); ctx.quadraticCurveTo(x, y + 3 * k, x + 5 * k, y - 1 * k); ctx.closePath(); ctx.fillStyle = closed ? '#a09a90' : '#7a5040'; ctx.fill(); ctx.stroke(); break;
+    case 'docks': case 'ferry': case 'fishing': case 'naval': {
+      box(x - 7 * k, y - 1 * k, 14 * k, 3 * k, '#cfc4ae');
+      if (kind === 'docks') { ctx.beginPath(); ctx.moveTo(x - 3 * k, y - 1 * k); ctx.lineTo(x - 3 * k, y - 9 * k); ctx.lineTo(x + 3 * k, y - 7 * k); ctx.stroke(); }
+      const hull = kind === 'naval' ? '#6a7078' : kind === 'fishing' ? '#3f6f86' : '#2a3440';
+      ctx.fillStyle = closed ? '#a09a90' : hull; ctx.beginPath(); ctx.moveTo(x - 6 * k, y + 3 * k); ctx.lineTo(x + 6 * k, y + 3 * k); ctx.lineTo(x + 4.5 * k, y + 5.5 * k); ctx.lineTo(x - 4.5 * k, y + 5.5 * k); ctx.fill();
+      if (kind === 'ferry') { ctx.fillStyle = '#f6efdf'; ctx.fillRect(x - 3 * k, y + 1 * k, 5 * k, 2 * k); ctx.fillStyle = '#c0392b'; ctx.fillRect(x - 0.5 * k, y - 0.5 * k, 1.6 * k, 1.8 * k); }
+      break; }
+    case 'cars': case 'aero': box(x - 8 * k, y - 3 * k, 16 * k, 5 * k); ctx.beginPath(); for (let i = 0; i < 4; i++) { const bx = x - 8 * k + i * 4 * k; ctx.moveTo(bx, y - 3 * k); ctx.lineTo(bx + 4 * k, y - 6 * k); ctx.lineTo(bx + 4 * k, y - 3 * k); } ctx.stroke();
+      if (kind === 'aero') { ctx.beginPath(); ctx.moveTo(x - 4 * k, y + 5 * k); ctx.lineTo(x + 4 * k, y + 5 * k); ctx.moveTo(x, y + 3 * k); ctx.lineTo(x, y + 7 * k); ctx.stroke(); } break;
+    case 'kilns': for (let i = -1; i <= 1; i++) { const bx = x + i * 4.5 * k; ctx.beginPath(); ctx.moveTo(bx - 2 * k, y + 1 * k); ctx.quadraticCurveTo(bx - 2.6 * k, y - 4 * k, bx - 0.6 * k, y - 7 * k); ctx.lineTo(bx + 0.6 * k, y - 7 * k); ctx.quadraticCurveTo(bx + 2.6 * k, y - 4 * k, bx + 2 * k, y + 1 * k); ctx.closePath(); ctx.fillStyle = closed ? '#c8bfae' : '#b98a74'; ctx.fill(); ctx.stroke(); if (live) smoke(bx, y - 7 * k, k * 0.8); } break;
+    case 'power': for (const bx of [x - 4 * k, x + 2 * k]) { ctx.beginPath(); ctx.moveTo(bx - 2.8 * k, y + 1 * k); ctx.quadraticCurveTo(bx - 1.2 * k, y - 4 * k, bx - 2 * k, y - 8 * k); ctx.lineTo(bx + 2 * k, y - 8 * k); ctx.quadraticCurveTo(bx + 1.2 * k, y - 4 * k, bx + 2.8 * k, y + 1 * k); ctx.closePath(); ctx.fillStyle = '#d8d2c4'; ctx.fill(); ctx.stroke(); if (live) { ctx.fillStyle = 'rgba(240,240,236,.8)'; ctx.beginPath(); ctx.arc(bx, y - 10 * k, 2.4 * k, 0, 6.3); ctx.fill(); } } chimney(x + 7 * k, y + 1 * k, 13, k, false); break;
+    case 'refinery': case 'chem': case 'oil': for (const [bx, r] of [[-5, 2.4], [-0.5, 2], [3.5, 1.6]]) { ctx.beginPath(); ctx.arc(x + bx * k, y - r * k, r * k, 0, 6.3); ctx.fillStyle = '#e6dccb'; ctx.fill(); ctx.stroke(); }
+      ctx.fillStyle = col; ctx.fillRect(x + 6 * k, y - 10 * k, 1.4 * k, 10 * k); if (live && kind !== 'chem') { ctx.fillStyle = 'rgba(240,140,40,.85)'; ctx.beginPath(); ctx.arc(x + 6.7 * k, y - 11 * k, 1.3 * k, 0, 6.3); ctx.fill(); } break;
+    case 'air': ctx.lineWidth = 2.2 * k; ctx.strokeStyle = closed ? '#9a958c' : '#5a6068'; ctx.beginPath(); ctx.moveTo(x - 9 * k, y + 2 * k); ctx.lineTo(x + 9 * k, y - 4 * k); ctx.moveTo(x - 5 * k, y - 6 * k); ctx.lineTo(x + 4 * k, y + 4 * k); ctx.stroke(); ctx.lineWidth = 1 * k; ctx.strokeStyle = col; box(x - 3 * k, y + 4 * k, 6 * k, 2.5 * k); break;
+    case 'finance': for (const [bx, h] of [[-4, 9], [-0.5, 13], [3, 7]]) box(x + bx * k, y - h * k, 3 * k, h * k, '#d9d2c0'); break;
+    case 'science': box(x - 6 * k, y - 3 * k, 8 * k, 4 * k); ctx.beginPath(); ctx.arc(x + 4.5 * k, y - 1 * k, 3 * k, Math.PI, 0); ctx.closePath(); ctx.fillStyle = '#dfe6e8'; ctx.fill(); ctx.stroke(); break;
+  }
+  ctx.restore();
+}
+function drawLmkIcon(look, x, y, k) {
+  ctx.save(); ctx.strokeStyle = '#5a4520'; ctx.fillStyle = '#f2e3b8'; ctx.lineWidth = 1.1 * k; ctx.lineJoin = 'round';
+  const fs = () => { ctx.fill(); ctx.stroke(); };
+  const rect = (bx, by, w, h) => { ctx.beginPath(); ctx.rect(x + bx * k, y + by * k, w * k, h * k); fs(); };
+  const spire = (bx, by, w, h) => { ctx.beginPath(); ctx.moveTo(x + (bx - w / 2) * k, y + by * k); ctx.lineTo(x + bx * k, y + (by - h) * k); ctx.lineTo(x + (bx + w / 2) * k, y + by * k); ctx.closePath(); fs(); };
+  const crenel = (bx, by, w) => { ctx.beginPath(); for (let i = 0; i < w; i += 2) { ctx.rect(x + (bx + i) * k, y + (by - 1.4) * k, 1.1 * k, 1.4 * k); } ctx.fillStyle = '#5a4520'; ctx.fill(); ctx.fillStyle = '#f2e3b8'; };
+  switch (look) {
+    case 'castle': rect(-7, -5, 14, 6); rect(-8, -9, 4, 10); rect(4, -9, 4, 10); crenel(-8, -9, 4); crenel(4, -9, 4); crenel(-4, -5, 8); break;
+    case 'cathedral': rect(-8, -4, 12, 5); rect(3, -8, 4, 9); spire(5, -8, 4, 8); break;
+    case 'minster': rect(-8, -4, 16, 5); rect(-8, -10, 4, 11); rect(4, -10, 4, 11); rect(-2, -8, 4, 4); crenel(-8, -10, 4); crenel(4, -10, 4); break;
+    case 'chapel': rect(-8, -6, 16, 7); for (const bx of [-8, -4, 0, 4, 7]) spire(bx + 0.5, -6, 1.4, 3); break;
+    case 'towerbridge': rect(-9, -10, 4, 11); rect(5, -10, 4, 11); spire(-7, -10, 4, 3); spire(7, -10, 4, 3); ctx.beginPath(); ctx.moveTo(x - 5 * k, y - 8 * k); ctx.lineTo(x + 5 * k, y - 8 * k); ctx.moveTo(x - 12 * k, y); ctx.lineTo(x + 12 * k, y); ctx.stroke(); break;
+    case 'suspension': case 'arch': case 'cantilever':
+      ctx.beginPath(); ctx.moveTo(x - 12 * k, y); ctx.lineTo(x + 12 * k, y); ctx.stroke();
+      if (look === 'suspension') { rect(-8, -8, 2, 8); rect(6, -8, 2, 8); ctx.beginPath(); ctx.moveTo(x - 12 * k, y - 2 * k); ctx.lineTo(x - 7 * k, y - 8 * k); ctx.quadraticCurveTo(x, y + 1 * k, x + 7 * k, y - 8 * k); ctx.lineTo(x + 12 * k, y - 2 * k); ctx.stroke(); }
+      else if (look === 'arch') { ctx.beginPath(); ctx.moveTo(x - 9 * k, y); ctx.quadraticCurveTo(x, y - 14 * k, x + 9 * k, y); ctx.stroke(); }
+      else { ctx.strokeStyle = '#9c3a2a'; ctx.beginPath(); for (const bx of [-8, 0, 8]) { ctx.moveTo(x + (bx - 4) * k, y); ctx.lineTo(x + bx * k, y - 8 * k); ctx.lineTo(x + (bx + 4) * k, y); } ctx.stroke(); }
+      break;
+    case 'lattice': ctx.beginPath(); ctx.moveTo(x - 4 * k, y + 1 * k); ctx.lineTo(x - 1 * k, y - 14 * k); ctx.lineTo(x + 1 * k, y - 14 * k); ctx.lineTo(x + 4 * k, y + 1 * k); ctx.closePath(); ctx.fillStyle = '#c0392b'; fs(); ctx.beginPath(); ctx.moveTo(x - 3 * k, y - 3 * k); ctx.lineTo(x + 3 * k, y - 3 * k); ctx.moveTo(x - 2 * k, y - 8 * k); ctx.lineTo(x + 2 * k, y - 8 * k); ctx.stroke(); break;
+    case 'liver': rect(-6, -7, 12, 8); rect(-7, -12, 3, 6); rect(4, -12, 3, 6); ctx.beginPath(); ctx.arc(x - 5.5 * k, y - 13 * k, 1.5 * k, 0, 6.3); ctx.arc(x + 5.5 * k, y - 13 * k, 1.5 * k, 0, 6.3); fs(); break;
+    case 'dome': rect(-7, -4, 14, 5); ctx.beginPath(); ctx.arc(x, y - 4 * k, 5 * k, Math.PI, 0); ctx.closePath(); fs(); spire(0, -9, 1.5, 2.5); break;
+    case 'temple': rect(-8, -2, 16, 3); for (const bx of [-6, -2, 2, 6]) rect(bx - 0.6, -8, 1.2, 6); spire(0, -8, 17, 3); break;
+    case 'pavilion': rect(-8, -4, 16, 5); for (const bx of [-5, 0, 5]) { ctx.beginPath(); ctx.moveTo(x + (bx - 2.2) * k, y - 4 * k); ctx.quadraticCurveTo(x + (bx - 2.6) * k, y - 8 * k, x + bx * k, y - 10 * k); ctx.quadraticCurveTo(x + (bx + 2.6) * k, y - 8 * k, x + (bx + 2.2) * k, y - 4 * k); fs(); } break;
+    case 'walls': ctx.beginPath(); ctx.arc(x, y + 2 * k, 9 * k, Math.PI * 1.05, Math.PI * 1.95); ctx.lineWidth = 2.5 * k; ctx.stroke(); ctx.lineWidth = 1.1 * k; rect(-2, -9, 4, 4); crenel(-2, -9, 4); break;
+    case 'ship': ctx.beginPath(); ctx.moveTo(x - 9 * k, y - 2 * k); ctx.lineTo(x + 9 * k, y - 2 * k); ctx.lineTo(x + 7 * k, y + 1 * k); ctx.lineTo(x - 7 * k, y + 1 * k); ctx.closePath(); ctx.fillStyle = '#6b4a2b'; fs(); ctx.beginPath(); for (const bx of [-4, 0, 4]) { ctx.moveTo(x + bx * k, y - 2 * k); ctx.lineTo(x + bx * k, y - 12 * k); } ctx.stroke(); break;
+    case 'lighthouse': ctx.beginPath(); ctx.moveTo(x - 3 * k, y + 1 * k); ctx.lineTo(x - 1.6 * k, y - 10 * k); ctx.lineTo(x + 1.6 * k, y - 10 * k); ctx.lineTo(x + 3 * k, y + 1 * k); ctx.closePath(); ctx.fillStyle = '#f6efdf'; fs(); ctx.fillStyle = '#c0392b'; ctx.fillRect(x - 2.3 * k, y - 6 * k, 4.6 * k, 2 * k); ctx.fillRect(x - 1.6 * k, y - 12 * k, 3.2 * k, 2 * k); break;
+    case 'flag': ctx.beginPath(); ctx.moveTo(x - 4 * k, y + 1 * k); ctx.lineTo(x - 4 * k, y - 12 * k); ctx.stroke(); for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { ctx.fillStyle = (i + j) % 2 ? '#f6efdf' : '#2a3440'; ctx.fillRect(x + (-4 + i * 2) * k, y + (-12 + j * 2) * k, 2 * k, 2 * k); } break;
+    case 'palace': rect(-9, -5, 18, 6); rect(-3, -9, 6, 4); rect(-10, -9, 3, 10); rect(7, -9, 3, 10); break;
+    case 'clock': rect(-6, -4, 12, 5); rect(-1.5, -12, 3, 8); ctx.beginPath(); ctx.arc(x, y - 9 * k, 1.1 * k, 0, 6.3); ctx.stroke(); break;
+  }
+  ctx.restore();
+}
+function drawIndustry() {
+  if (cam.z < 2.5) return;
+  if (!IND) indInit();
+  const y = yNow(), k = clamp(cam.z / 7, 0.8, 2.4);
+  for (const x of IND) {
+    if (y < x.from || (x.to && y > x.to + 12)) continue;
+    const p = indPos(x); if (!onScreen(p[0], p[1], 30)) continue;
+    const s = w2s(p[0], p[1]), st = indState(x, y), closed = x.to && y >= x.to;
+    drawIndIcon(x.kind, s[0], s[1], k, st, closed);
+  }
+}
+function drawLandmarks() {
+  if (cam.z < 1.6) return;
+  if (!LMK) indInit();
+  const y = yNow(), k = clamp(cam.z / 8, 0.75, 2.4);
+  for (const l of LMK) {
+    if (y < l.from) continue;
+    const p = lmkPos(l); if (!onScreen(p[0], p[1], 30)) continue;
+    const s = w2s(p[0], p[1]);
+    drawLmkIcon(l.look, s[0], s[1], k);
+    if (cam.z >= 9 || (l.ox && cam.z >= 4)) { ctx.font = `italic 600 ${Math.round(9 + k)}px Georgia, serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(250,245,230,.9)'; ctx.strokeText(l.name, s[0], s[1] + 3 * k); ctx.fillStyle = '#5a4520'; ctx.fillText(l.name, s[0], s[1] + 3 * k); }
+  }
+}
+// the town page: its industries and landmarks
+function townThingsHTML(i) {
+  if (!IND) indInit();
+  const y = yNow(), list = IND.filter((x) => x.ti === i && (y >= x.from || x.from - y < 0)).filter((x) => y >= x.from);
+  const L = LMK.filter((l) => l.ti === i && y >= l.from);
+  if (!list.length && !L.length) return '';
+  let h = '';
+  for (const l of L) h += row('Landmark', esc(l.name), 'goodt');
+  for (const x of list) {
+    const st = indState(x, y), closed = x.to && y >= x.to;
+    const word = closed ? `closed ${x.to}` : x.dec && y >= x.dec ? 'in decline' : st < 1 ? 'opening' : 'working';
+    h += row(IND_KIND[x.kind].name, `${esc(x.name)} <small>(${word})</small>`, closed ? 'badt' : x.dec && y >= x.dec ? 'warnt' : '');
+  }
+  return h;
+}
+// the year's news: openings and closures
+function indNews() {
+  if (!IND) indInit();
+  const y = Math.floor(yNow());
+  for (const x of IND) {
+    const t = S.towns[x.ti], mine = S.roads.some((r) => isMine(r) && isOpen(r) && (r.a === x.ti || r.b === x.ti));
+    if (x.from === y && y > 1905) wire(`${x.name} opens at ${t.name}.`);
+    if (x.to === y) { wire(`${x.name} at ${t.name} close${x.name.endsWith('s') ? '' : 's'}.`); if (mine) toast(`${x.name} at ${t.name} ${x.name.endsWith('s') ? 'have' : 'has'} closed. Fewer lorries, and the town's economy will suffer.`, 'bad'); }
+  }
+}
 
 /* =============================== SOUND ============================== */
 // Small interface sounds made with Web Audio, no sound files. Off switch in the menu.
@@ -6551,8 +6942,10 @@ function draw() {
   RINGS.length = 0; corridorOffsets(); prepJunctionRings(); drawJunctionsUnder();   // 6.4
   for (const r of S.roads) withCorridor(r, drawRoad);
   for (const r of S.roads) withCorridor(r, drawVehicles);
+  drawIndustry();   // 6.5: on the edge of town, over the roads
   if (!drawJunctionsOver()) drawJunctions();
   drawProblemPins();
+  drawLandmarks();   // 6.5
   drawPreview();
   drawLabels();
   for (const m of UI.marks) {
@@ -6849,7 +7242,7 @@ function drawPreview() {
     return;
   }
   let pts = null, an = null;
-  if (E) { pts = E.pts; an = E.an; }
+  if (E) { pts = E.route || E.pts; an = E.an; }
   else if (B && B.a != null) { pts = buildPts(); an = B.an; }
   if (!pts || pts.length < 1) return;
   if (pts.length >= 2 && an) {
@@ -7228,7 +7621,8 @@ function tempJunctions(specs) {
 }
 function updatePreview(light) {
   const B = UI.build, E = UI.edit;
-  if (E && E.kind === 'build') { E.an = analyseBuild(E.pts); B.an = E.an; B.rk = E.an.valid ? riskAssess(E.an, B.contract, B.gi, { std: B.std, mine: true }) : null; if (!light) { computeBuildEstimate(); refreshPanel(); } else refreshPanelLight(); }
+  if (E && E.kind === 'build') { E.route = alignOn(B.choices) && !light ? alignRoute(E.pts, B.std) : light ? E.route && E._rk === JSON.stringify(E.pts) ? E.route : null : null; if (!light) E._rk = JSON.stringify(E.pts);   // 6.5: follow the land
+    E.an = analyseBuild(E.route || E.pts); B.an = E.an; B.rk = E.an.valid ? riskAssess(E.an, B.contract, B.gi, { std: B.std, mine: true }) : null; if (!light) { computeBuildEstimate(); refreshPanel(); } else refreshPanelLight(); }
   else if (E && E.kind === 'realign') { E.an = analyseRoute(E.pts, E.road.std, E.road.choices); E.cost = realignCost(E); setBanner(`Realign: ${fmtMoney(E.cost)}`, [{ label: 'Confirm', act: 'confirmRealign', pri: true }, { label: 'Cancel', act: 'cancelMode' }]); }
   else if (B && B.a != null) { const p = buildPts(); B.an = p.length >= 2 ? analyseRoute(p, B.std, B.choices) : null; }
 }
@@ -7244,7 +7638,7 @@ function computeBuildEstimate() {
   for (const x of E.an.roadX) if (x.cls === 'junction') specs.push({ x: x.x, y: x.y, on: [x.road, 'preview'] });
   const undo = tempJunctions(specs);
   try {
-    const hyp = hypRoad(E.pts, B.std, B.choices, ends[0], ends[1], 'preview', E.an);
+    const hyp = hypRoad(E.route || E.pts, B.std, B.choices, ends[0], ends[1], 'preview', E.an);
     const sug = suggestTolls(hyp); hyp.tollCar = sug.car; hyp.tollLorry = sug.lorry;
     const v = assign(hyp).road.preview || { cars: 0, lorries: 0 }, [ic, il] = flowInc(hyp, v);
     B.est = { sug, cars: v.cars, lorries: v.lorries, yearInc: (ic + il) / 240 * 365 };
@@ -7270,7 +7664,7 @@ function confirmBuild() {
   if (S.junctions.length + newJ > CONFIG.maxJunctions) return toast(`That would take you over ${CONFIG.maxJunctions} junctions. Use overbridges instead.`, 'bad');
   if (!spend(rk.upfront)) return;
   sfx('stamp');
-  const r = makeRoad({ a: 0, b: 0, pts: E.pts.map((p) => [+p[0].toFixed(3), +p[1].toFixed(3)]), std: B.std, choices: { ...an.choices },
+  const r = makeRoad({ a: 0, b: 0, pts: (E.route || E.pts).map((p) => [+p[0].toFixed(3), +p[1].toFixed(3)]), std: B.std, choices: { ...an.choices, align: B.choices.align },
     status: 'act', sm: rk.actM, smTotal: rk.actM, buildMonths: an.months, cost: rk.upfront, bill: billSnapshot(an, rk) });
   const avoid = [B.a, B.b].filter((e) => typeof e === 'number' && e < S.towns.length);   // don't name a junction after the town at the other end
   const mkJ = (e) => { if (typeof e === 'number') return e; S.junctions.push({ x: e.x, y: e.y, on: [e.road], name: junctionName(e.x, e.y, avoid) }); return S.towns.length + S.junctions.length - 1; };
@@ -7511,6 +7905,8 @@ function choiceBlock(an, B) {
   const nRail = an.crossings.filter((c) => c.type === 'rail').length, nNav = an.crossings.filter((c) => c.type !== 'rail' && c.navigable).length;
   let h = '';
   const opt = (k, v, on, title, cost, note) => `<button class="${on ? 'on' : ''}" data-act="choice" data-k="${k}" data-v="${v}"><b>${title}</b><br>${cost}<br><small>${note}</small></button>`;
+  const E = UI.edit; if (E && E.kind === 'build') { const straight = polyLen(E.pts), land = alignOn(B.choices) ? an.len : null;
+    h += `<div class="chq">Line of the road</div><div class="seg">` + opt('align', 'land', alignOn(B.choices), 'Follow the land', land != null ? land.toFixed(1) + ' km' : 'Longer', 'Gentle gradients round hills and towns') + opt('align', 'straight', !alignOn(B.choices), 'Straight', straight.toFixed(1) + ' km', 'Shortest; more cuttings, bridges and tunnels') + `</div>`; }
   if (nRail) h += `<div class="chq">${nRail} main-line railway crossing${nRail > 1 ? 's' : ''}</div><div class="seg">` +
     opt('rail', 'level', an.choices.rail === 'level', 'Level crossing', money(C.levelCrossing) + ' each', `+${CONFIG.delays.levelCrossing} min, more accidents`) +
     opt('rail', 'over', an.choices.rail === 'over', 'Overbridge', money(C.overbridge) + ' each', 'No delay') + `</div>`;
@@ -7661,7 +8057,7 @@ function panelTown(i) {
   const byp = S.roads.find((r) => r.kind === 'bypass' && r.a === i);
   const ferries = FE.filter((e) => e.kind === 'ferry' && (e.a === i || e.b === i));
   let h = `<div class="ph">${t.name}</div><div class="sub">${COUNTRY[t.country] || ''}${t.county === 'Lancs' ? ' · Lancashire' : t.county === 'Yorks' ? ' · Yorkshire' : ''}</div>`;
-  h += row('Population', fmtNum(t.pop * 1000)) + townEconHTML(i);
+  h += row('Population', fmtNum(t.pop * 1000)) + townEconHTML(i) + townThingsHTML(i);
   h += row('Town land costs', `${fmtMoney(groundRate(townGround(t.pop)))}/km`, 'warnt');
   h += row('Through traffic', fmtNum(t.thru) + ' a day');
   h += row('Delay crossing the centre', `${fmtTime(cd)} <small>(normally ${fmtTime(base)})</small>`, ratio > 1.35 ? 'badt' : ratio > 1.15 ? 'warnt' : '');
@@ -7820,9 +8216,9 @@ function panelGoals() {
   return h;
 }
 function panelMenu() {
-  return `<div class="ph">Menu</div><div class="sub">${esc(myName())} · Toll Order version 6.4 · ${DIF().name}</div>
+  return `<div class="ph">Menu</div><div class="sub">${esc(myName())} · Toll Order version 6.5 · ${DIF().name}</div>
   <div class="btns" style="flex-direction:column">${btn('Standing: opinion and government', 'standing', {}, 'full')}${standalone() ? '' : btn('Play full screen', 'full', {}, 'full')}${btn(`Sound: ${SND.on ? 'on' : 'off'}`, 'soundToggle', {}, 'full')}${btn(`Contract notices: ${noticesPopUp() ? 'pop up and pause' : 'telegram only'}`, 'noticesToggle', {}, 'full')}${btn('Rename company', 'rename', {}, 'full')}${btn('Building costs', 'help', {}, 'full')}${btn('Jump to region', 'regions', {}, 'full')}${btn('Save game', 'saveNow', {}, 'full')}${btn('How to play', 'tutorial', {}, 'full')}${btn('New game', 'askNewGame', {}, 'full bad')}</div>
-  <div class="sec"><h4>Tips</h4><div class="note">Hold a finger on the map to survey the ground. The £ map button shades the whole country by build cost. Long routes between big towns earn the most, but town land, bog, hills and estuaries are expensive and risky. Start a road on one of your own roads to make a branch. Each journey pays a share of the time it saves, split between the roads it uses, so roads that join up through junctions, towns and bypasses earn from the traffic they carry together. Towns grow with the roads that serve them, and bigger, busier towns send more traffic, so serving them well pays twice over. Tax takes a share of profit each January; building earns allowances against it. Keep your bridges in order: a cheap structures policy saves money now and costs far more later. Keep cash back for overruns. Watch the rivals in Companies: an aggressive rival will undercut a road that competes with theirs. Fair tolls and safe roads win public opinion, and the government listens to the public, especially before an election. The game saves every January and when you leave.</div></div><div class="sec"><h4>Map</h4><div class="note">Coast and lakes © OpenStreetMap contributors (ODbL), via geo-maps. Rivers and canals: contains OS data © Crown copyright and database right (OS Open Rivers, Open Government Licence). Railways and some lochs: Natural Earth. Woods, moors and hills drawn by hand for the game.</div></div>`;
+  <div class="sec"><h4>Tips</h4><div class="note">Hold a finger on the map to survey the ground. The £ map button shades the whole country by build cost. Long routes between big towns earn the most, but town land, bog, hills and estuaries are expensive and risky. Start a road on one of your own roads to make a branch. Each journey pays a share of the time it saves, split between the roads it uses, so roads that join up through junctions, towns and bypasses earn from the traffic they carry together. New roads follow the land unless you choose a straight line: longer, but often cheaper in the hills. Industry lifts its town while it works and hurts it when it closes; landmarks draw visitors. Towns grow with the roads that serve them, and bigger, busier towns send more traffic, so serving them well pays twice over. Tax takes a share of profit each January; building earns allowances against it. Keep your bridges in order: a cheap structures policy saves money now and costs far more later. Keep cash back for overruns. Watch the rivals in Companies: an aggressive rival will undercut a road that competes with theirs. Fair tolls and safe roads win public opinion, and the government listens to the public, especially before an election. The game saves every January and when you leave.</div></div><div class="sec"><h4>Map</h4><div class="note">Coast and lakes © OpenStreetMap contributors (ODbL), via geo-maps. Rivers and canals: contains OS data © Crown copyright and database right (OS Open Rivers, Open Government Licence). Railways and some lochs: Natural Earth. Woods, moors and hills drawn by hand for the game.</div></div>`;
 }
 function panelHelp() {
   const sm = (v) => fmtMoney(v);
@@ -8099,7 +8495,7 @@ function startNewGame(region = 0, name = '', diff = 1) {
   regionView(region);
   saveGame();
   if (!S.tutorialDone) showTutorial(0); else UI.running = true;
-  v63Once();
+  v63Once(); v65Once();
 }
 function continueGame() {
   const s = loadGame(); if (!s) return regionPicker();
@@ -8115,6 +8511,7 @@ function continueGame() {
   else if ((S.v5p || 1) < 5) { const was = S.v5p || 1; S.v5p = 5; if (was < 4) officeLetter(was); stockLetter(); }
   if (S.v5 && !S.v6) { S.v6 = 1; v6Letter(); }
   if (S.v6 && !S.v62) { S.v62 = 1; v62Letter(); }
+  v65Once();
   if (S.flags && !S.flags.renamed) { S.flags.renamed = true; toast('Bridge Tycoon is now called Toll Order. Your company carries on as before.', 'news'); }
   else toast(`Welcome back to ${S.coName}. It is ${fmtDate(S.m)}.`, 'info');
   if (S.wtLetter) showWeightLetter();

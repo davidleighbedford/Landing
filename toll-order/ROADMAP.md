@@ -475,6 +475,71 @@ between the roads used, short costly crossings earning more per km, bypasses as 
   1 to 4): fair giant ends at opinion 62 to 63 and Calm; that 1950 nationalisation is the only one in 8 runs. Later
   starts: 3 to 5 rivals, no years over 70%, opinion 68 to 82.
 
+### Version 6.5: roads that follow the land, industry and landmarks, 17 Dec 2026
+
+The gameplay half of David's visuals request (he chose curved alignments that change costs and timings, and
+industry and landmarks that affect play).
+
+- **Alignments** (p23.js). A new road's line between its ends and waypoints is found like an engineered trunk road:
+  a search over the height grid within a corridor (a third of the length either side, up to 16 km) that prices
+  length, gradient (gentler for motor roads and motorways), other towns' built-up areas and rough ground, then
+  smoothed to long curves and checked to stay on land. Faster standards weigh length more (1.5 for macadam up to
+  3.5 for motorways) and keep longer straights between bends, so motorways hold straighter and take more cuttings.
+  Where the curved line is no cheaper than the straight one on the same pricing it stays straight, so flat routes
+  do not wander. Water crossings stay where the straight line crosses (the planned bridges and tunnels do not
+  move); only the land between is re-routed. Samples (motorway standard): Carlisle to Newcastle 85 km straight,
+  90 km following the land, cost down 40%, climb 679 m down to 212 m; Perth to Inverness 130 to 148 km, cost
+  down 32%; Manchester to Sheffield 53 to 55 km, round Kinder Scout; London to Birmingham, Glasgow to Edinburgh
+  and York to Leeds stay straight. The plan panel offers "Follow the land" or "Straight" with each length; the
+  choice is kept on the road (choices.align). Rivals, the test bots and the adviser's report use the same lines.
+  Roads already built keep their lines.
+- **Bends** (p2.js). The sharp-bend speed limit now looks at the largest curve that fits each change of direction
+  (half of the shorter straight either side), against desirable minimum radii in the style of the DMRB: 720 m for
+  70 mph, 510 m for 60, 360 m for 50, 255 m for 45, 180 m for 35, below that 30. The old rule looked at the angle
+  at each point, so a gentle curve drawn as many short pieces counted as a string of sharp bends: in the first
+  test run it capped 6 in 10 curved motorways at 45 mph and companies built about a fifth fewer roads. Waypoint
+  corners with long straights either side no longer slow a road either.
+- **Industry** (p24.js, INDUSTRY and IND_KIND): about 90 works in 55 towns with opening, decline and closing years
+  from history (mills, pits, steelworks, shipyards, docks, car works, potteries, power stations, refineries,
+  chemical works, airports, offices and banks, science, the North Sea oil base, naval dockyards, ferry and fishing
+  ports, aero works). While working each lifts its town's output per head (3% to 12%) and its lorry traffic,
+  measured against the national average each year, so industry moves output and lorries between towns rather than
+  lifting the whole country. Towns under 500 thousand also draw people (output lift to the power 0.8); big cities'
+  size stays with the big-city table. Decline and closure take the lift away over the economy's ten-year lag. Openings
+  and closures make the news; closures in towns your roads serve get a telegram. Drawn on the edge of town (docks,
+  yards and ferries by the water), greyed out for twelve years after closing; listed on the town page.
+- **Landmarks**: 32, from Tower Bridge and Edinburgh Castle to Blackpool Tower (by Preston) and the Forth Bridge
+  (by Dunfermline), with appeal 1 to 5. Visitors add to a town's weight in the traffic model: appeal x 15 thousand
+  people's worth, times a leisure factor rising from 0.4 before 1920 to 2.2 by 2005. Half of those trips count as
+  new leisure travel and half as trips drawn from elsewhere, so every other town gives up that half. Drawn as small
+  illustrations, named up close.
+- **Found in testing.** The first full run met every target over 30 and 70 years but missed three from 1905 to 2030:
+  the fair bot's return reached 15% to 20% from the 2000s (industry and visitors had been adding to the country's
+  traffic instead of moving it, and slowed curved roads meant fewer rivals), London reached 10.9m, and the output
+  lift reached 27% (it counted industry as the roads' doing). Fixed as above; the town page's "owed to the roads"
+  also leaves industry out now. The second run still had one seed at 16% to 17% from the 2010s. Its fair bot
+  owned a Northampton bypass earning £1.4bn a year on £23m of capital: the town centre was jammed at the old
+  ceiling of 13 times its free-flowing crossing time (151 minutes), so every journey round it "saved" two and a
+  half hours and paid accordingly. The 6.3 runs had the same thing at Gloucester (128 minutes) on a smaller
+  scale. Changes:
+  - A jammed town centre is now at most about 4 times slower than free-flowing (townBprCap 2.15 on the
+    congestion curve; open roads keep their own limit).
+  - Building and upkeep grow dearer faster from the 1980s (costCreep 1.1 in 1980, 1.3 in 1995, 1.55 in 2010,
+    1.75 in 2030, was 1.08, 1.2, 1.3, 1.4; Hard and Easy scale the rise as before), which also makes Hard
+    clearly harder late on.
+  - Big cities recover a little less after 2000 (big-city table 0.73 in 2001 to 0.78 in 2030, was 0.74 to
+    0.8), keeping London under 10.5m.
+- **Tests** (dev/health-v65-30.md, -70.md, -2030.md, -hard.md, laterstarts-v65.md, sweep-v65.md, handsoff-v65.md),
+  third full run, after the fixes above. 1905 to 2030 (fair and gouger, seeds 1 to 4): the fair bot's return
+  after tax 2.3% to 9.7% (late decades 4% to 10%, down from 8% to 10% in 6.3), London 7.8m to 10.2m, output
+  lifted 5% to 14%, fair opinion 79 to 82, no bridge failures. Hard (seeds 1 to 3): late returns about 4% to 5%,
+  now clearly below Normal. Later starts, the 80-year sweep and the hands-off check all clean. Three hairline
+  misses, all before 1970: the fair bot's income was 3.002 times its costs in the 1920s on seed 2 (limit 3; the
+  same run appears in the 30-year, 70-year and 2030 tables); its return dipped to 1.7% in the 1960s on 70-year
+  seed 5 (6.3 had 1.8% on the same seed) and to 1.9% on Hard seed 2 (limit 2%). One thing to watch: in one 2030
+  run a rival ('gw') charged three times the suggested toll on a Birmingham to Gloucester motorway for years
+  without a committee, ending worth twice the fair bot; the target on worth is an average and was met (1.9x).
+
 ### Version 6.4: roads and towns drawn properly, 17 Dec 2026
 
 David asked for better roads and town graphics (the background map and theme stay). He chose all of it; 6.4 is the
@@ -582,8 +647,8 @@ by bridge.
 ## Next
 
 Version 6: phases 6A to 6C are live (v6.0), the finer map (v6.1), networks with tolls by time saved (v6.2), and
-towns, tax and ageing structures (v6.3), and roads and towns drawn properly (v6.4). Next, 6.5: curved alignments
-that follow the land, and industry and landmarks that change traffic and town economies. After that (agreed with David): concessions that end (a term per
+towns, tax and ageing structures (v6.3), roads and towns drawn properly (v6.4), and roads that follow the land with industry and landmarks (v6.5).
+Next (agreed with David): concessions that end (a term per
 Act, then the road returns to the state or goes out to tender against rivals; council buy-outs to free a bridge),
 price reviews from the 1980s (toll rises capped at inflation minus a set amount, based on the capital invested),
 late mega-projects (see 6D), and rivals spending their cash (takeover bids, buying roads, 1990s infrastructure

@@ -58,7 +58,7 @@ window.runBot = function (strategy, seed, diff, months, opts) {
     let best = null;
     const cl = P.reader ? (S.report ? S.report.items.filter((it) => it.kind === 'road' && !it.done && !linked(it.i, it.j)).map((it) => [it.i, it.j]) : []) : candidates();
     for (const [i, j] of cl) {
-      const pts = [[T[i].x, T[i].y], [T[j].x, T[j].y]], an = BT.analyseRoute(pts, stdNow(), {});
+      const pts0 = [[T[i].x, T[i].y], [T[j].x, T[j].y]], pts = opts.straight || typeof alignRoute !== 'function' ? pts0 : alignRoute(pts0, stdNow()), an = BT.analyseRoute(pts, stdNow(), {});
       if (!an.valid) continue;
       const rk = BT.riskAssess(an, 'target', false, { mine: true, std: stdNow() });
       if (rk.high + exposure() > S.cash + (limit() - S.loan) * P.borrow) continue;
@@ -76,7 +76,7 @@ window.runBot = function (strategy, seed, diff, months, opts) {
         const std = stdNow();
         if (c.kind === 'branch') {
           if (S.junctions.length >= CONFIG.maxJunctions - 2) continue;
-          const pts = [c.p, [T[c.j].x, T[c.j].y]], an = BT.analyseRoute(pts, std, {}, { endJ: [{ x: c.p[0], y: c.p[1], rn: roadName(c.host) }] });
+          const pts0 = [c.p, [T[c.j].x, T[c.j].y]], pts = opts.straight || typeof alignRoute !== 'function' ? pts0 : alignRoute(pts0, std), an = BT.analyseRoute(pts, std, {}, { endJ: [{ x: c.p[0], y: c.p[1], rn: roadName(c.host) }] });
           if (!an.valid || an.runs.length) continue;
           const rk = BT.riskAssess(an, 'target', false, { mine: true, std });
           if (rk.high + exposure() > S.cash + (limit() - S.loan) * P.borrow) continue;
