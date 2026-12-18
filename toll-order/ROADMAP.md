@@ -475,6 +475,45 @@ between the roads used, short costly crossings earning more per km, bypasses as 
   1 to 4): fair giant ends at opinion 62 to 63 and Calm; that 1950 nationalisation is the only one in 8 runs. Later
   starts: 3 to 5 rivals, no years over 70%, opinion 68 to 82.
 
+### Version 6.7: roads that call at a town, 18 Dec 2026
+
+The gameplay half of David's 6.6 requests: build London to Oxford as one road calling at Reading.
+- **How it works** (p29.js). In the road planner, tap a town on the way and the plan panel offers "Carry on past
+  Reading": the town becomes a stop and you pick the next town. The road runs along the edge of the town it calls
+  at (the call point is on the edge at 0.9 of the town's radius, on the side the road passes, kept on land), with a
+  junction there and a short link road into the centre (named "Reading Link"). The town's own traffic joins at the
+  junction; through traffic stays on the road and keeps out of the town's centre and its jams. The link is costed as
+  improving the town's streets (60% of open-ground cost, no town-land charge) and tolled at 60% of its suggested toll.
+  The plan panel lists each call with its link's length and cost, and a "Don't call at" button; the forecast counts
+  the link roads' traffic and income. Under the hood this is the road plus a branch at a junction, the same pieces
+  the network already had (6.2), so tolls are shared by time saved as on any route.
+- Roads that end in a town still connect there: London to Reading plus Reading to Oxford carries London to Oxford
+  traffic through Reading's centre, sharing one payment between the two roads.
+- **Rivals call at towns too** (p29.js rivalCallPlan, p7.js rivalTry). The first full test run had the test bots
+  calling at towns and rivals not, and the player pulled away: the aggressive bot ended worth 4.6 times the top rival
+  on average over 70 years (6.5: 3.2) and the fair bot held over 70% of toll traffic for 13 years in one run. So a
+  rival planning a town-to-town road now looks for up to two towns on the way (the same test as the bots), plans the
+  road through their edges with junctions and link roads, forecasts its traffic and income, and builds that version
+  when it costs no more than 35% extra, fits the company's budget and pays back sooner than going straight past.
+  Not for branches or for roads built to compete with yours. Rival link roads are tolled at 60% of the company's
+  usual rate. Rivals stop adding calls at 70 junctions on the map, as for branches.
+- **Test bots** (dev/bots.js): when a bot builds a road whose straight line passes within 1.6 town radii plus 1 km of
+  another town (between 15% and 85% of the way), it calls at up to two such towns if the plan stays valid, costs no
+  more than 35% extra and the forecast (road plus link roads) pays back sooner. The networks table reports "Towns
+  your roads call at" and "Towns rivals call at".
+- **Tests** (dev/health-v67-30.md, -70.md, -2030.md, -hard.md, laterstarts-v67.md, sweep-v67.md, handsoff-v67.md),
+  run after rivals were given calls. 30 years (none, fair, gouger, splurge; seeds 1 to 3): all 15 targets met, fair
+  worth 2.0 times the top rival, calls 2 to 6 a run. 70 years (fair, cautious, aggressive, gouger; seeds 1 to 6): the
+  two misses of the first run are gone (aggressive now 3.3 times the top rival on average, no company over 70% of
+  traffic for more than 2 years); fair 2.6 times, opinion 77 to 83, the bots call at 6 to 17 towns a run and rivals
+  at 9 to 17. One miss: fair seed 1 earns 1.3% on capital in the 1960s (target 2% to 15%); that seed ends worth 0.8
+  times a rival that called at more towns. 1905 to 2030 (fair and gouger, seeds 1 to 4): the same seed 1 1960s miss
+  and nothing else; return on capital otherwise 2.2% to 8.3%, London 9.8m to 10.2m, no nationalisations. Hard (fair
+  and gouger, seeds 1 to 3): two misses, fair ends worth 1.2 times the top rival (target 1.5 to 4; seeds 1.9, 0.6,
+  1.0; 6.5 was 2.0) and income 3.04 times costs in seed 1's 1910s (target 3). Later starts (1945 and 1975, regions
+  0 to 4): 3 to 5 rivals alive, no years over 70%, no errors. Contract sweep and hands-off runs: no problems.
+  A month's update takes about 10% longer than in 6.6 (93 against 85 ms on average from a 1945 start).
+
 ### Version 6.6: British towns, roads into town, industry in its place, 18 Dec 2026
 
 David's requests after 6.5: towns looked American and grid-like and should loosely follow the real town; roads

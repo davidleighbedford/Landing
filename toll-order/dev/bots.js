@@ -112,11 +112,40 @@ window.runBot = function (strategy, seed, diff, months, opts) {
       S.junctions.push({ x: best.pts[0][0], y: best.pts[0][1], on: [best.host.id], name: junctionName(best.pts[0][0], best.pts[0][1], [best.j]) });
       best.i = S.towns.length + S.junctions.length - 1; stats.branches = (stats.branches || 0) + 1;
     }
+    // version 6.7: a road that passes close by another town calls at it (a junction and a link road into the centre)
+    let spurs = [];
+    if (!best.host && opts.calls !== false && typeof callPoint === 'function' && best.i != null && best.i < T.length) {
+      const A = T[best.i], Bt = T[best.j], dx = Bt.x - A.x, dy = Bt.y - A.y, L2 = dx * dx + dy * dy || 1;
+      const near = T.map((t, k) => { if (k === best.i || k === best.j) return null; const u = ((t.x - A.x) * dx + (t.y - A.y) * dy) / L2; if (u < 0.15 || u > 0.85) return null;
+        const d = Math.abs((t.x - A.x) * dy - (t.y - A.y) * dx) / Math.sqrt(L2); return d < townR(t) * 1.6 + 1 ? [k, u] : null; }).filter(Boolean).sort((p, q) => p[1] - q[1]).slice(0, 2);
+      if (near.length && S.junctions.length + near.length < CONFIG.maxJunctions - 2) {
+        const ctrl = [[A.x, A.y]]; for (const [k] of near) ctrl.push(callPoint(k, ctrl[ctrl.length - 1], [Bt.x, Bt.y])); ctrl.push([Bt.x, Bt.y]);
+        const pts2 = opts.straight || typeof alignRoute !== 'function' ? ctrl : alignRoute(ctrl, best.std), an2 = BT.analyseRoute(pts2, best.std, {});
+        if (an2.valid && !an2.runs.length) {
+          const rk2 = BT.riskAssess(an2, 'target', false, { mine: true, std: best.std }), sp = planSpurs({ calls: near.map((x) => x[0]), std: best.std }, pts2), extra = spursCost(sp);
+          if (rk2.upfront + extra < best.rk.upfront * 1.35 && S.cash >= rk2.upfront + extra + (2000 * K()) && best.pay != null) {
+            // only if calling there pays: forecast the road with its junctions and link roads, as the plan panel does
+            const J0 = S.towns.length + S.junctions.length, undo = tempJunctions(sp.map((c) => ({ x: c.P[0], y: c.P[1], on: ['preview'] }))), tmp = [];
+            let pay2 = Infinity, sg2 = null;
+            try {
+              const hyp = BT.hypRoad(pts2, best.std, {}, best.i, best.j, 'preview', an2); sg2 = BT.suggestTolls(hyp);
+              hyp.tollCar = Math.max(1, Math.round(sg2.car * P.toll)); hyp.tollLorry = Math.max(1, Math.round(sg2.lorry * P.toll));
+              sp.forEach((c, k) => { const q = BT.hypRoad(c.pts, best.std, {}, J0 + k, c.T, 'previewS' + k, c.an), g = BT.suggestTolls(q); q.tollCar = Math.max(1, Math.round(g.car * 0.6 * P.toll)); q.tollLorry = Math.max(1, Math.round(g.lorry * 0.6 * P.toll)); tmp.push(q); S.roads.push(q); });
+              const A2 = BT.assign(hyp); setFlow(hyp, A2.road.preview); let m = roadMonthly(hyp), net = m.inc + m.svc - m.run;
+              for (const q of tmp) { setFlow(q, A2.road[q.id]); m = roadMonthly(q); net += m.inc + m.svc - m.run; }
+              pay2 = (rk2.upfront + extra) / Math.max(1, net * 12);
+            } finally { for (const q of tmp) { const ix = S.roads.indexOf(q); if (ix >= 0) S.roads.splice(ix, 1); } undo(); }
+            if (pay2 < best.pay) { best.pts = pts2; best.an = an2; best.rk = rk2; best.sg = sg2; spurs = sp; }
+          }
+        }
+      }
+    }
     const car = Math.max(1, Math.round(best.sg.car * P.toll)), lorry = Math.max(1, Math.round(best.sg.lorry * P.toll));
     const r = BT.makeRoad({ a: best.i, b: best.j, pts: best.pts, std: best.std, choices: best.an.choices, status: 'act', sm: best.rk.actM, smTotal: best.rk.actM, buildMonths: best.an.months, cost: best.rk.upfront, tollCar: car, tollLorry: lorry });
     r.risk = makeRegister(best.an, 'target', false, { mine: true, std: best.std }); BT.prepRoad(r); r.limit = BT.designSpeed(r);
     if (parliament().capNew) { r.tollCap = Math.max(1, best.sg.car); r.tollCar = Math.min(r.tollCar, r.tollCap); r.tollLorry = Math.min(r.tollLorry, r.tollCap * 2); }
     S.cash -= best.rk.upfront; S.roads.push(r); stats.built++; if (typeof commitCredit === 'function') commitCredit(null, r);
+    if (spurs.length) { S.cash -= spursCost(spurs); buildCalls(r, spurs, best.rk, null); stats.calls = (stats.calls || 0) + spurs.length; for (const q of S.roads.slice(-spurs.length)) { q.tollCar = Math.max(1, Math.round(q.tollCar * P.toll)); q.tollLorry = Math.max(1, Math.round(q.tollLorry * P.toll)); } }
     if (best.host) prepLinks(best.host);
   }
   function look(r, m) {
@@ -246,7 +275,7 @@ window.runBot = function (strategy, seed, diff, months, opts) {
     net: (() => {   // how far the networks have grown: junctions and bypasses, and journeys using two or more toll roads
       UI.netStats = true; const A = assign(); UI.netStats = false; const N = S.towns.length;
       const jMine = S.junctions.filter((j) => j.on && j.on.some((id) => { const r = S.roads.find((q) => q.id === id); return r && !r.owner; })).length;
-      return { pricing: CONFIG.pricing, networks: !!opts.networks, branches: stats.branches || 0, bypasses: stats.bypasses || 0, junctions: S.junctions.length, myJunctions: jMine,
+      return { pricing: CONFIG.pricing, networks: !!opts.networks, branches: stats.branches || 0, calls: stats.calls || 0, rivalCalls: S.companies.reduce((t, c) => t + (c.calls || 0), 0), bypasses: stats.bypasses || 0, junctions: S.junctions.length, myJunctions: jMine,
         rivalBranches: S.companies.reduce((s, c) => s + (c.branches || 0), 0), rivalBypasses: S.companies.reduce((s, c) => s + (c.bypasses || 0), 0),
         multiShare: A.stats && A.stats.trips ? +(A.stats.multi / A.stats.trips).toFixed(3) : 0, tollTrips: A.stats ? Math.round(A.stats.trips) : 0 };
     })(),

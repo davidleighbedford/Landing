@@ -69,10 +69,10 @@ async def main():
 
 def nettable(R, a):
     out = ['', f"Networks: pricing {a.pricing}, network building {'on' if a.networks else 'off'}", '',
-           '| Bot | Seed | Your branches | Your bypasses | Junctions on your roads | Rival branches | Rival bypasses | Toll journeys over 2+ roads |', '|---|---|---|---|---|---|---|---|']
+           '| Bot | Seed | Your branches | Towns your roads call at | Your bypasses | Junctions on your roads | Rival branches | Towns rivals call at | Rival bypasses | Toll journeys over 2+ roads |', '|---|---|---|---|---|---|---|---|---|---|']
     for r in R:
         n = r.get('net') or {}
-        out.append(f"| {r['strategy']} | {r['seed']} | {n.get('branches', 0)} | {n.get('bypasses', 0)} | {n.get('myJunctions', 0)} | {n.get('rivalBranches', 0)} | {n.get('rivalBypasses', 0)} | {round(100 * n.get('multiShare', 0))}% |")
+        out.append(f"| {r['strategy']} | {r['seed']} | {n.get('branches', 0)} | {n.get('calls', 0)} | {n.get('bypasses', 0)} | {n.get('myJunctions', 0)} | {n.get('rivalBranches', 0)} | {n.get('rivalCalls', 0)} | {n.get('rivalBypasses', 0)} | {round(100 * n.get('multiShare', 0))}% |")
     return '\n'.join(out)
 
 

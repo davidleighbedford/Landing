@@ -445,7 +445,7 @@ table.cardt{width:100%;border-collapse:collapse;margin:4px 0}table.cardt td{padd
     <div id="startBtns"></div>
     <div id="startRes"></div>
     <div id="startNote" class="startnote"></div>
-    <div class="ver">Version 6.6</div>
+    <div class="ver">Version 6.7</div>
     <div class="rose" id="rose"></div>
   </div>
 </div>
@@ -1267,6 +1267,7 @@ function prepLinks(r) {
 function refreshLinks() { for (const r of S.roads) prepLinks(r); }
 function roadName(r) {
   if (r.kind === 'bypass') return S.towns[r.a].name + ' Bypass';
+  if (r.link && r.b < S.towns.length) return S.towns[r.b].name + ' Link';   // 6.7: the link into a town a road calls at
   return nodeName(r.a) + '–' + nodeName(r.b) + ' Road';
 }
 function isOpen(r) { return (r.status === 'open' || r.status === 'works') && r.cond >= 15 && r.openFrac > 0; }
@@ -2353,7 +2354,7 @@ function competingPlayerRoad(r) {
 }
 function rivalTolls(co, r, quiet) {
   const st = styleOf(co), info = coInfo(co), sug = suggestTolls(r), cap = tollCapOf(r, false);
-  let car = Math.max(1, niceToll(sug.car * st.toll));
+  let car = Math.max(1, niceToll(sug.car * st.toll * (r.link ? 0.6 : 1)));   // a link road into a town it calls at is priced lower
   if (!controls(co.id)) {
     const comp = competingPlayerRoad(r);
     if (comp && !(comp.contract && comp.contract.type === 'shadow')) {
@@ -2383,9 +2384,9 @@ function rivalTry(co, i, j, pts, attack, host) {
   const std = rivalStd();
   if (host && S.junctions.length >= CONFIG.rivalJunctionsMax) return 'skip';
   pts = alignRoute(pts, std);   // 6.5: rivals' roads follow the land too
-  const an = analyseRoute(pts, std, {}, host ? { endJ: [{ x: pts[0][0], y: pts[0][1], rn: roadName(host) }] } : {});
+  let an = analyseRoute(pts, std, {}, host ? { endJ: [{ x: pts[0][0], y: pts[0][1], rn: roadName(host) }] } : {});
   if (!an.valid || an.runs.length) return 'skip';
-  const rk = riskAssess(an, 'target', false, { std });
+  let rk = riskAssess(an, 'target', false, { std });
   if (rk.upfront + (rk.high - rk.upfront) * 0.6 > budget || co.cash < rk.upfront * equity) return 'skip';   // room for overruns
   let undo = null, a = i, hyp, net;
   if (host) { undo = tempJunctions([{ x: pts[0][0], y: pts[0][1], on: [host.id] }]); a = S.towns.length + S.junctions.length - 1; }
@@ -2396,9 +2397,14 @@ function rivalTry(co, i, j, pts, attack, host) {
     setFlow(hyp, v);
     const m = roadMonthly(hyp); net = (m.inc + m.svc - m.run) * 12;
   } finally { if (undo) undo(); }
-  if (rk.upfront / Math.max(1, net) > st.payback * (attack ? 1.3 : 1)) return 'no';
+  let spurs = [], extra = 0;   // 6.7: call at towns on the way when that pays better
+  if (!host && !attack && typeof rivalCallPlan === 'function') {
+    const cp = rivalCallPlan(co, i, j, std, rk, net, st.toll, budget);
+    if (cp) { pts = cp.pts; an = cp.an; rk = cp.rk; spurs = cp.spurs; extra = cp.extra; net = cp.net; hyp.tollCar = cp.car; hyp.tollLorry = cp.lorry; }
+  }
+  if ((rk.upfront + extra) / Math.max(1, net) > st.payback * (attack ? 1.3 : 1)) return 'no';
   // the company must still cover its interest twice over with the new loan
-  const newDebt = co.debt + Math.max(0, rk.upfront - co.cash + 3000);
+  const newDebt = co.debt + Math.max(0, rk.upfront + extra - co.cash + 3000);
   if (co.pm * 12 + net < 2 * newDebt * rateFor(co.id)) return 'no';
   if (host) { S.junctions.push({ x: pts[0][0], y: pts[0][1], on: [host.id], name: junctionName(pts[0][0], pts[0][1], [j]) }); a = S.towns.length + S.junctions.length - 1; }
   const r = makeRoad({ owner: co.id, a, b: j, pts, std, status: 'act', sm: CONFIG.actMonths, smTotal: CONFIG.actMonths, buildMonths: an.months, cost: rk.upfront, bill: billSnapshot(an), tollCar: hyp.tollCar, tollLorry: hyp.tollLorry });
@@ -2408,6 +2414,10 @@ function rivalTry(co, i, j, pts, attack, host) {
   S.roads.push(r); commitCredit(co.id, r); if (host) prepLinks(host);
   if (host) co.branches = (co.branches || 0) + 1;
   co.cash -= rk.upfront; co.built++;
+  if (spurs.length) {
+    buildCalls(r, spurs, null, co.id); co.cash -= extra; co.calls = (co.calls || 0) + spurs.length;
+    for (const q of S.roads.slice(-spurs.length)) { q.cb = r.cb; q.maint = st.maint; rivalTolls(co, q, true); }
+  }
   if (attack) toast(`${info.name} is building its own ${roadName(r)} alongside yours, ${GAP_WHY[attack] || 'to take your traffic'}.`, 'bad', () => { selectRoad(r.id); const p = roadMid(r); panTo(p[0], p[1]); });
   else wire(`${info.name} has started on a new ${roadName(r)}.`);
   return 'built';
@@ -5102,13 +5112,19 @@ async function startLaterGame(region, name, diff, era) {
   const mine = S.roads.find(isMine); if (mine) { const p = roadMid(mine); panTo(p[0], p[1], Math.max(cam.minZ, (H - VT - VB) / 160)); } else regionView(region);
   saveGame(); UI.running = true; updateGoalsUI(); updateViewBtn();
   letter(`${myName()}, ${era}`, `<p>You take over a going concern: ${S.roads.filter((r) => isMine(r) && isOpen(r)).length} toll roads, ${fmtMoney(S.cash)} in the bank and a credit grade of ${ratingOf(null)}. The chapter ends in ${CHAPTERS[S.chapter].to} with a scorecard.</p><p class="note">The upgrade programme in the Office looks after widening and standards at 30% of profit. Change it any time.</p>`, [{ label: 'Begin', act: 'closeModal', pri: true }], `You take over in ${era}.`);
-  v63Once(); v65Once(); v66Once();
+  v63Once(); v65Once(); v66Once(); v67Once();
 }
 const CHAPTER_ACTIONS = {
   finishGame: () => { closeModal(); finishGame(); },
   pickEra: (d) => { UI.pendingEra = +d.v; regionPicker(); },
 };
 
+// shown once on each device: version 6.7
+function v67Once() {
+  try { if (localStorage.getItem('tollOrder.seen67')) return; localStorage.setItem('tollOrder.seen67', '1'); } catch (e) { return; }
+  letter('New in version 6.7: roads that call at a town', `<p>When you plan a road and tap a town on the way, you can now <b>carry on past it</b> instead of stopping there. The road runs along the edge of the town it calls at, with a junction and a short link road into the centre. That town's traffic joins at the junction, and through traffic stays on the road, out of the town's jams.</p><p>Plan London to Reading, choose "Carry on past Reading", then tap Oxford: one London to Oxford road, calling at Reading. Rival companies plan their roads this way too.</p><p class="note">Roads that end in a town still connect there as before: a London to Reading road and a Reading to Oxford road carry London to Oxford traffic through Reading's centre, sharing the toll.</p>`,
+    [{ label: 'Carry on', act: 'closeModal', pri: true }], 'New in version 6.7: roads that call at a town.');
+}
 // shown once on each device: version 6.6
 function v66Once() {
   try { if (localStorage.getItem('tollOrder.seen66')) return; localStorage.setItem('tollOrder.seen66', '1'); } catch (e) { return; }
@@ -7062,6 +7078,128 @@ function drawIndustry() {
     drawIndArt(x.kind, p[0], p[1] - lift, k, st, life, yr);
   }
 }
+/* ================= VERSION 6.7: ROADS THAT CALL AT A TOWN ================= */
+// Plan a road from one town to another and tap a town on the way: instead of ending there, the road can carry on
+// past it. It then runs along the edge of the town it calls at, with a junction there and a short link road into the
+// centre. The town's own traffic joins at the junction; through traffic stays on the road and keeps out of the
+// town's centre. It is the same thing as building the road and then a branch into the town, done in one plan:
+// the junction and the link are ordinary parts of the network (tolls shared by time saved, as for any road).
+
+// where a road passing a town meets it: on the edge of town, on the side the road goes past
+function callPoint(T, prev, next) {
+  const t = S.towns[T], Rc = townR(t) * 0.9;
+  const dx = next[0] - prev[0], dy = next[1] - prev[1], L2 = dx * dx + dy * dy || 1;
+  const u = clamp(((t.x - prev[0]) * dx + (t.y - prev[1]) * dy) / L2, 0, 1), qx = prev[0] + dx * u, qy = prev[1] + dy * u, d = Math.hypot(qx - t.x, qy - t.y);
+  let ux, uy;
+  if (d > Rc * 0.25) { ux = (qx - t.x) / d; uy = (qy - t.y) / d; } else { const L = Math.sqrt(L2); ux = -dy / L; uy = dx / L; }
+  let p = [t.x + ux * Rc, t.y + uy * Rc];
+  if (!isLandCell(cellAt(p[0], p[1]))) { const q = [t.x - ux * Rc, t.y - uy * Rc]; if (isLandCell(cellAt(q[0], q[1]))) p = q; }
+  return [+p[0].toFixed(3), +p[1].toFixed(3)];
+}
+// keep each called town's point on the edge of town as the plan is edited; a call whose point has gone is dropped
+function snapCalls(pts, calls) {
+  const out = [], used = new Set();
+  for (const T of calls || []) {
+    const t = S.towns[T]; let best = -1, bd = Infinity;
+    for (let k = 1; k < pts.length - 1; k++) { if (used.has(k)) continue; const d = Math.hypot(pts[k][0] - t.x, pts[k][1] - t.y); if (d < bd) { bd = d; best = k; } }
+    if (best < 0 || bd > townR(t) * 2.5 + 1) continue;
+    pts[best] = callPoint(T, pts[best - 1], pts[best + 1]); used.add(best); out.push(T);
+  }
+  return out;
+}
+// the link road from the junction into the centre: along the town's streets, so it is costed as improving them
+function callSpur(T, P, std) {
+  const t = S.towns[T], pts = [P, [t.x, t.y]];
+  const an = analyseLines([pts], std, {}, { skipTown: T, noEarth: true });
+  return { T, P, pts, an, cost: Math.round(an.total * 0.6) };
+}
+function planSpurs(B, route) {
+  if (!B.calls || !B.calls.length) return [];
+  const out = [];
+  for (const T of B.calls) {
+    const t = S.towns[T]; let best = null, bd = Infinity;
+    for (const q of route) { const d = Math.hypot(q[0] - t.x, q[1] - t.y); if (d < bd) { bd = d; best = q; } }
+    if (best) out.push(callSpur(T, [+best[0].toFixed(3), +best[1].toFixed(3)], B.std));
+  }
+  return out;
+}
+function spursCost(spurs) { return (spurs || []).reduce((s, c) => s + c.cost, 0); }
+// in the plan panel
+function callsHTML(B, E) {
+  let h = '';
+  const sp = E.spurs || [];
+  if (sp.length) {
+    h += `<div class="sec"><h4>Calling at</h4>`;
+    for (const c of sp) h += row(esc(S.towns[c.T].name), `junction and ${fmtKm(c.an.len)} link into the centre · ${fmtMoney(c.cost)}`) + `<div class="btns">${btn(`Don't call at ${esc(S.towns[c.T].name)}`, 'dropCall', { t: c.T })}</div>`;
+    h += `<div class="note">${esc(sp.map((c) => S.towns[c.T].name).join(' and '))}'s own traffic joins at the junction. Through traffic stays on the road, out of the centre.</div></div>`;
+  }
+  if (typeof B.b === 'number' && B.b < S.towns.length && S.junctions.length + sp.length + 1 < CONFIG.maxJunctions)
+    h += `<div class="btns">${btn(`Carry on past ${esc(S.towns[B.b].name)}`, 'carryOn', {}, 'full')}</div><div class="note">Turn ${esc(S.towns[B.b].name)} into a stop on the way and pick the next town.</div>`;
+  return h;
+}
+// once the road is approved: a junction on it at each town it calls at, and the link road into each centre
+function buildCalls(r, spurs, rk, owner = null) {
+  for (const c of spurs || []) {
+    const t = S.towns[c.T];
+    S.junctions.push({ x: c.P[0], y: c.P[1], on: [r.id], name: t.name + ' Junction', call: c.T });
+    const jn = S.towns.length + S.junctions.length - 1;
+    const s = makeRoad({ a: jn, b: c.T, pts: c.pts.map((p) => [+p[0].toFixed(3), +p[1].toFixed(3)]), std: r.std, choices: {}, status: 'act', sm: rk ? rk.actM : CONFIG.actMonths, smTotal: rk ? rk.actM : CONFIG.actMonths,
+      buildMonths: Math.max(2, Math.min(c.an.months, r.buildMonths)), cost: c.cost, owner, link: true, bill: billSnapshot(c.an, null) });
+    s.bill.total = c.cost;
+    if (STANDARDS[s.std].minLanes) s.lanes = Math.max(s.lanes, STANDARDS[s.std].minLanes);
+    prepRoad(s); s.limit = designSpeed(s);
+    const sug = suggestTolls(s); s.tollCar = Math.max(1, Math.round(sug.car * 0.6)); s.tollLorry = Math.max(1, Math.round(sug.lorry * 0.6));
+    S.roads.push(s);
+    if (owner == null) { s.own = false; if (typeof applyTariff === 'function') applyTariff(s, false); s.kit = {}; if (typeof fitKit === 'function') fitKit(s, KIT.filter((it) => kitAvail(it) && kitFor(s, it))); }
+  }
+  refreshLinks();
+}
+// the towns a road calls at, for its page
+function roadCalls(r) { const N = S.towns.length; return S.junctions.map((j, i) => (j.call != null && j.on && j.on.includes(r.id) ? j.call : null)).filter((x) => x != null); }
+// Rivals call at towns too (6.7). Towns that a road from town i to town j passes close by, up to two, in order
+// from the start; the control points that take the road to the edge of each; and a forecast of the road with its
+// junctions and link roads, so a company calls at a town only when that pays better than going straight past.
+function callCands(i, j, maxN = 2) {
+  const T = S.towns, A = T[i], B = T[j], dx = B.x - A.x, dy = B.y - A.y, L2 = dx * dx + dy * dy || 1, L = Math.sqrt(L2);
+  return T.map((t, k) => {
+    if (k === i || k === j) return null;
+    const u = ((t.x - A.x) * dx + (t.y - A.y) * dy) / L2; if (u < 0.15 || u > 0.85) return null;
+    const d = Math.abs((t.x - A.x) * dy - (t.y - A.y) * dx) / L; return d < townR(t) * 1.6 + 1 ? [k, u] : null;
+  }).filter(Boolean).sort((p, q) => p[1] - q[1]).slice(0, maxN).map((x) => x[0]);
+}
+function callCtrl(i, j, near) {
+  const A = S.towns[i], B = S.towns[j], ctrl = [[A.x, A.y]];
+  for (const k of near) ctrl.push(callPoint(k, ctrl[ctrl.length - 1], [B.x, B.y]));
+  ctrl.push([B.x, B.y]); return ctrl;
+}
+function forecastCalls(pts, std, a, b, an, spurs, owner, mul) {
+  const J0 = S.towns.length + S.junctions.length, undo = tempJunctions(spurs.map((c) => ({ x: c.P[0], y: c.P[1], on: ['callhyp'] }))), tmp = [];
+  let net = 0, car = 1, lorry = 1;
+  try {
+    const hyp = hypRoad(pts, std, {}, a, b, 'callhyp', an); hyp.owner = owner;
+    const sg = suggestTolls(hyp); car = Math.max(1, niceToll(sg.car * mul)); lorry = niceToll(car * 1.8); hyp.tollCar = car; hyp.tollLorry = lorry;
+    spurs.forEach((c, k) => {
+      const q = hypRoad(c.pts, std, {}, J0 + k, c.T, 'callhypS' + k, c.an); q.owner = owner; q.link = true;
+      const g = suggestTolls(q); q.tollCar = Math.max(1, niceToll(g.car * 0.6 * mul)); q.tollLorry = niceToll(q.tollCar * 1.8); tmp.push(q); S.roads.push(q);
+    });
+    const A = assign(hyp); setFlow(hyp, A.road.callhyp || { cars: 0, lorries: 0 });
+    let m = roadMonthly(hyp); net = m.inc + m.svc - m.run;
+    for (const q of tmp) { setFlow(q, A.road[q.id] || { cars: 0, lorries: 0 }); m = roadMonthly(q); net += m.inc + m.svc - m.run; }
+  } finally { for (const q of tmp) { const ix = S.roads.indexOf(q); if (ix >= 0) S.roads.splice(ix, 1); } undo(); }
+  return { net: net * 12, car, lorry };
+}
+// a rival's version of the same road calling at the towns on the way, if it is affordable and pays back sooner
+function rivalCallPlan(co, i, j, std, rk, net, mul, budget) {
+  if (CONFIG.rivalCalls === false || i == null || j == null || i >= S.towns.length || j >= S.towns.length) return null;
+  const near = callCands(i, j); if (!near.length || S.junctions.length + near.length > CONFIG.rivalJunctionsMax) return null;
+  const pts = alignRoute(callCtrl(i, j, near), std), an = analyseRoute(pts, std, {});
+  if (!an.valid || an.runs.length) return null;
+  const rk2 = riskAssess(an, 'target', false, { std }), spurs = planSpurs({ calls: near, std }, pts), extra = spursCost(spurs), up = rk2.upfront + extra;
+  if (up > rk.upfront * 1.35 || up + (rk2.high - rk2.upfront) * 0.6 > budget) return null;
+  const f = forecastCalls(pts, std, i, j, an, spurs, co.id, mul);
+  if (f.net <= 0 || up / f.net >= rk.upfront / Math.max(1, net)) return null;
+  return { pts, an, rk: rk2, spurs, extra, net: f.net, car: f.car, lorry: f.lorry };
+}
 
 /* =============================== SOUND ============================== */
 // Small interface sounds made with Web Audio, no sound files. Off switch in the menu.
@@ -8346,7 +8484,7 @@ const endXY = (e) => (typeof e === 'number' ? nodeXY(e) : [e.x, e.y]);
 const endLabel = (e) => (typeof e === 'number' ? nodeName(e) : 'the ' + e.rn);
 const endRoad = (e) => (typeof e === 'number' ? null : e.road);
 function buildPts() { const B = UI.build, p = [endXY(B.a), ...B.wps]; if (B.b != null) p.push(endXY(B.b)); return p; }
-function startBuild() { UI.build = { a: null, b: null, wps: [], std: 0, choices: {}, an: null, contract: 'target', gi: false }; UI.edit = null; setBanner('Tap a town, or one of your roads to branch off it. Hold a finger to survey.', [{ label: 'Cancel', act: 'cancelMode' }]); }
+function startBuild() { UI.build = { a: null, b: null, wps: [], calls: [], std: 0, choices: {}, an: null, contract: 'target', gi: false }; UI.edit = null; setBanner('Tap a town, or one of your roads to branch off it. Hold a finger to survey.', [{ label: 'Cancel', act: 'cancelMode' }]); }
 // What a tap means as a road end: a town, an existing junction, or a new junction on one of your roads.
 function endAt(sx, sy) {
   const ti = townAt(sx, sy, true); if (ti >= 0) return { node: ti };
@@ -8399,8 +8537,9 @@ function tempJunctions(specs) {
 }
 function updatePreview(light) {
   const B = UI.build, E = UI.edit;
+  if (E && E.kind === 'build' && B.calls && B.calls.length) B.calls = snapCalls(E.pts, B.calls);   // 6.7: towns the road calls at
   if (E && E.kind === 'build') { E.route = alignOn(B.choices) && !light ? alignRoute(E.pts, B.std) : light ? E.route && E._rk === JSON.stringify(E.pts) ? E.route : null : null; if (!light) E._rk = JSON.stringify(E.pts);   // 6.5: follow the land
-    E.an = analyseBuild(E.route || E.pts); B.an = E.an; B.rk = E.an.valid ? riskAssess(E.an, B.contract, B.gi, { std: B.std, mine: true }) : null; if (!light) { computeBuildEstimate(); refreshPanel(); } else refreshPanelLight(); }
+    E.an = analyseBuild(E.route || E.pts); B.an = E.an; E.spurs = planSpurs(B, E.route || E.pts); B.rk = E.an.valid ? riskAssess(E.an, B.contract, B.gi, { std: B.std, mine: true }) : null; if (!light) { computeBuildEstimate(); refreshPanel(); } else refreshPanelLight(); }
   else if (E && E.kind === 'realign') { E.an = analyseRoute(E.pts, E.road.std, E.road.choices); E.cost = realignCost(E); setBanner(`Realign: ${fmtMoney(E.cost)}`, [{ label: 'Confirm', act: 'confirmRealign', pri: true }, { label: 'Cancel', act: 'cancelMode' }]); }
   else if (B && B.a != null) { const p = buildPts(); B.an = p.length >= 2 ? analyseRoute(p, B.std, B.choices) : null; }
 }
@@ -8414,13 +8553,16 @@ function computeBuildEstimate() {
   const J0 = S.towns.length + S.junctions.length, specs = [];
   const ends = [B.a, B.b].map((e) => { if (typeof e === 'number') return e; specs.push({ x: e.x, y: e.y, on: [e.road] }); return J0 + specs.length - 1; });
   for (const x of E.an.roadX) if (x.cls === 'junction') specs.push({ x: x.x, y: x.y, on: [x.road, 'preview'] });
-  const undo = tempJunctions(specs);
+  const sp = E.spurs || [], k0 = specs.length; for (const c of sp) specs.push({ x: c.P[0], y: c.P[1], on: ['preview'] });
+  const undo = tempJunctions(specs), extra = [];
   try {
     const hyp = hypRoad(E.route || E.pts, B.std, B.choices, ends[0], ends[1], 'preview', E.an);
     const sug = suggestTolls(hyp); hyp.tollCar = sug.car; hyp.tollLorry = sug.lorry;
-    const v = assign(hyp).road.preview || { cars: 0, lorries: 0 }, [ic, il] = flowInc(hyp, v);
-    B.est = { sug, cars: v.cars, lorries: v.lorries, yearInc: (ic + il) / 240 * 365 };
-  } finally { undo(); }
+    sp.forEach((c, k) => { const s = hypRoad(c.pts, B.std, {}, J0 + k0 + k, c.T, 'previewS' + k, c.an); const g = suggestTolls(s); s.tollCar = Math.max(1, Math.round(g.car * 0.6)); s.tollLorry = Math.max(1, Math.round(g.lorry * 0.6)); extra.push(s); S.roads.push(s); });
+    const A = assign(hyp), v = A.road.preview || { cars: 0, lorries: 0 }, [ic, il] = flowInc(hyp, v);
+    let more = 0; for (const s of extra) { const w = A.road[s.id]; if (w) { const [a, b] = flowInc(s, w); more += a + b; } }
+    B.est = { sug, cars: v.cars, lorries: v.lorries, yearInc: (ic + il + more) / 240 * 365 };
+  } finally { for (const s of extra) { const i = S.roads.indexOf(s); if (i >= 0) S.roads.splice(i, 1); } undo(); }
 }
 function billSnapshot(an, rk) {
   const s = { bill: JSON.parse(JSON.stringify(an.bill)), cost: an.cost, actFee: an.actFee, total: an.total, flatEquiv: an.flatEquiv, extraOver: an.extraOver, len: an.len };
@@ -8438,9 +8580,9 @@ function confirmBuild() {
   if (!an.valid) return toast(an.invalidWhy, 'bad');
   if (monopolyBlocked(null)) return letter(yearOf(S.m) >= CONFIG.monopolyFrom ? 'Referred to the Monopolies Commission' : 'Parliament refuses', `<p>Your company carries ${Math.round((trafficShares().me || 0) * 100)}% of the country's toll traffic. While it carries more than ${Math.round(monopolyShareNow() * 100)}%, ${yearOf(S.m) >= CONFIG.monopolyFrom ? 'the Monopolies Commission will not let Parliament pass' : 'Parliament will not pass'} new road Bills for it.</p><p class="note">You can still win government contracts, upgrade and widen your roads, and buy single roads. As rivals grow, your share falls back.</p>`, [{ label: 'OK', act: 'closeModal', pri: true }], 'The Monopolies Commission blocks new road Bills while you carry so much of the traffic.');
   const rk = riskAssess(an, B.contract, B.gi, { std: B.std, mine: true });
-  const newJ = [B.a, B.b].filter((e) => typeof e !== 'number').length + an.roadX.filter((x) => x.cls === 'junction').length;
+  const newJ = [B.a, B.b].filter((e) => typeof e !== 'number').length + an.roadX.filter((x) => x.cls === 'junction').length + (E.spurs || []).length;
   if (S.junctions.length + newJ > CONFIG.maxJunctions) return toast(`That would take you over ${CONFIG.maxJunctions} junctions. Use overbridges instead.`, 'bad');
-  if (!spend(rk.upfront)) return;
+  if (!spend(rk.upfront + spursCost(E.spurs))) return;
   sfx('stamp');
   const r = makeRoad({ a: 0, b: 0, pts: (E.route || E.pts).map((p) => [+p[0].toFixed(3), +p[1].toFixed(3)]), std: B.std, choices: { ...an.choices, align: B.choices.align },
     status: 'act', sm: rk.actM, smTotal: rk.actM, buildMonths: an.months, cost: rk.upfront, bill: billSnapshot(an, rk) });
@@ -8455,6 +8597,7 @@ function confirmBuild() {
   if (parliament().capNew) { r.tollCap = Math.max(1, sug.car); r.tcix = tollIdx(); toast(`Parliament has capped tolls on the new road at ${fmtD(r.tollCap)} for cars.`, 'info'); }
   if (STANDARDS[r.std].minLanes) r.lanes = Math.max(r.lanes, STANDARDS[r.std].minLanes);
   prepRoad(r); r.limit = designSpeed(r); S.roads.push(r); refreshLinks(); commitCredit(null, r);
+  if (E.spurs && E.spurs.length) buildCalls(r, E.spurs, rk);   // 6.7: junctions and link roads at the towns it calls at
   r.own = false; applyTariff(r, false); r.kit = {}; fitKit(r, KIT.filter((it) => kitAvail(it) && kitFor(r, it)));   // new roads are built to the standard of the day
   toast(`Bill submitted to Parliament for the ${roadName(r)}. Construction starts in ${rk.actM} months.`, 'good');
   setMode(null); selectRoad(r.id);
@@ -8483,7 +8626,7 @@ function confirmBypass() {
   const B = UI.build, an = B.an;
   if (!an.valid) return toast('There is no room for a bypass here.', 'bad');
   const rk = riskAssess(an, B.contract, B.gi, { std: B.std, mine: true });
-  if (!spend(rk.upfront)) return;
+  if (!spend(rk.upfront + spursCost(E.spurs))) return;
   sfx('stamp');
   const r = makeRoad({ kind: 'bypass', a: B.bypass, b: B.bypass, R: an.R, len: an.len, std: B.std, status: 'act', sm: rk.actM, smTotal: rk.actM,
     buildMonths: an.months, cost: rk.upfront, tollCar: B.est.car, tollLorry: B.est.lorry, bill: billSnapshot(an, rk) });
@@ -8728,7 +8871,7 @@ function effectsNote(an) {
 
 function panelRoad(r) {
   const sd = STANDARDS[r.std], name = roadName(r), byp = r.kind === 'bypass', ds = designSpeed(r);
-  let h = `<div class="rnav">${btn('‹ Previous', 'roadStep', { d: -1 })}${btn('Next road ›', 'roadStep', { d: 1 })}</div><div class="ph">${name}${r.contract ? `<span class="tag">${CTYPE[r.contract.type]}</span>` : ''}</div><div class="sub">${statusText(r)}</div>` + issuesHTML(r);
+  let h = `<div class="rnav">${btn('‹ Previous', 'roadStep', { d: -1 })}${btn('Next road ›', 'roadStep', { d: 1 })}</div><div class="ph">${name}${r.contract ? `<span class="tag">${CTYPE[r.contract.type]}</span>` : ''}</div><div class="sub">${statusText(r)}</div>` + (r.kind === 'road' && roadCalls(r).length ? `<div class="note">Calls at ${esc(roadCalls(r).map((T) => S.towns[T].name).join(' and '))}, with a junction and a link road into the centre.</div>` : '') + issuesHTML(r);
   if (r.status === 'act' || r.status === 'build') {
     const prog = r.status === 'build' ? clamp(1 - (r.sm - S.frac) / r.smTotal, 0, 1) : 0;
     h += `<div class="bar"><i style="width:${prog * 100}%;background:var(--brass)"></i></div>`;
@@ -8857,12 +9000,14 @@ function panelBuildPreview() {
   const avoid = [B.a, B.b].filter((e) => typeof e === 'number' && e < S.towns.length);
   const an = E.an, rk = B.rk, nm = (e) => (typeof e === 'number' ? nodeName(e) : junctionName(e.x, e.y, avoid));
   const branch = typeof B.a !== 'number' || typeof B.b !== 'number' || B.a >= S.towns.length || B.b >= S.towns.length;
-  let h = `<div class="ph">${esc(nm(B.a))}–${esc(nm(B.b))} Road</div><div class="sub">New ${branch ? 'branch' : 'road'} plan · ${fmtKm(an.len)} · ${fmtMoney(an.total / Math.max(1, an.len))} per km on average</div>`;
+  const calls = (E.spurs || []).map((c) => S.towns[c.T].name);
+  let h = `<div class="ph">${esc(nm(B.a))}–${esc(nm(B.b))} Road</div><div class="sub">New ${branch ? 'branch' : 'road'} plan${calls.length ? ' calling at ' + esc(calls.join(' and ')) : ''} · ${fmtKm(an.len)} · ${fmtMoney(an.total / Math.max(1, an.len))} per km on average</div>`;
   if (!an.valid) return h + `<div class="card hl badt">${an.invalidWhy}</div><div class="btns">${btn('Cancel', 'cancelMode')}</div>`;
   if (rk) h += `<div class="sec">${riskSummaryHTML(rk)}</div>`;
   h += `<div class="sec"><h4>Route cost by ground</h4>${groundBar(an)}${costLegend()}${effectsNote(an)}<div class="note">Hatched sections carry most of the construction risk.</div></div>`;
   const ch = choiceBlock(an, B);
   if (ch) h += `<div class="sec"><h4>Crossing choices</h4>${ch}</div>`;
+  h += callsHTML(B, E);   // 6.7
   h += `<div class="sec"><h4>Standard</h4>${stdSeg(B.std, 'buildStd')}</div>`;
   h += `<div class="sec"><h4>Risk and contract</h4>${contractSeg(B.contract, B.gi, an, B.std, 'buildRisk')}`;
   if (rk) h += `<details data-k="register"><summary>Risk register: ${rk.items.length} risk${rk.items.length === 1 ? '' : 's'}</summary>${riskItemsHTML(rk.items, false)}</details>`;
@@ -8873,10 +9018,10 @@ function panelBuildPreview() {
     const e = B.est;
     h += `<div class="sec"><h4>Forecast</h4>` + row('Free road vs yours', `${fmtTime(e.sug.ft)} → <b>${fmtTime(e.sug.rt)}</b>`) + row('Suggested tolls', `${fmtD(e.sug.car)} car · ${fmtD(e.sug.lorry)} lorry`);
     h += row('Traffic', `${fmtNum(e.cars + e.lorries)} a day`) + row('Toll income', fmtMoney(e.yearInc) + ' a year', 'goodt');
-    const up = rk ? rk.upfront : an.total, pay = up / Math.max(1, e.yearInc);
+    const up = (rk ? rk.upfront : an.total) + spursCost(E.spurs), pay = up / Math.max(1, e.yearInc);
     h += `<div class="note">Pays back in about ${pay > 40 ? 'more than 40' : pay.toFixed(1)} years at today's traffic. Traffic grows every year.</div></div>`;
   }
-  const up = rk ? rk.upfront : an.total;
+  const up = (rk ? rk.upfront : an.total) + spursCost(E.spurs);
   h += `<div class="btns">${btn('Cancel', 'cancelMode')}${btn(`Build ${fmtMoney(up)}`, 'confirmBuild', {}, 'pri', S.cash < up)}</div>`;
   if (S.cash < up) h += `<div class="note badt">You are short by ${fmtMoney(up - S.cash)}.</div>${btn(`Borrow ${fmtMoney(loanAmt())} from the bank`, 'borrow', {}, 'full', S.loan + CONFIG.loanStep > loanLimit())}`;
   else if (rk && S.cash < rk.high) h += `<div class="note warnt">Keep some cash back. If overruns push you into debt, work stops.</div>`;
@@ -8994,9 +9139,9 @@ function panelGoals() {
   return h;
 }
 function panelMenu() {
-  return `<div class="ph">Menu</div><div class="sub">${esc(myName())} · Toll Order version 6.6 · ${DIF().name}</div>
+  return `<div class="ph">Menu</div><div class="sub">${esc(myName())} · Toll Order version 6.7 · ${DIF().name}</div>
   <div class="btns" style="flex-direction:column">${btn('Standing: opinion and government', 'standing', {}, 'full')}${standalone() ? '' : btn('Play full screen', 'full', {}, 'full')}${btn(`Sound: ${SND.on ? 'on' : 'off'}`, 'soundToggle', {}, 'full')}${btn(`Contract notices: ${noticesPopUp() ? 'pop up and pause' : 'telegram only'}`, 'noticesToggle', {}, 'full')}${btn('Rename company', 'rename', {}, 'full')}${btn('Building costs', 'help', {}, 'full')}${btn('Jump to region', 'regions', {}, 'full')}${btn('Save game', 'saveNow', {}, 'full')}${btn('How to play', 'tutorial', {}, 'full')}${btn('New game', 'askNewGame', {}, 'full bad')}</div>
-  <div class="sec"><h4>Tips</h4><div class="note">Hold a finger on the map to survey the ground. The £ map button shades the whole country by build cost. Long routes between big towns earn the most, but town land, bog, hills and estuaries are expensive and risky. Start a road on one of your own roads to make a branch. Each journey pays a share of the time it saves, split between the roads it uses, so roads that join up through junctions, towns and bypasses earn from the traffic they carry together. New roads follow the land unless you choose a straight line: longer, but often cheaper in the hills. Industry lifts its town while it works and hurts it when it closes; landmarks draw visitors. Towns grow with the roads that serve them, and bigger, busier towns send more traffic, so serving them well pays twice over. Tax takes a share of profit each January; building earns allowances against it. Keep your bridges in order: a cheap structures policy saves money now and costs far more later. Keep cash back for overruns. Watch the rivals in Companies: an aggressive rival will undercut a road that competes with theirs. Fair tolls and safe roads win public opinion, and the government listens to the public, especially before an election. The game saves every January and when you leave.</div></div><div class="sec"><h4>Map</h4><div class="note">Coast and lakes © OpenStreetMap contributors (ODbL), via geo-maps. Rivers and canals: contains OS data © Crown copyright and database right (OS Open Rivers, Open Government Licence). Railways and some lochs: Natural Earth. Woods, moors and hills drawn by hand for the game.</div></div>`;
+  <div class="sec"><h4>Tips</h4><div class="note">Hold a finger on the map to survey the ground. The £ map button shades the whole country by build cost. Long routes between big towns earn the most, but town land, bog, hills and estuaries are expensive and risky. Start a road on one of your own roads to make a branch. Tap a town on the way and choose Carry on past it to make it a stop: a junction and link road serve the town while through traffic keeps out of its centre. Each journey pays a share of the time it saves, split between the roads it uses, so roads that join up through junctions, towns and bypasses earn from the traffic they carry together. New roads follow the land unless you choose a straight line: longer, but often cheaper in the hills. Industry lifts its town while it works and hurts it when it closes; landmarks draw visitors. Towns grow with the roads that serve them, and bigger, busier towns send more traffic, so serving them well pays twice over. Tax takes a share of profit each January; building earns allowances against it. Keep your bridges in order: a cheap structures policy saves money now and costs far more later. Keep cash back for overruns. Watch the rivals in Companies: an aggressive rival will undercut a road that competes with theirs. Fair tolls and safe roads win public opinion, and the government listens to the public, especially before an election. The game saves every January and when you leave.</div></div><div class="sec"><h4>Map</h4><div class="note">Coast and lakes © OpenStreetMap contributors (ODbL), via geo-maps. Rivers and canals: contains OS data © Crown copyright and database right (OS Open Rivers, Open Government Licence). Railways and some lochs: Natural Earth. Woods, moors and hills drawn by hand for the game.</div></div>`;
 }
 function panelHelp() {
   const sm = (v) => fmtMoney(v);
@@ -9142,6 +9287,14 @@ const ACTIONS = {
   },
   cancelMode: () => setMode(null),
   undoWp: () => { if (UI.build && UI.build.wps.length) { UI.build.wps.pop(); updatePreview(); } else if (UI.build) { UI.build.a = null; startBuild(); } },
+  carryOn: () => {   // 6.7: make the end town a stop on the way and carry on
+    const B = UI.build, E = UI.edit; if (!B || !E || typeof B.b !== 'number' || B.b >= S.towns.length) return;
+    const T = B.b, pts = E.pts.slice(), t = S.towns[T], prev = pts[pts.length - 2], d = Math.hypot(prev[0] - t.x, prev[1] - t.y) || 1, Rc = townR(t) * 0.9;
+    pts[pts.length - 1] = [t.x + (prev[0] - t.x) / d * Rc, t.y + (prev[1] - t.y) / d * Rc];
+    B.calls = (B.calls || []).concat([T]); B.wps = pts.slice(1); B.b = null; UI.edit = null; closePanel(true);
+    setBanner(`Calling at ${t.name}: tap the next town, or the map to add waypoints`, [{ label: 'Undo', act: 'undoWp' }, { label: 'Cancel', act: 'cancelMode' }]); updatePreview();
+  },
+  dropCall: (d) => { const B = UI.build; if (!B || !B.calls) return; B.calls = B.calls.filter((x) => x !== +d.t); updatePreview(); },
   undoEnd: () => {
     const B = UI.build, E = UI.edit; if (!B || !E) return;
     B.wps = E.pts.slice(1, -1); B.b = null; UI.edit = null; closePanel(true);
@@ -9273,7 +9426,7 @@ function startNewGame(region = 0, name = '', diff = 1) {
   regionView(region);
   saveGame();
   if (!S.tutorialDone) showTutorial(0); else UI.running = true;
-  v63Once(); v65Once(); v66Once();
+  v63Once(); v65Once(); v66Once(); v67Once();
 }
 function continueGame() {
   const s = loadGame(); if (!s) return regionPicker();
@@ -9289,7 +9442,7 @@ function continueGame() {
   else if ((S.v5p || 1) < 5) { const was = S.v5p || 1; S.v5p = 5; if (was < 4) officeLetter(was); stockLetter(); }
   if (S.v5 && !S.v6) { S.v6 = 1; v6Letter(); }
   if (S.v6 && !S.v62) { S.v62 = 1; v62Letter(); }
-  v65Once(); v66Once();
+  v65Once(); v66Once(); v67Once();
   if (S.flags && !S.flags.renamed) { S.flags.renamed = true; toast('Bridge Tycoon is now called Toll Order. Your company carries on as before.', 'news'); }
   else toast(`Welcome back to ${S.coName}. It is ${fmtDate(S.m)}.`, 'info');
   if (S.wtLetter) showWeightLetter();
