@@ -376,7 +376,7 @@
   .ar-bar-fill{height:100%;border-radius:5px;min-width:2px;transition:width .4s ease}
   .ar-pct{width:46px;text-align:right;font-size:13px;font-weight:600;flex-shrink:0}
   .rag-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0}
-  .rag-g{background:var(--good-fill)} .rag-a{background:#d4884a} .rag-r{background:var(--over-fill)} .rag-n{background:var(--line)}
+  .rag-g{background:var(--good-fill)} .rag-a{background:var(--amber-fill)} .rag-r{background:var(--over-fill)} .rag-n{background:var(--line)}
   .act-note{font-family:var(--font);font-size:12px;color:var(--ink-soft);margin-top:12px;line-height:1.6;padding:10px 14px;background:var(--card-2);border-radius:10px}
   .actuals-head{display:flex;align-items:center;gap:12px;padding:3px 0 10px;border-bottom:1.5px solid var(--line);font-size:12px;letter-spacing:0;text-transform:none;color:var(--ink-soft)}
   .actuals-head .ah-info{flex:1}
@@ -858,6 +858,101 @@
   .dn-focus .dn-centre,.dn-focus .dn-legend{opacity:.35;transition:opacity .2s ease}
   @media (prefers-reduced-motion: reduce){ .dn *{transition:none !important} }
 
+  /* income card */
+  .incrow .field input:not(.amt){text-align:left;font-weight:500}
+  .inc-sub{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--ink-soft);margin:-2px 0 6px}
+  .inc-more{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:0 4px 0 0;border:0;border-top:1px solid var(--line-soft);background:transparent;color:var(--ink);font-family:var(--font);font-size:15px;font-weight:500;text-align:left;cursor:pointer}
+  .inc-more>span:first-child{flex:1}
+  .inc-more-v{color:var(--ink-soft);font-size:14px;font-weight:400}
+  .inc-more .dn-chev{transform:rotate(45deg);transition:transform .2s}
+  .inc-more[aria-expanded="true"] .dn-chev{transform:rotate(-135deg)}
+  .inc-extra{padding-bottom:8px}
+  .inc-note{margin:6px 0 0;font-size:12px;line-height:1.5;color:var(--ink-soft)}
+  .switchrow{display:flex;align-items:center;gap:14px;min-height:60px;margin-top:2px;padding-top:6px;border-top:1px solid var(--line-soft);font-size:15px;font-weight:500;cursor:pointer;position:relative}
+  .switchrow>span{flex:1}
+  .switchrow small{display:block;margin-top:1px;font-size:12px;font-weight:400;line-height:1.4;color:var(--ink-soft)}
+  .switchrow input{position:absolute;opacity:0;width:52px;height:32px;right:0;margin:0;cursor:pointer}
+  .switchrow i{flex:none;position:relative;width:50px;height:30px;border-radius:999px;background:var(--rem);transition:background .2s}
+  .switchrow i::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+  .switchrow input:checked+i{background:var(--clay-fill)}
+  .switchrow input:checked+i::after{transform:translateX(20px)}
+  .switchrow input:focus-visible+i{outline:2px solid var(--clay);outline-offset:2px}
+
+  /* running total chart */
+  .run{margin-top:12px}
+  .run-top{display:flex;justify-content:space-between;gap:10px;font-size:13px;font-weight:600;margin-bottom:4px}
+  .run-tip{font-weight:400;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+  .run input[type=range]{display:block;width:100%;margin:4px 0 0;touch-action:none}
+
+  /* savings goals */
+  .goal-line{grid-column:1/-1;padding:0 4px 8px 15px}
+  .goal-line:empty{display:none}
+  .goal-top{display:flex;justify-content:space-between;font-size:12px;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+  .goal-bar{height:6px;margin:4px 0 5px;border-radius:999px;background:var(--line-soft);overflow:hidden}
+  .goal-bar i{display:block;height:100%;border-radius:999px;background:var(--savings)}
+  .goal-txt{font-size:12px;line-height:1.45;color:var(--ink-soft)}
+  .goal-txt.ok{color:var(--good)} .goal-txt.bad{color:var(--cum-neg)}
+  .goal-edit{flex:1 1 100%;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:6px 0 4px}
+  .goal-edit[hidden]{display:none}
+  .goal-edit label{display:grid;gap:4px;min-width:0;font-size:13px;font-weight:600;color:var(--ink-soft)}
+  .goal-by{grid-column:1/-1}
+  .goal-edit .gf{position:relative;display:block}
+  .goal-edit .gf em{position:absolute;left:11px;top:50%;transform:translateY(-50%);font-style:normal;font-weight:500}
+  .goal-edit .gf input{width:100%;min-height:44px;padding:0 10px 0 25px;border:1px solid var(--line);border-radius:12px;background:var(--field);color:var(--ink);font-family:var(--font);font-size:16px;font-weight:600}
+  .goal-edit .gf2{display:grid;grid-template-columns:1.4fr 1fr;gap:8px}
+  .goal-edit .gf2 select{min-width:0;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:12px;background:var(--field);color:var(--ink);font-family:var(--font);font-size:16px}
+  .goal-btn{min-height:44px;padding:0;border:0;background:transparent;color:var(--clay);font-family:var(--font);font-size:14px;font-weight:600;cursor:pointer}
+  .cmp-when{white-space:nowrap}
+  .cmp-goal .cmp-delta{white-space:normal;line-height:1.3}
+
+  /* set the budget from actuals */
+  .sb{padding:4px 18px 20px}
+  .sb-p{margin:10px 0 0;font-size:14px;line-height:1.5;color:var(--ink-soft)}
+  .sb-row{display:flex;align-items:center;gap:12px;min-height:50px;padding:6px 0;border-top:1px solid var(--line-soft);font-size:15px;cursor:pointer}
+  .sb-row input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--clay)}
+  .sb-n{flex:1;min-width:0;font-weight:500}
+  .sb-n small{display:block;font-size:12px;font-weight:400;line-height:1.4;color:var(--cum-neg)}
+  .sb-v{display:flex;align-items:baseline;gap:9px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .sb-v s{font-size:13px;color:var(--ink-soft)}
+  .sb-foot{position:sticky;bottom:0;margin:14px -18px -20px;padding:12px 18px 16px;background:var(--sheet);border-top:1px solid var(--line-soft)}
+  .sb-foot p{margin:0 0 10px;font-size:14px;line-height:1.4}
+  .sb-foot .neg{color:var(--over)}
+  .sb-foot .tool{width:100%;justify-content:center}
+  .sb-one{width:100%;justify-content:center;margin:0 0 16px}
+
+  /* alerts */
+  .alerts{margin:0 0 12px;border-radius:24px;border:1px solid var(--glass-edge);background:var(--bar);box-shadow:var(--glass-shadow)}
+  .al-head{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:9px 16px;border:0;background:transparent;color:var(--ink);font-family:var(--font);text-align:left;cursor:pointer}
+  .al-head>span:nth-child(2),.al-main>span{flex:1;min-width:0}
+  .alerts b{display:block;font-size:15px;font-weight:600;line-height:1.35}
+  .alerts small{display:block;font-size:13px;font-weight:400;line-height:1.4;color:var(--ink-soft)}
+  .alerts.open .chev{transform:rotate(-135deg)}
+  .al-dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--amber-fill)}
+  .al-dot.over{background:var(--over-fill)}
+  .al-list{padding:0 8px 8px 16px}
+  .al-list[hidden]{display:none}
+  .al-row{display:flex;align-items:center;border-top:1px solid var(--line-soft)}
+  .al-main{display:flex;align-items:center;gap:12px;flex:1;min-width:0;min-height:58px;padding:8px 0;border:0;background:transparent;color:var(--ink);font-family:var(--font);text-align:left;cursor:pointer}
+  .al-x{flex:none;width:44px;height:44px;border:0;background:transparent;color:var(--ink-soft);font-size:20px;line-height:1;cursor:pointer}
+
+  /* review pass: amber, longer names, roomier payee rows */
+  :root{--amber-fill:#e09a3c}
+  .row input.name{text-overflow:ellipsis}
+  .v-info-gap{flex:none;width:40px}
+  .sug-btn{color:var(--clay);border-color:var(--clay);background:transparent}
+  .sug-btn:hover{background:var(--tab-on)}
+  .dn-review+.dn-review{margin-left:8px}
+  .pot-gtot,.pot-group-hd .v-cat{white-space:nowrap}
+  .pot-gname{min-width:0}
+  @media(max-width:759px){
+    .actuals-head .ah-bar{display:none}
+    .row{grid-template-columns:8px minmax(0,1fr) 78px 42px 32px;gap:3px}
+    .row-more{width:32px}
+    .vrow{grid-template-columns:minmax(0,1fr) auto 40px;gap:6px 10px;align-items:center;padding:12px 0}
+    .vrow .v-amt{display:block;font-size:14px;font-weight:600;color:var(--ink)}
+    .vrow>select,.vrow>.v-detail{grid-column:1/-1;width:100%;max-width:none}
+  }
+
   /* pass E: time window, trends, payments from another account */
   .dn-ctl{display:flex;align-items:center;gap:10px;margin-bottom:8px}
   .dn-winsel{position:relative;display:inline-flex;align-items:center;min-width:0;min-height:36px;border-radius:999px;border:1px solid var(--line);background:var(--field)}
@@ -1019,6 +1114,7 @@
       </div>
     </div>
     <div id="dockHost"></div>
+    <div id="alertHost"></div>
     <div id="app"></div>
   </div>
 
@@ -1085,7 +1181,11 @@
       <p>Open a card to edit it. Each line is a name, an amount and how often it is paid: tap <b>/mo</b> to switch between monthly, yearly and weekly. Tap the three dots on a line to see its yearly cost, mark it as essential, or delete it. Deleting offers an Undo for a few seconds.</p>
       <p>The dot beside each line shows where it counts: orange for needs, blue for wants, green for savings.</p>
       <h4>Income</h4>
-      <p>Tap a name or swipe the card to switch person. Enter take-home pay and pension for each. Pension can be a flat amount or a percentage of gross salary. Tap <b>Two people</b> to plan on a single income.</p>
+      <p>Tap a name or swipe the card to switch person, then enter take-home pay for the year. Pension is under <b>Pension and salary</b>, as an amount or a percentage of salary. Turn off <b>Plan for two people</b> to see the budget on one income.</p>
+      <h4>Things to look at</h4>
+      <p>Once a statement is loaded, a card under the total lists lines running over budget for two of the last three months, lines with spending but no budget, and regular payments that have gone up. Tap one for the detail, or the cross to dismiss it.</p>
+      <h4>Savings goals</h4>
+      <p>Tap the three dots on a saving, then <b>Set a goal</b>. Enter the target, what is saved so far and, if you like, the month you want it by. The row shows whether it is on track and what it would take if not. Compare shows how each scenario moves the date.</p>
       <h4>Scenarios</h4>
       <p>Each chip under the title is a separate budget. Tap <b>+</b> to duplicate the current one, then change what would be different. The sliders button lets you rename, delete, or set the baseline the others are compared against.</p>
       <p>A scenario follows the baseline: change the baseline and the same change carries into each scenario, except for anything you have altered there. The sliders button has a switch to turn this off, and <b>Start a new year</b>, which copies the budget with prices and pay moved up.</p>
@@ -1094,13 +1194,13 @@
       <h4>Compare</h4>
       <p>Every scenario side by side with its difference from the baseline, followed by a list of exactly which lines changed. Tap a scenario name to open it.</p>
       <h4>Actuals</h4>
-      <p>Upload a CSV exported from your banking app, or try the sample data. Monzo, Starling, Barclays, Halifax, NatWest, Nationwide and HSBC are recognised, and most other banks work too. Obvious payees are categorised for you. <b>Review queue</b> walks you through the rest, biggest first.</p>
-      <p><b>Overview</b> shows income, spending and what you kept, then spending by budget line, pot activity, recurring payments and top payees. Money moved into savings pots counts as kept, not spent. <b>Categorise</b> lists every payee and large transfer so you can change where it counts.</p>
+      <p>Upload a CSV exported from your banking app, or try the sample data. Monzo, Starling, Barclays, Halifax, NatWest, Nationwide and HSBC are recognised, and most other banks work too. Obvious payees are matched for you. <b>Review queue</b> walks you through the rest, biggest first.</p>
+      <p><b>Overview</b> shows income, spending and what you kept, then spending by budget line, pot activity, recurring payments and top payees. Money moved into savings pots counts as kept, not spent. <b>Categorise</b> lists every payee and large transfer so you can change where it counts. A transfer is remembered by payee, so rent matched once stays matched in later statements. Set moves between your own accounts to <b>Exclude</b> and they stop counting as spending.</p>
       <p>The spending chart shows the last 12 months unless you pick another <b>time window</b> above it: the last 3 or 6 months, one month, or any run of months. Tap <b>i</b> on a row to see that line month by month, whether it is rising or falling, and which payees moved. Under <b>Paid from another account</b>, add things this statement cannot see, such as a mortgage. They count in the chart and against your budget lines.</p>
       <p>Similar payee names are grouped, and suggestions learn from what you have already matched. The review queue shows how much of your spending is matched. Use <b>Some of these belong elsewhere</b> to give single payments their own line, or mark one as a <b>One-off</b> to leave it out of the monthly averages. After a later upload, <b>Review new</b> shows only payees not seen before.</p>
-      <p>Once a statement is loaded, the Outgoings and Savings cards on the Budget tab gain a <b>Budget / Actual</b> switch. Anything within 3% of budget counts as on budget.</p>
+      <p>Once a statement is loaded, the Outgoings and Savings cards on the Budget tab gain a <b>Budget / Actual</b> switch. Anything within 3% of budget counts as on budget. <b>Set budget from actuals</b> lists every line that differs, so you can update the ones you want in one go.</p>
       <h4>Backup and privacy</h4>
-      <p>Everything is saved on this device only. Nothing is uploaded, and the file loads nothing from the internet. Open <b>More</b> to back up to a file, restore, copy your data, or export categorised transactions as a CSV. The bank statement is kept on this device too, so Actuals is still there next time, and <b>Clear</b> removes it.</p>
+      <p>Everything is saved on this device only. Nothing is uploaded, and the tool contacts no other website. When opened from a website it keeps a copy of itself on the device, so it opens without a connection. Open <b>More</b> to back up to a file, restore, copy your data, or export categorised transactions as a CSV. The bank statement is kept on this device too, so Actuals is still there next time, and <b>Clear</b> removes it.</p>
       <p><b>Send to partner</b> passes your budgets and matches to another phone. On that phone, open <b>More</b>, then <b>Restore</b>. Leave <b>Merge</b> ticked to add what is new and keep the newer version of each budget, or untick it to replace everything.</p>
       <h4>Install</h4>
       <p>When your browser supports it, <b>More</b> shows <b>Install as an app</b>, which adds the tool to your home screen. On iPhone and iPad it shows the Safari steps.</p>
@@ -1115,15 +1215,15 @@
     <div class="grab"></div>
     <div style="padding:4px 4px 10px">
       <h3 style="font-family:var(--font);font-weight:600;font-size:21px;margin-bottom:6px">Supported files</h3>
-      <p style="color:var(--ink-soft);font-size:13px;margin-bottom:14px">Upload a transaction statement exported from your banking app. Everything is processed on your device &mdash; nothing is uploaded anywhere.</p>
+      <p style="color:var(--ink-soft);font-size:13px;margin-bottom:14px">Upload a transaction statement exported from your banking app. Everything is processed on your device and nothing is uploaded anywhere.</p>
       <p style="font-size:13.5px;font-weight:600;margin-bottom:6px">File types</p>
       <p style="font-size:13px;line-height:1.7;margin-bottom:14px">Comma-separated (<b>.csv</b>) and tab-separated (<b>.tsv</b>) files. Most banks call this &ldquo;Export as CSV&rdquo;.</p>
       <p style="font-size:13.5px;font-weight:600;margin-bottom:6px">Banks recognised automatically</p>
-      <p style="font-size:13px;line-height:1.7;margin-bottom:14px">Monzo, Starling, Barclays, Halifax, NatWest, Nationwide and HSBC. Other banks usually work too &mdash; the importer looks for date, amount and description columns and adapts.</p>
+      <p style="font-size:13px;line-height:1.7;margin-bottom:14px">Monzo, Starling, Barclays, Halifax, NatWest, Nationwide and HSBC. Other banks usually work too: the importer looks for date, amount and description columns and adapts.</p>
       <p style="font-size:13.5px;font-weight:600;margin-bottom:6px">Tips</p>
       <ul style="font-size:12.5px;line-height:1.7;color:var(--ink-soft);padding-left:18px;margin-bottom:4px">
-        <li>The last 12 months are used; older rows are filtered out.</li>
-        <li>You can layer several exports with <b>Add file</b> (e.g. two banks).</li>
+        <li>Averages use the last 12 months. The month by month charts show everything in the file.</li>
+        <li>Use <b>Add another file</b> to join a later export or a second bank. Payments already there are skipped.</li>
         <li>Monzo pot transfers feed the savings and pot views.</li>
       </ul>
       <button class="tool" id="fmtCloseBtn" style="width:100%;justify-content:center;margin-top:14px">Got it</button>
@@ -1142,7 +1242,7 @@
   <div class="modal-card" id="settingsCard">
     <div class="grab"></div>
     <div style="padding:4px 4px 10px">
-      <h3 style="font-family:var(--font);font-weight:600;font-size:22px;margin-bottom:6px">Settings</h3>
+      <h3 style="font-family:var(--font);font-weight:600;font-size:22px;margin-bottom:6px">More</h3>
       <p id="backupNote" style="font-size:12px;color:var(--ink-soft);margin-bottom:14px"></p>
       <div style="display:flex;flex-direction:column;gap:8px">
         <button class="tool" id="installBtn" hidden style="width:100%;justify-content:flex-start;padding:12px 14px">Install as an app</button>
@@ -1174,7 +1274,7 @@
     <div class="grab"></div>
     <div style="padding:4px 4px 10px">
       <h3 style="font-family:var(--font);font-weight:600;font-size:22px;margin-bottom:4px">Install this app</h3>
-      <p style="color:var(--ink-soft);font-size:13px;margin-bottom:16px">Add the budget tool to your home screen so it opens like a native app and works offline.</p>
+      <p style="color:var(--ink-soft);font-size:13px;margin-bottom:16px">Add the budget tool to your home screen so it opens like any other app. After the first visit it opens without a connection too.</p>
       <div id="installAndroid" hidden>
         <button class="tool" id="installNowBtn" style="width:100%;justify-content:center;padding:12px;border-color:var(--clay);color:var(--on-accent);background:var(--clay-fill);font-size:15px">&#8623; Add to home screen</button>
         <p style="color:var(--ink-soft);font-size:12px;margin-top:10px;text-align:center">Your browser will confirm the install.</p>
@@ -1249,7 +1349,7 @@ function buildDefaults(){
   const s2=scenario("If we have a baby", person("Sam",39140,30400,3914), 900);
   const s3=scenario("One income (leave)", person("Sam",14250,12800,1425), 0);
   return {view:"monthly", activeId:s1.id, baselineId:s1.id, scenarios:[s1,s2,s3],
-    vendorMap:{}, txnAssign:{}, ignoredVendors:{}, _scaleToYear:false};
+    vendorMap:{}, txnAssign:{}, transferMap:{}, ignoredVendors:{}, manual:[], _scaleToYear:false};
 }
 
 /* ---- bundled example CSV (Monzo format) for exploring the tool ---- */
@@ -1681,7 +1781,7 @@ function exportCategorisedCSV(){
   a.download='categorised-transactions.csv';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-  flagBusy(false,'Exported CSV');
+  notify('Transactions exported');
 }
 function markBackedUp(){
   const now=Date.now();
@@ -1699,7 +1799,7 @@ function stampChanges(){
     if(_scSig[sc.id]===undefined){ _scSig[sc.id]=sig; return; }
     if(_scSig[sc.id]!==sig){ _scSig[sc.id]=sig; sc.updatedAt=Date.now(); any=true; }
   });
-  const ms=JSON.stringify([S.vendorMap,S.txnAssign,S.ignoredVendors]);
+  const ms=JSON.stringify([S.vendorMap,S.txnAssign,S.transferMap,S.ignoredVendors]);
   if(_scSig.__matches===undefined) _scSig.__matches=ms;
   else if(_scSig.__matches!==ms){ _scSig.__matches=ms; S.matchesAt=Date.now(); any=true; }
   if(any) S.updatedAt=Date.now();
@@ -1717,22 +1817,23 @@ function mergeState(inc){
     }
   });
   const theirsWin=(d.matchesAt||0)>=(S.matchesAt||0); // on a clash the more recently edited set of matches wins
-  ['vendorMap','txnAssign','ignoredVendors','knownPayees','newPayees'].forEach(k=>{ S[k]=theirsWin?Object.assign({},S[k],d[k]):Object.assign({},d[k],S[k]); });
+  ['vendorMap','txnAssign','transferMap','ignoredVendors','knownPayees','newPayees'].forEach(k=>{ S[k]=theirsWin?Object.assign({},S[k],d[k]):Object.assign({},d[k],S[k]); });
   S.matchesAt=Math.max(d.matchesAt||0,S.matchesAt||0)||undefined;
   const mm=new Map((S.manual||[]).map(m=>[m.id,m])); (d.manual||[]).forEach(m=>{ const x=mm.get(m.id); if(!x||(m.updatedAt||0)>(x.updatedAt||0)) mm.set(m.id,m); }); S.manual=[...mm.values()]; // payments added by hand: keep both phones', newest edit wins
   S.baseSnap=null;
   return {added,updated};
 }
+function undoPoint(){ const s=JSON.stringify(S), rows=TXNS; return {label:'Undo',fn(){ S=mergeDefaults(JSON.parse(s)); setTxns(rows); forgetStamps(); applyState("Saved"); }}; }
 function doRestore(obj, merge){
-  const rows=restoreTxnsFrom(obj);
+  const back=undoPoint(), rows=restoreTxnsFrom(obj);
   if(merge){
     const r=mergeState(obj);
-    if(rows){ const seen=new Set((TXNS||[]).map(x=>x['Transaction ID'])); setTxns([...(TXNS||[]),...rows.filter(x=>!seen.has(x['Transaction ID']))]); }
+    if(rows) setTxns(addRows(TXNS||[],rows));
     forgetStamps(); applyState("Merged");
-    showToast(r.added||r.updated?`Merged: ${r.added} budget${r.added===1?'':'s'} added, ${r.updated} updated`:'Merged. Your budgets were already up to date');
+    showToast(r.added||r.updated?`Merged: ${r.added} budget${r.added===1?'':'s'} added, ${r.updated} updated`:'Merged. Your budgets were already up to date',back);
   } else {
     S=mergeDefaults(obj); if(rows) setTxns(rows);
-    forgetStamps(); applyState("Restored");
+    forgetStamps(); applyState("Restored"); showToast('Restored from the backup',back);
   }
 }
 async function shareWithPartner(includeTx){
@@ -1751,17 +1852,26 @@ async function shareWithPartner(includeTx){
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   showToast('Saved as a file. Send it to your partner, who opens More, then Restore');
 }
-function save(){
-  try{ syncFromBaseline(); stampChanges(); }catch(e){}
-  flagBusy(true); clearTimeout(saveTimer);
-  saveTimer=setTimeout(async()=>{
-    try{
-      if(HAS_WS){ await window.storage.set(KEY, JSON.stringify(S), false); }
-      else { localStorage.setItem(KEY, JSON.stringify(S)); }
-      flagBusy(false,"Saved");
-    }catch(e){ flagBusy(false,"Use Backup"); }
-  },350);
+// While a baseline figure is being typed it passes through half-finished values (1, 14, 140, 1400).
+// Those must not be copied into scenarios, or a scenario holding one of them by chance would be overwritten.
+let _syncDue=false;
+function typingInBase(){ const a=document.activeElement; return !!(a&&a.matches&&S.activeId===S.baselineId&&a.matches('#app input:not([type=checkbox]),#tname0,#tname1')); }
+async function writeState(){
+  saveTimer=null;
+  try{
+    if(HAS_WS){ await window.storage.set(KEY, JSON.stringify(S), false); }
+    else { localStorage.setItem(KEY, JSON.stringify(S)); }
+    flagBusy(false,"Saved");
+  }catch(e){ flagBusy(false,"Not saved"); showToast('This device would not save your changes. Open More and back up to a file'); }
 }
+function save(){
+  _lineSet=null;
+  try{ if(typingInBase()) _syncDue=true; else { syncFromBaseline(); _syncDue=false; } stampChanges(); }catch(e){}
+  flagBusy(true); clearTimeout(saveTimer);
+  saveTimer=setTimeout(writeState,350);
+}
+function flushSave(){ if(saveTimer){ clearTimeout(saveTimer); writeState(); } } // the page may be closed straight after an edit
+function notify(msg){ flagBusy(false,msg); showToast(msg); } // for messages that must be seen even when a sheet covers the header
 function flagBusy(b,txt){ const d=document.getElementById("dot"),t=document.getElementById("savedTxt"); if(b){d.classList.add("busy");t.textContent="Saving\u2026";}else{d.classList.remove("busy");t.textContent=txt||"Saved";} }
 let _toastTimer=null;
 function showToast(msg, action){
@@ -1786,7 +1896,7 @@ function gbp(n){ n=Math.round(n*100)/100; const a=Math.abs(n), dec=Number.isInte
 const money=v=>gbp(v)+" "+unit();
 const parse2=s=>Math.round((parseFloat(s)||0)*100)/100;
 function limitDec(el){ if(/\.\d{3,}/.test(el.value)) el.value=el.value.replace(/(\.\d{2})\d+/,"$1"); }
-const esc=s=>String(s).replace(/"/g,"&quot;").replace(/</g,"&lt;");
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
 const effPensionP=p=>p.pensionMode==="percent"?(Number(p.gross)||0)*(Number(p.pensionPct)||0)/100:(Number(p.pension)||0);
 function findItem(sc,id){ return sc.outgoings.find(o=>o.id===id)||sc.savings.find(o=>o.id===id); }
 
@@ -1900,7 +2010,7 @@ function refreshYear(){
 // the change is copied into each scenario wherever that scenario still held the old baseline value.
 const SYNC_ITEM=['name','amount','freq','due'];
 function baseSnapOf(b){
-  const it=(o,flag)=>({id:o.id,name:o.name,amount:o.amount,freq:o.freq,due:o.due||0,[flag]:!!o[flag]});
+  const it=(o,flag)=>({id:o.id,name:o.name,amount:o.amount,freq:o.freq,due:o.due||0,[flag]:!!o[flag],...(flag==='counts'?{goalAmt:o.goalAmt||0,goalSaved:o.goalSaved||0,goalAt:o.goalAt||'',goalBy:o.goalBy||''}:{})});
   return {baseId:b.id,
     people:b.people.map(p=>({name:p.name,gross:p.gross,takeHome:p.takeHome,pension:p.pension,pensionMode:p.pensionMode,pensionPct:p.pensionPct})),
     allowance:b.allowance.map(a=>({amount:a.amount,freq:a.freq})),
@@ -1915,8 +2025,10 @@ function syncFromBaseline(){
     ['people','allowance'].forEach(k=>cur[k].forEach((nv,i)=>{ const ov=old[k][i], tv=sc[k][i]; if(!ov||!tv) return;
       Object.keys(nv).forEach(f=>{ if(nv[f]!==ov[f]&&tv[f]===ov[f]){ tv[f]=nv[f]; changed++; } }); }));
     [['outgoings','essential'],['savings','counts']].forEach(([k,flag])=>{
-      const fields=SYNC_ITEM.concat(flag);
-      const mine=(id,name)=>sc[k].find(x=>x.bid===id)||sc[k].find(x=>!x.bid&&x.name&&x.name===name);
+      const fields=SYNC_ITEM.concat(flag,k==='savings'?['goalAmt','goalSaved','goalAt','goalBy']:[]);
+      // linked by id; a link to a baseline that is no longer the baseline counts as no link, so fall back to the name
+      const baseIds=new Set(cur[k].concat(old[k]).map(x=>x.id));
+      const mine=(id,name)=>sc[k].find(x=>x.bid===id)||sc[k].find(x=>(!x.bid||!baseIds.has(x.bid))&&x.name&&x.name===name);
       cur[k].forEach(nv=>{
         const ov=old[k].find(x=>x.id===nv.id);
         if(!ov){ // new in the baseline
@@ -1946,7 +2058,7 @@ function rollover(outPct, incPct, makeBase){
   ns.savings.forEach(o=>{ o.id=uid(); delete o.bid; });
   ns.people.forEach(p=>{ p.takeHome=up(p.takeHome,incPct); p.gross=up(p.gross,incPct); if(p.pensionMode!=='percent') p.pension=up(p.pension,incPct); });
   S.scenarios.push(ns); S.activeId=ns.id;
-  if(makeBase){ S.baselineId=ns.id; S.baseSnap=null; }
+  if(makeBase){ S.scenarios.forEach(x=>{ if(x!==ns) x.follow=false; }); S.baselineId=ns.id; S.baseSnap=null; }
   closeScn(); render(); save();
   showToast(`${ns.name} created${makeBase?' and set as the baseline':''}`);
 }
@@ -1957,7 +2069,7 @@ function render(){
   document.title=(sc.dualIncome===false?sc.people.slice(0,1):sc.people).map(p=>p.name||"?").join(" & ")+"\u2019s budget";
   updateNameSpans();
   document.getElementById("app").innerHTML=panelIncome(sc)+panelOutgoings(sc)+panelSavings(sc)+panelAllowances(sc)+panelYear(sc);
-  renderDock();
+  renderDock(); renderAlerts();
   wire();
   if(modalOpen) fillModal();
   if(currentTab==='compare') renderCompare(); else if(currentTab==='actuals') renderActuals(true);
@@ -1974,34 +2086,39 @@ function accordion(id,title,sum,inner){
     <div class="pbody"><div class="pinner">${inner}</div></div></section>`;
 }
 
+function incomeMonthly(p){ return `${gbp(Math.round((Number(p.takeHome)||0)/12))} a month`; }
+function pensionSummary(p){ const v=effPensionP(p); return v>0?`${gbp(Math.round(v))} a year`:'none'; }
+function patchIncome(sc){ // keep the small figures in step while typing
+  const p=sc.people[sc.dualIncome===false?0:sc.personIdx]; if(!p) return;
+  const a=document.querySelector('[data-thmo]'), b=document.querySelector('[data-pensum]');
+  if(a) a.textContent=incomeMonthly(p); if(b) b.textContent=pensionSummary(p);
+}
 function panelIncome(sc){
   const c=calc(sc);
   const i=sc.dualIncome===false?0:sc.personIdx, p=sc.people[i];
   const dual=sc.dualIncome!==false;
   const sel=dual?`<div class="pselect" style="--n:${sc.people.length};--pos:${i}"><span class="pthumb" aria-hidden="true"></span>`+sc.people.map((pp,idx)=>`<button type="button" data-person="${idx}" class="${idx===i?'on':''}">${esc(pp.name||('Person '+(idx+1)))}</button>`).join("")+`</div>`:"";
-  const penField = p.pensionMode==="percent"
-    ? `<div class="field"><input class="amt" type="number" step="any" inputmode="decimal" data-penpct value="${p.pensionPct}"><span>%</span></div>`
-    : `<div class="field"><span>\u00A3</span><input class="amt" type="number" step="any" inputmode="decimal" data-pen-amt value="${p.pension}"></div>`;
-  const penHint = p.pensionMode==="percent" ? `<div class="pen-hint">= ${money(inView(effPensionP(p)))}</div>` : "";
+  const pct=p.pensionMode==="percent", more=!!sc.open.penOpen;
+  const penField = pct
+    ? `<div class="field"><input class="amt" type="number" step="any" inputmode="decimal" data-penpct value="${p.pensionPct}" aria-label="Pension, percent of salary"><span>%</span></div>`
+    : `<div class="field"><span>£</span><input class="amt" type="number" step="any" inputmode="decimal" data-pen-amt value="${p.pension}" aria-label="Pension a year"></div>`;
   const inner=`${sel}
-    <div style="display:flex;justify-content:flex-end;margin-bottom:10px">
-      <button type="button" class="rag-bar ${sc.dualIncome!==false?'on':''}" data-income-toggle>${sc.dualIncome!==false?'Two people':'One person'}</button>
-    </div>
-    ${dual?`<div class="person-dots" aria-hidden="true">${sc.people.map((_,j)=>`<span class="pdot ${j===i?'on':''}"></span>`).join('')}</div>`:''}
     <div class="inc-slide">
-    <input class="pname" data-pname value="${esc(p.name)}" placeholder="Enter name…" autocomplete="off">
-    <div class="incgrid">
-      <div class="incrow"><label><span class="lwrap">Take-home pay<small>Net annual income</small></span></label>
-        <div class="field"><span>\u00A3</span><input class="amt" type="number" step="any" inputmode="decimal" data-th value="${p.takeHome}"></div></div>
-      <a class="inc-link" href="https://www.thesalarycalculator.co.uk/salary.php" target="_blank" rel="noopener">&#8599; Work out take-home from gross</a>
-      <div class="incrow">
-        <label><span class="lwrap">Pension<small>On top of take-home</small></span><button type="button" class="info-btn" data-info="pension">i</button></label>
-        <div class="pen-side"><span class="pen-toggle"><button type="button" data-penmode="manual" class="${p.pensionMode==="manual"?"on":""}" title="Flat amount">\u00A3</button><button type="button" data-penmode="percent" class="${p.pensionMode==="percent"?"on":""}" title="% of gross">%</button></span>${penField}${penHint}</div></div>
-      <div class="incrow"><label><span class="lwrap">Gross salary<small>Reference only</small></span></label>
-        <div class="field"><span>\u00A3</span><input class="amt" type="number" step="any" inputmode="decimal" data-gross value="${p.gross}"></div></div>
+      <div class="incrow"><label for="incName"><span class="lwrap">Name</span></label>
+        <div class="field"><input id="incName" data-pname value="${esc(p.name)}" placeholder="Name" autocomplete="off"></div></div>
+      <div class="incrow"><label for="incTh"><span class="lwrap">Take-home pay<small>A year, after tax and pension</small></span></label>
+        <div class="field"><span>£</span><input id="incTh" class="amt" type="number" step="any" inputmode="decimal" data-th value="${p.takeHome}"></div></div>
+      <div class="inc-sub"><a class="inc-link" href="https://www.thesalarycalculator.co.uk/salary.php" target="_blank" rel="noopener">Work it out from salary</a><span data-thmo>${incomeMonthly(p)}</span></div>
+      <button type="button" class="inc-more" data-incmore aria-expanded="${more}"><span>Pension and salary</span><span class="inc-more-v" data-pensum>${pensionSummary(p)}</span><span class="dn-chev"></span></button>
+      <div class="inc-extra" ${more?'':'hidden'}>
+        <div class="incrow"><label><span class="lwrap">Pension paid in<small>A year</small></span></label>
+          <div class="pen-side"><span class="pen-toggle"><button type="button" data-penmode="manual" class="${pct?"":"on"}" title="Flat amount">£</button><button type="button" data-penmode="percent" class="${pct?"on":""}" title="Percent of salary">%</button></span>${penField}</div></div>
+        <div class="incrow"><label for="incGross"><span class="lwrap">Salary before tax<small>${pct?'The pension % is worked out on this':'For reference only'}</small></span></label>
+          <div class="field"><span>£</span><input id="incGross" class="amt" type="number" step="any" inputmode="decimal" data-gross value="${p.gross}"></div></div>
+        <p class="inc-note">Pension counts inside the 20% savings share of the 50/30/20 split. It never reduces take-home or what is left.</p>
+      </div>
     </div>
-    <div class="info-note" id="penInfo" ${sc.open.penInfoOpen?"":"hidden"}>Take-home is what reaches the account after tax and after pension is deducted. <b>Pension</b> is added back on top to form the 50/30/20 base and counts inside the 20% Savings goal. It never reduces take-home or the leftover.</div>
-    </div>`;
+    <label class="switchrow"><span>Plan for two people<small>${dual?'Turn off to see the budget on one income':`${esc(sc.people[1].name||'The second person')} is left out, with their allowance`}</small></span><input type="checkbox" role="switch" data-income-toggle ${dual?'checked':''}><i aria-hidden="true"></i></label>`;
   return accordion("income","Income", money(inView(c.th))+(dual?" combined":""), inner);
 }
 
@@ -2163,9 +2280,9 @@ function buildPotDetail(potName, sc){
   const a=getAnalysis(sc); if(!a) return '<p class="act-note">No analysis data.</p>';
   const parseD=s=>{const[d,m,y]=s.split('/');return new Date(+y,+m-1,+d);};
   const mkey=d=>d.getFullYear()+'-'+(d.getMonth()+1).toString().padStart(2,'0');
-  const allPot=TXNS.filter(r=>r.Type==='Pot transfer'&&r.Name===potName);
+  const allPot=TXNS.filter(r=>r.Type==='Pot transfer'&&r.Name===potName&&_pD(r.Date)>=a.cutoff);
   const potTxns=allPot.filter(r=>parseFloat(r.Amount||0)<0); // money INTO pot (negative in Monzo)
-  if(!allPot.length) return '<p class="act-note">No transfers found for this pot. Check the pot name matches in Categorise.</p>';
+  if(!allPot.length) return '<p class="act-note">No transfers for this pot in the last 12 months.</p>';
   const ms=new Date(a.minD); ms.setDate(1);
   const me=new Date(a.maxD); me.setDate(1);
   const allMonths=[]; let cur=new Date(ms);
@@ -2178,7 +2295,7 @@ function buildPotDetail(potName, sc){
   const total=inVals.reduce((s,v)=>s+v,0);
   const totalOut=outVals.reduce((s,v)=>s+v,0);
   const nmo=a.months; const avgMo=total/nmo;
-  const matched=sc.savings.find(s=>potName.toLowerCase().includes(s.name.toLowerCase().replace(/[^a-z]/g,''))||s.name.toLowerCase().includes(potName.toLowerCase().replace(/[^a-z]/g,'')));
+  const pl=potLine(potName,sc), matched=sc.savings.find(o=>o.name===pl)||sc.outgoings.find(o=>o.name===pl);
   const bmo=matched?annual(matched)/12:null;
   const diffPct=bmo?Math.round((avgMo/bmo-1)*100):null;
   const mid=Math.floor(vals.length/2);
@@ -2186,41 +2303,27 @@ function buildPotDetail(potName, sc){
   const lAvg=mid?vals.slice(mid).reduce((s,v)=>s+v,0)/mid:0;
   const trend=lAvg>fAvg*1.12?'\u2197 Rising':lAvg<fAvg*.88?'\u2198 Falling':'\u2192 Stable';
   const tCol=lAvg>fAvg*1.12?'var(--over)':lAvg<fAvg*.88?'var(--good)':'var(--ink-soft)';
-  const vCol=diffPct==null?'var(--ink-soft)':diffPct>20?'var(--over)':diffPct>0?'var(--wants)':'var(--good)';
+  const vCol=diffPct==null?'var(--ink-soft)':diffPct>=-3?'var(--good)':diffPct>=-50?'var(--cum-neg)':'var(--over)'; // saving more than planned is good
   const fmt=n=>gbp(Math.round(n));
   // Chart — grouped in/out bars + cumulative net line (matches CSV analysis pot cards)
   const W=300,H=90,px=4,py=6, maxV=Math.max(...inVals,...outVals,bmo?bmo*.1:1,1);
   const grpW=Math.max(6,Math.floor((W-px*2)/Math.max(1,allMonths.length))-2), bw=Math.max(2,Math.floor(grpW/2)-1);
   const toY=v=>H-py-Math.max(0,v/maxV)*(H-py*2);
   const bars=allMonths.map((k,i)=>{
-    const x=px+i*(grpW+2), lbl=(+k.slice(5))+'';
-    return `<rect x="${x}" y="${toY(inVals[i])}" width="${bw}" height="${Math.max(inVals[i]>0?2:0,H-py-toY(inVals[i]))}" fill="var(--good-fill)" rx="1.5" data-tip="${lbl} in: ${fmt(inVals[i])}"/><rect x="${x+bw+1}" y="${toY(outVals[i])}" width="${bw}" height="${Math.max(outVals[i]>0?2:0,H-py-toY(outVals[i]))}" fill="var(--over-fill)" rx="1.5" data-tip="${lbl} out: ${fmt(outVals[i])}"/><text x="${x+bw}" y="${H+10}" text-anchor="middle" font-size="9" fill="var(--ink-soft)">${lbl}</text>`;
+    const x=px+i*(grpW+2), lbl=moName(k)[0];
+    return `<rect x="${x}" y="${toY(inVals[i])}" width="${bw}" height="${Math.max(inVals[i]>0?2:0,H-py-toY(inVals[i]))}" fill="var(--good-fill)" rx="1.5" data-tip="${moFull(k)} in: ${fmt(inVals[i])}"/><rect x="${x+bw+1}" y="${toY(outVals[i])}" width="${bw}" height="${Math.max(outVals[i]>0?2:0,H-py-toY(outVals[i]))}" fill="var(--over-fill)" rx="1.5" data-tip="${moFull(k)} out: ${fmt(outVals[i])}"/><text x="${x+bw}" y="${H+10}" text-anchor="middle" font-size="9" fill="var(--ink-soft)">${lbl}</text>`;
   }).join('');
   // Cumulative net line with +/- colour split
   const netV=allMonths.map((_,i)=>inVals[i]-outVals[i]);
   let _run=0; const cumul=netV.map(v=>{_run+=v;return _run;});
-  const cMin=Math.min(...cumul,0), cMax=Math.max(...cumul,0.01), cRange=(cMax-cMin)||1;
-  const tY=v=>H-py-((v-cMin)/cRange)*(H-py*2);
-  const zeroY=tY(0);
-  const segs=[]; for(let i=1;i<allMonths.length;i++){
-    const x1=px+(i-1)*(grpW+2)+bw, x2=px+i*(grpW+2)+bw, y1=tY(cumul[i-1]), y2=tY(cumul[i]);
-    const posCol='var(--cum-pos)', negCol='var(--cum-neg)';
-    const col=(cumul[i-1]>=0&&cumul[i]>=0)?posCol:(cumul[i-1]<0&&cumul[i]<0)?negCol:((cumul[i-1]+cumul[i])/2>=0?posCol:negCol);
-    segs.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="1.6" stroke-linecap="round"/>`);
-  }
-  const zeroLine=`<line x1="${px}" x2="${W-px}" y1="${zeroY}" y2="${zeroY}" stroke="var(--ink-soft)" stroke-width=".6" stroke-dasharray="2,2" opacity=".4"/>`;
-  const trendLine=cMin<0?zeroLine+segs.join(''):segs.join('');
   const sliderID='potdet-sl-'+potName.replace(/[^a-z0-9]/gi,'_');
-  const chart=`<div class="chart-wrap"><svg class="tappable-chart" width="100%" viewBox="0 0 ${W} ${H+14}" style="display:block;overflow:visible">${bars}${trendLine}</svg>
-    <div style="display:flex;gap:14px;font-size:12px;margin-top:4px"><span style="color:var(--good)">▪ Saved</span><span style="color:var(--over)">▪ Withdrawn</span><span style="color:var(--cum-pos)">— Net (+)</span><span style="color:var(--cum-neg)">— Net (−)</span></div>
+  const chart=`<div class="chart-wrap"><svg class="tappable-chart" width="100%" viewBox="0 0 ${W} ${H+14}" style="display:block;overflow:visible">${bars}</svg>
+    <div style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;margin-top:4px"><span style="color:var(--good)">▪ Saved</span><span style="color:var(--over)">▪ Withdrawn</span></div>
     <div class="chart-tip" hidden></div></div>
-    <div style="margin-top:8px">
-      <input id="${sliderID}" type="range" min="0" max="${allMonths.length-1}" value="${allMonths.length-1}" style="width:100%;touch-action:none" class="pot-trend-slider cumul-slider" data-cumul="${encodeURIComponent(JSON.stringify(cumul))}" data-months="${encodeURIComponent(JSON.stringify(allMonths))}">
-      <div id="${sliderID}-tip" class="mono" style="font-size:12px;margin-top:2px;min-height:16px;text-align:center"></div>
-    </div>`;
+    ${runChart(sliderID,cumul,allMonths,allMonths.map((_,i)=>px+i*(grpW+2)+bw),W)}`;
   const zeros=allMonths.filter((_,i)=>vals[i]===0);
-  const zeroNote=zeros.length?`<p class="act-note" style="background:rgba(212,120,74,.07);border-color:var(--wants);margin:10px 0 0">\u26a0\ufe0f ${zeros.length} month${zeros.length>1?'s':''} with \u00a30 (${zeros.map(m=>(+m.slice(5))+'').join(', ')}).</p>`:'';
-  const txRows=[...potTxns].sort((a,b)=>b.Date.localeCompare(a.Date)).map(r=>`<div class="v-txn-row"><span class="v-tn">${esc(r.Date)}</span><span class="v-td">${esc(r.Description||r.Name)}</span><span class="v-ta">${fmt(parseFloat(r.Amount))}</span></div>`).join('');
+  const zeroNote=zeros.length?`<p class="act-note" style="border-color:var(--amber-fill);margin:10px 0 0">\u26a0\ufe0f ${zeros.length} month${zeros.length>1?'s':''} with \u00a30 (${zeros.map(moName).join(', ')}).</p>`:'';
+  const txRows=[...allPot].sort(newestFirst).map(r=>{ const v=parseFloat(r.Amount); return `<div class="v-txn-row"><span class="v-tn">${esc(r.Date)}</span><span class="v-td">${v<0?'Paid in':'Taken out'}</span><span class="v-ta" style="color:${v<0?'var(--good)':'var(--over)'}">${v<0?'+':'\u2212'}${gbp(Math.abs(v))}</span></div>`; }).join('');
   return `<div style="padding:14px 18px 8px">
     <div class="det-stat-grid">
       <div class="det-stat-box"><div class="det-stat-l">Saved in</div><div class="det-stat-v" style="color:var(--good)">${fmt(total)}</div></div>
@@ -2230,33 +2333,88 @@ function buildPotDetail(potName, sc){
     </div>
     <div class="det-lbl">Monthly pot transfers, ${allMonths.length} months</div>
     <div style="margin:8px 0 4px">${chart}${zeroNote}</div>
-    <div class="det-lbl" style="margin-top:16px">Transactions (${potTxns.length})</div>
+    <div class="det-lbl" style="margin-top:16px">Payments in and out (${allPot.length})</div>
     <div style="max-height:200px;overflow-y:auto;margin-top:4px;border:1px solid var(--line-soft);border-radius:10px;padding:4px 8px">${txRows}</div>
   </div>`;
 }
+function savingsActuals(sc, a){
+  // each savings line against what went into its pots, plus any payments matched to it
+  const rows=[], used=new Set();
+  sc.savings.filter(o=>o.name).forEach(o=>{
+    if(rows.some(r=>r.name===o.name)) return;
+    const pots=Object.keys(a.potIn).filter(n=>potLine(n,sc)===o.name); pots.forEach(n=>used.add(n));
+    const tot=pots.reduce((t,n)=>t+a.potIn[n],0)+(a.byLine[o.name]||0);
+    rows.push({name:o.name,o,bmo:annual(o)/12,mo:tot/a.months,has:pots.length>0||a.byLine[o.name]!=null,pots});
+  });
+  Object.keys(a.potIn).forEach(n=>{ if(!used.has(n)&&!potLine(n,sc)) rows.push({name:n,bmo:null,mo:a.potIn[n]/a.months,has:true,pots:[n]}); });
+  return rows;
+}
+const FREQ_A={monthly:' a month',weekly:' a week',annual:' a year'};
+function fullMonths(){ const sp=stmtSpan(); if(!sp) return []; const sn=snapSpan(sp.min,sp.max); return stmtMonths().filter(k=>ymDate(k)>=sn.from&&ymDate(k,true)<=sn.to); }
+let _lmCache=null, _lmKey='';
+function lineMonths(sc){ // what each line cost in each full month
+  const key=matchKey(sc)+(TXNS?TXNS.length:0); if(_lmCache&&_lmKey===key) return _lmCache;
+  const by={}; spendEvents(sc).forEach(e=>{ if(!e.line) return; (by[e.line]=by[e.line]||{})[e.ym]=(by[e.line][e.ym]||0)+e.v; });
+  _lmKey=key; return (_lmCache=by);
+}
+function budgetFrom(sc, o, mo){
+  // a fixed monthly bill takes its latest amount, so a price rise is picked up. Anything else takes the average in whole pounds.
+  const m=lineMonths(sc)[o.name]||{}, v=fullMonths().slice(-12).map(k=>Math.round((m[k]||0)*100)/100), n={}; v.forEach(x=>{ n[x]=(n[x]||0)+1; });
+  const top=Object.entries(n).sort((a,b)=>b[1]-a[1])[0]; let amt=mo;
+  if(v.length>=3&&top&&+top[0]>0&&top[1]/v.length>=0.6){ const last=v[v.length-1]; amt=last>0&&v.slice(-3,-1).includes(last)?last:+top[0]; if(o.freq==='monthly') return amt; }
+  return Math.max(1,Math.round(amt*12/FREQ[o.freq]));
+}
+function budgetSuggestions(sc){
+  const a=TXNS?getAnalysis(sc):null; if(!a) return null;
+  const list=[]; let none=0;
+  const look=(o,mo,has,kind)=>{ const cur=annual(o)/12; if(!has||!(mo>0)){ if(cur>0) none++; return; } const amount=budgetFrom(sc,o,mo), now=amount*FREQ[o.freq]/12;
+    if(Math.abs(now-cur)<Math.max(0.5,cur*0.01)) return; list.push({o,kind,cur,now,amount,low:cur>0&&now<cur*0.5}); };
+  sc.outgoings.forEach(o=>{ if(o.name) look(o,(a.byLine[o.name]||0)/a.months,a.byLine[o.name]!=null,'out'); });
+  savingsActuals(sc,a).forEach(r=>{ if(r.o) look(r.o,r.mo,r.has,'sav'); });
+  const unm=Object.values(unmatchedByPayee(sc,a)).reduce((t,v)=>t+v,0)/a.months;
+  return {list,none,unm,months:a.rawMonths};
+}
+function openSetBudget(sc){
+  const d=budgetSuggestions(sc); if(!d) return;
+  const bd=document.getElementById('detailBackdrop'), dc=document.getElementById('detailContent'), dt=document.getElementById('detailTitle');
+  const fmt=v=>gbp(Math.round(v*100)/100%1?Math.round(v*100)/100:Math.round(v)), out0=calc(sc);
+  dt.textContent='Set the budget from actuals';
+  const sect=(k,t)=>{ const l=d.list.filter(x=>x.kind===k); return l.length?`<div class="det-lbl" style="margin-top:14px">${t}</div>${l.map(x=>`<label class="sb-row"><input type="checkbox" data-sb="${d.list.indexOf(x)}" ${x.low?'':'checked'}><span class="sb-n">${esc(x.o.name)}${x.low?'<small>Much lower than planned. Is some of it paid elsewhere or not matched yet?</small>':''}</span><span class="sb-v"><s>${fmt(x.cur)}</s><b>${fmt(x.now)}</b></span></label>`).join('')}`:''; };
+  const notes=[]; if(d.unm>=1) notes.push(`${gbp(Math.round(d.unm))} a month of spending has no budget line yet, so it is not in these figures. Matching it first gives a truer budget.`);
+  if(d.none) notes.push(`${d.none} line${d.none===1?' has':'s have'} nothing matched and will stay as ${d.none===1?'it is':'they are'}.`);
+  dc.innerHTML=`<div class="sb">${d.list.length?`<p class="sb-p">Monthly averages from ${d.months>=11.5?'the last 12 months':nMonths(Math.max(1,Math.round(d.months)))+' of statement'}. Fixed bills use the latest amount. Untick anything you want to keep.${sc.id===S.baselineId&&S.scenarios.length>1?' Scenarios that follow this budget change with it.':''}</p>${sect('out','Outgoings')}${sect('sav','Savings')}${notes.map(n=>`<p class="tr-note">${n}</p>`).join('')}<div class="sb-foot"><p id="sbSum"></p><button type="button" class="tool primary" id="sbGo"></button></div>`
+    :`<p class="sb-p">Every matched line is already in step with what you spend.</p>${notes.map(n=>`<p class="tr-note">${n}</p>`).join('')}`}</div>`;
+  const picks=()=>[...dc.querySelectorAll('[data-sb]:checked')].map(c=>d.list[+c.dataset.sb]);
+  const upd=()=>{ const l=picks(), dif=l.reduce((t,x)=>t+x.now-x.cur,0), left=out0.leftover/12-dif, go=document.getElementById('sbGo'); if(!go) return;
+    document.getElementById('sbSum').innerHTML=l.length?`Left unallocated goes from ${gbp(Math.round(out0.leftover/12))} to <b class="${left<0?'neg':''}">${gbp(Math.round(left))}</b> a month.`:'Nothing ticked.';
+    go.textContent=l.length?`Update ${l.length} line${l.length===1?'':'s'}`:'Update'; go.disabled=!l.length; go.style.opacity=l.length?'':'.45'; };
+  dc.querySelectorAll('[data-sb]').forEach(c=>c.onchange=upd); upd();
+  const go=document.getElementById('sbGo'); if(go) go.onclick=()=>{ const l=picks(); if(!l.length) return; applyBudget(sc,l); closeLineDetail(); };
+  bd.classList.add('show'); _detailOpen=true; _currentDetailOid=null; dc.scrollTop=0;
+  document.getElementById('detailClose').onclick=closeLineDetail; bd.onclick=e=>{ if(e.target===bd) closeLineDetail(); };
+}
+function applyBudget(sc, l){
+  const back=undoPoint(); l.forEach(x=>{ x.o.amount=x.amount; }); reflow();
+  showToast(l.length===1?`${l[0].o.name} set to ${gbp(l[0].amount)}${FREQ_A[l[0].o.freq]}`:`${l.length} lines updated`,back);
+}
 function buildSavingsPotSummary(sc){
   const a=getAnalysis(sc);
-  if(!a||!a.totalPotIn) return `<p class="act-note">No pot transfer data. Upload a CSV and assign pots in Categorise.</p>`;
-  const fmt=n=>gbp(Math.round(n));
-  const budgetSavMo=sc.savings.reduce((s,o)=>s+annual(o),0)/12;
-  const actualSavMo=a.totalPotIn/a.months;
-  const rows=Object.entries(a.potIn).sort((x,y)=>y[1]-x[1]).map(([name,total])=>{
-    const mo=total/a.months;
-    const matched=sc.savings.find(s=>name.toLowerCase().includes(s.name.toLowerCase().replace(/[^a-z]/g,''))||s.name.toLowerCase().includes(name.toLowerCase().replace(/[^a-z]/g,'')));
-    const bmo=matched?annual(matched)/12:null;
-    const pct=bmo?Math.min(200,Math.round(mo/bmo*100)):null;
-    const rag=bmo==null?'n':mo>=bmo*.9?'g':mo>=bmo*.5?'a':'r';
-    const col={g:'var(--good)',a:'var(--wants)',r:'var(--over)',n:'var(--line)'};
-    return `<div class="arow-r"><div class="ar-info"><div class="ar-name">${esc(name)}</div><div class="ar-sub">${bmo?'Budget '+fmt(bmo)+'/mo':'Not in the budget. Assign it in Categorise'}</div></div><div class="ar-bar-wrap"><div class="ar-bar-fill" style="width:${pct||0}%;background:${col[rag]}"></div></div><span class="ar-pct" style="color:${col[rag]}">${pct!=null?pct+'%':''}</span><span class="rag-dot rag-${rag}"></span><button class="v-info-btn" data-potinfo="${esc(name)}" title="Pot detail">i</button></div>`;
+  if(!a) return `<p class="act-note">Load a statement in the Actuals tab to compare against your savings.</p>`;
+  const fmt=n=>gbp(Math.round(n)), rows=savingsActuals(sc,a);
+  const act=rows.reduce((t,r)=>t+r.mo,0), bud=sc.savings.reduce((t,o)=>t+annual(o),0)/12, diff=act-bud;
+  const col={g:'var(--good)',a:'var(--cum-neg)',r:'var(--over)',n:'var(--line)'};
+  const list=rows.map(r=>{
+    const pct=r.bmo?Math.round(r.mo/r.bmo*100):null, rag=!r.has||!r.bmo?'n':pct>=97?'g':pct>=50?'a':'r';
+    const sub=r.bmo==null?`Actual ${fmt(r.mo)}/mo &middot; no savings line for this pot`:`Budget ${fmt(r.bmo)}/mo &middot; ${r.has?'Actual '+fmt(r.mo)+'/mo':'nothing matched yet'}`;
+    return `<div class="arow-r"><div class="ar-info"><div class="ar-name">${esc(r.name)}</div><div class="ar-sub">${sub}</div></div><div class="ar-bar-wrap"><div class="ar-bar-fill" style="width:${r.has?Math.min(100,pct||0):0}%;background:${col[rag]}"></div></div><span class="ar-pct" style="color:${rag==='n'?'var(--ink-soft)':col[rag]}">${r.has&&pct!=null?pct+'%':''}</span><span class="rag-dot rag-${rag}"></span>${r.pots.length?`<button class="v-info-btn" data-potinfo="${esc(r.pots[0])}" title="Pot detail" aria-label="Detail for ${esc(r.pots[0])}">i</button>`:'<span class="v-info-gap"></span>'}</div>`;
   }).join('');
-  const diff=actualSavMo-budgetSavMo;
   return `<div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap">
-    <div class="hero" style="flex:1"><div class="h-l">Actual into pots</div><div class="h-v">${fmt(inView(a.totalPotIn))}</div></div>
-    <div class="hero" style="flex:1"><div class="h-l">Budget savings</div><div class="h-v">${fmt(inView(sc.savings.reduce((s,o)=>s+annual(o),0)))}</div></div>
-    <div class="hero accent" style="flex:1 1 100%"><div class="h-l">Difference</div><div class="h-v ${diff>=0?'pos':'neg'}">${diff>=0?'+':''}${fmt(inView(diff*12))}</div></div>
+    <div class="hero" style="flex:1"><div class="h-l">Actually set aside</div><div class="h-v">${fmt(inView(act*12))}</div></div>
+    <div class="hero" style="flex:1"><div class="h-l">Budget</div><div class="h-v">${fmt(inView(bud*12))}</div></div>
+    <div class="hero accent" style="flex:1 1 100%"><div class="h-l">${diff>=0?'Ahead of budget by':'Short of budget by'}</div><div class="h-v ${diff>=0?'pos':'neg'}">${fmt(Math.abs(inView(diff*12)))}<small> ${unit()}</small></div></div>
   </div>
-  <div class="actuals-head"><span class="ah-info">Pot name</span><span class="ah-bar"></span><span class="ah-pct">%</span><span class="ah-dot"></span><span style="font-size:12px">Actual</span></div>${rows}
-  <p class="act-note">Matched by name similarity to your savings lines. Assign pots in Categorise for accurate matching.</p>`;
+  <div class="actuals-head"><span class="ah-info">Saving</span><span class="ah-bar"></span><span class="ah-pct">%</span><span class="ah-dot"></span><span></span></div>${list}
+  <p class="act-note">A pot counts towards the savings line with the same name. To point one somewhere else, use Flagged transfers in Categorise.</p><button type="button" class="add" data-setbudget>Set budget from actuals</button>`;
 }
 function buildSavingsInner(sc){
   const c=calc(sc);
@@ -2290,9 +2448,98 @@ function itemRow(sc,o,type){
       <div class="equiv" data-equiv="${o.id}"><span class="eq-amt">${eqAmt}</span><span class="eq-pct">${(a/denom*100).toFixed(0)}% of ${word}</span></div>
       <label class="rdue" data-duewrap="${o.id}" ${o.freq==='annual'?'':'hidden'}><span>Paid in</span><select data-due="${o.id}" aria-label="Month this is paid"><option value="">Spread across the year</option>${MONF.map((n,i)=>`<option value="${i+1}" ${+o.due===i+1?'selected':''}>${n}</option>`).join('')}</select></label>
       <label class="rflag"><input type="checkbox" class="${cls}" data-flag="${o.id}" ${checked?"checked":""}><span>${flagLabel}</span></label>
+      ${type==='sav'?goalEditHTML(o):''}
       <button type="button" class="del" data-del="${o.id}">${TRASH}<span>Delete</span></button>
     </div>
+    ${type==='sav'?`<div class="goal-line" data-goalline="${o.id}">${goalLineHTML(sc,o)}</div>`:''}
   </div>`;
+}
+/* ---- alerts: what the statement says needs a look, on the baseline budget ---- */
+let _alCache=null, _alKey='', _alTimer=null;
+function budgetAlerts(){
+  const sc=BASE_SC(), a=TXNS?getAnalysis(sc):null, sp=stmtSpan(); if(!a||!sp) return [];
+  const key=matchKey(sc)+TXNS.length+JSON.stringify(sc.outgoings.map(o=>[o.id,o.amount,o.freq])); if(_alCache&&_alKey===key) return _alCache;
+  const full=fullMonths(), last=full.slice(-3), out=[], fmt=v=>gbp(Math.round(v)), by=lineMonths(sc);
+  const when=last.length?(last.length===1?ymLabel(last[0]):`${moName(last[0])} to ${moName(last[last.length-1])}`):'', stamp=full[full.length-1]||monthKey(sp.max), seen={};
+  sc.outgoings.forEach(o=>{
+    if(!o.name||seen[o.name]) return; seen[o.name]=1; const m=by[o.name], b=annual(o)/12; if(!m) return;
+    const yr=(a.byLine[o.name]||0)/a.months;
+    if(!b){ if(yr>=10) out.push({id:'none|'+o.name,oid:o.id,rank:yr,cls:'warn',t:`${o.name} has no budget`,s:`About ${fmt(yr)} a month is going on it.`}); return; }
+    if(o.freq==='annual'){ const y=yr*12; if(a.rawMonths>=11&&y>annual(o)*1.05&&y-annual(o)>=10) out.push({id:'over|'+o.name+'|'+stamp,oid:o.id,rank:(y-annual(o))/12,cls:'over',t:`${o.name} cost more than planned`,s:`${fmt(y)} over the year. Budget ${fmt(annual(o))}.`}); return; }
+    if(last.length<2) return;
+    const v=last.map(k=>Math.max(0,m[k]||0)), avg=v.reduce((t,x)=>t+x,0)/v.length, hits=v.filter(x=>x>b*1.03).length;
+    if(avg-b>=Math.max(10,b*.15)&&hits>=2) out.push({id:'over|'+o.name+'|'+stamp,oid:o.id,rank:avg-b,cls:'over',t:`${o.name} is over budget`,s:`About ${fmt(avg)} a month, ${when}. Budget ${fmt(b)}.`}); // two months of the last three, so a quarterly bill does not set it off
+  });
+  detectSubscriptions().forEach(x=>{ if(x.ended||x.change<3||!(x.latest>x.before)) return; const yr=(x.latest-x.before)*12/x.every;
+    out.push({id:'price|'+x.name+'|'+x.latest,payee:x.name,rank:yr/12,cls:'warn',t:`${x.name} went up ${x.change}%`,s:`${gbp(x.before)} to ${gbp(x.latest)}${x.every===3?' every 3 months':' a month'}, ${fmt(yr)} more a year.`}); });
+  _alKey=key; return (_alCache=out.sort((x,y)=>y.rank-x.rank));
+}
+function renderAlerts(){
+  const h=document.getElementById('alertHost'); if(!h) return;
+  const list=S.activeId===S.baselineId?budgetAlerts().filter(x=>!(S.alertsSeen||{})[x.id]):[];
+  if(!list.length){ h.innerHTML=''; return; }
+  const open=!!window._alOpen;
+  h.innerHTML=`<section class="alerts ${open?'open':''}"><button type="button" class="al-head" aria-expanded="${open}"><i class="al-dot ${list.some(x=>x.cls==='over')?'over':'warn'}"></i><span><b>${list.length} thing${list.length===1?'':'s'} to look at</b><small>${onSample()?'Sample statement':'Statement'} to ${dayLabel(stmtSpan().max)}</small></span><span class="chev"></span></button>
+    <div class="al-list" ${open?'':'hidden'}>${list.map((x,i)=>`<div class="al-row"><button type="button" class="al-main" data-al="${i}"><i class="al-dot ${x.cls}"></i><span><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span></button><button type="button" class="al-x" data-alx="${i}" aria-label="Dismiss: ${esc(x.t)}">&times;</button></div>`).join('')}</div></section>`;
+  h.querySelector('.al-head').onclick=()=>{ window._alOpen=!open; renderAlerts(); };
+  h.querySelectorAll('[data-al]').forEach(b=>{ b.onclick=()=>{ const x=list[+b.dataset.al]; if(x.oid) openLineDetail(x.oid,BASE_SC()); else openTrend('name',x.payee,'var(--clay-fill)'); }; });
+  h.querySelectorAll('[data-alx]').forEach(b=>{ b.onclick=()=>{ const x=list[+b.dataset.alx]; (S.alertsSeen=S.alertsSeen||{})[x.id]=1; save(); renderAlerts(); showToast('Dismissed',{label:'Undo',fn(){ delete S.alertsSeen[x.id]; save(); renderAlerts(); }}); }; });
+}
+function alertsSoon(){ if(!TXNS) return; clearTimeout(_alTimer); _alTimer=setTimeout(renderAlerts,500); }
+
+/* ---- savings goals ---- */
+const nowKey=()=>monthKey(new Date(window._planNow||Date.now()));
+const addMonths=(k,n)=>monthKey(new Date(+k.slice(0,4),+k.slice(5)-1+n,1));
+const monthsApart=(a,b)=>(+b.slice(0,4)-+a.slice(0,4))*12+(+b.slice(5)-+a.slice(5));
+const nMonths=n=>n<24?`${n} month${n===1?'':'s'}`:`${Math.floor(n/12)} years${n%12?` ${n%12} month${n%12===1?'':'s'}`:''}`;
+function goalPlan(sc, o){
+  // Counts forward from the month "saved so far" was entered, one payment a month at the budgeted amount.
+  // A scenario that starts later saves at the baseline's rate until then.
+  if(!(o.goalAmt>0)) return null;
+  const base=BASE_SC(), isBase=sc.id===base.id, bo=isBase?null:base.savings.find(x=>x.id===o.bid)||base.savings.find(x=>x.name===o.name);
+  const at=o.goalAt||nowKey(), now=nowKey(), saved=o.goalSaved||0, rate=k=>(!isBase&&sc.start&&k<sc.start?(bo?annual(bo):0):annual(o))/12;
+  let sum=saved, est=saved, reach=sum>=o.goalAmt-0.005?at:null;
+  for(let i=1;i<=720&&!(reach&&i>Math.max(0,monthsApart(at,now)));i++){
+    const k=addMonths(at,i); sum+=rate(k); if(k<=now) est=sum; if(!reach&&sum>=o.goalAmt-0.005) reach=k;
+  }
+  const left=o.goalBy?monthsApart(now>at?now:at,o.goalBy):0; // what it takes from now on
+  return {reach,est:Math.min(est,o.goalAmt),done:est>=o.goalAmt-0.005,by:o.goalBy||'',late:reach&&o.goalBy?monthsApart(o.goalBy,reach):0,need:left>0?(o.goalAmt-est)/left:null,moved:monthsApart(at,now)};
+}
+function goalLineHTML(sc, o){
+  const g=goalPlan(sc,o); if(!g) return '';
+  const pct=Math.round(g.est/o.goalAmt*100), rate=annual(o)/12; let txt, cls='';
+  if(g.done) { txt='Goal reached'; cls='ok'; }
+  else if(!g.reach) { txt=rate>0?'More than 60 years away at this rate':'Nothing going in, so no finish date'; cls='bad'; }
+  else if(!g.by) txt=`Gets there in ${ymLabel(g.reach)}`;
+  else if(g.by<=nowKey()) { txt=`The target date has passed. Gets there in ${ymLabel(g.reach)}`; cls='bad'; }
+  else if(g.late<=0) { txt=`On track. Gets there in ${ymLabel(g.reach)}${g.late<0?`, ${nMonths(-g.late)} early`:''}`; cls='ok'; }
+  else { txt=`${nMonths(g.late)} late, in ${ymLabel(g.reach)}. ${ymLabel(g.by)} needs ${gbp(Math.ceil(g.need))} a month`; cls='bad'; }
+  return `<div class="goal-top"><span>${g.moved>0&&!g.done?'About ':''}${gbp(Math.round(g.est))} of ${gbp(o.goalAmt)}</span><span>${pct}%</span></div><div class="goal-bar"><i style="width:${Math.max(pct?2:0,pct)}%"></i></div><div class="goal-txt ${cls}">${txt}</div>`;
+}
+function goalEditHTML(o){
+  const y0=+nowKey().slice(0,4), by=o.goalBy||'', ys=Array.from({length:16},(_,i)=>y0+i); if(by&&!ys.includes(+by.slice(0,4))) ys.unshift(+by.slice(0,4));
+  return `<div class="goal-edit" data-goaledit="${o.id}" ${o.goalAmt>0||(window._goalOpen===o.id)?'':'hidden'}>
+      <label>Goal<span class="gf"><em>£</em><input type="number" step="any" inputmode="decimal" data-goalamt value="${o.goalAmt||''}" placeholder="0"></span></label>
+      <label>Saved so far<span class="gf"><em>£</em><input type="number" step="any" inputmode="decimal" data-goalsaved value="${o.goalSaved||''}" placeholder="0"></span></label>
+      <label class="goal-by">Wanted by<span class="gf2"><select data-goalm aria-label="Target month"><option value="">No date</option>${MONF.map((n,i)=>`<option value="${i+1}" ${by&&+by.slice(5)===i+1?'selected':''}>${n}</option>`).join('')}</select><select data-goaly aria-label="Target year">${ys.map(y=>`<option ${by&&+by.slice(0,4)===y?'selected':(!by&&y===y0+1?'selected':'')}>${y}</option>`).join('')}</select></span></label>
+    </div><button type="button" class="goal-btn" data-goalbtn>${o.goalAmt>0?'Remove goal':'Set a goal'}</button>`;
+}
+function refreshGoals(sc){ sc.savings.forEach(o=>{ const el=document.querySelector(`[data-goalline="${o.id}"]`); if(el) el.innerHTML=goalLineHTML(sc,o); }); }
+function wireGoal(sc, it, root){
+  const ed=root.querySelector('[data-goaledit]'), btn=root.querySelector('[data-goalbtn]'); if(!ed||!btn) return;
+  const amt=ed.querySelector('[data-goalamt]'), sv=ed.querySelector('[data-goalsaved]'), gm=ed.querySelector('[data-goalm]'), gy=ed.querySelector('[data-goaly]');
+  const done=()=>{ btn.textContent=it.goalAmt>0?'Remove goal':'Set a goal'; updateAll(); };
+  amt.oninput=()=>{ limitDec(amt); it.goalAmt=Math.max(0,parse2(amt.value)); if(!it.goalAt) it.goalAt=nowKey(); done(); };
+  sv.oninput=()=>{ limitDec(sv); it.goalSaved=Math.max(0,parse2(sv.value)); it.goalAt=nowKey(); done(); };
+  gm.onchange=gy.onchange=()=>{ it.goalBy=gm.value?gy.value+'-'+String(gm.value).padStart(2,'0'):''; done(); };
+  btn.onclick=()=>{
+    if(it.goalAmt>0){
+      const was={goalAmt:it.goalAmt,goalSaved:it.goalSaved,goalAt:it.goalAt,goalBy:it.goalBy};
+      Object.assign(it,{goalAmt:0,goalSaved:0,goalAt:'',goalBy:''}); window._goalOpen=null; reflow();
+      showToast(`Goal removed from ${it.name||'this line'}`,{label:'Undo',fn(){ Object.assign(it,was); reflow(); }}); return;
+    }
+    ed.hidden=!ed.hidden; window._goalOpen=ed.hidden?null:it.id; const p=root.closest('.panel'); if(p) setBody(p); if(!ed.hidden) amt.focus({preventScroll:true});
+  };
 }
 function ptot(type,label,val){ return `<div class="ptot" data-tot="${type}"><span class="lbl">${label}</span><span class="val mono">${money(val)}</span></div>`; }
 
@@ -2364,7 +2611,7 @@ function fillModal(c){
     <div class="rem-line"><span><i></i>Remaining / unallocated</span><span>${money(inView(c.remaining))} &middot; ${String(Math.round(remPct)||0).replace('-','\u2212')}%</span></div>
     ${compareHTML(sc,c)}
     ${savRateHtml}
-    <p class="note">Base = <b>take-home + pension</b> (${money(inView(c.base))}). Needs over 50% and Wants over 30% show a <b style="color:var(--over)">red hatch</b>; Savings past 20% a <b style="color:var(--save-over)">dark-green hatch</b>. The darker orange band is each person's <b>personal allowance</b>. Grey is money not yet assigned.</p>`;
+    <p class="note">Base = <b>take-home + pension</b> (${money(inView(c.base))}). Needs over 50% and Wants over 30% show a <b style="color:var(--over)">red hatch</b>; Savings past 20% a <b style="color:var(--save-over)">dark-green hatch</b>. The darker blue band is each person's <b>personal allowance</b>. Grey is money not yet assigned.</p>`;
 }
 function compareHTML(sc,c){
   if(sc.id===S.baselineId) return "";
@@ -2395,7 +2642,7 @@ function updateAll(){
   patchTot("allow",inView(c.allowAnnual));
   patchTot("out",inView(c.outAnnual));
   patchTot("sav",inView(c.savAnnual));
-  patchEquivs(sc);
+  patchEquivs(sc); patchIncome(sc); refreshGoals(sc); alertsSoon();
   renderDock(c);
   if(modalOpen) fillModal(c);
   refreshYear();
@@ -2426,17 +2673,16 @@ function wire(){
   if(pn) pn.oninput=()=>{ per.name=pn.value; const b=document.querySelector(`.pselect [data-person="${pIdx}"]`); if(b) b.textContent=per.name||('Person '+(pIdx+1)); patchAllowNames(sc); save(); };
   bindNum("[data-th]", v=>per.takeHome=v);
   const grEl=document.querySelector("[data-gross]");
-  if(grEl) grEl.oninput=()=>{ limitDec(grEl); per.gross=parse2(grEl.value); updateAll();
-    if(per.pensionMode==="percent"){ const ph=document.querySelector(".pen-hint"); if(ph) ph.textContent="= "+money(inView(effPensionP(per))); } };
+  if(grEl) grEl.oninput=()=>{ limitDec(grEl); per.gross=parse2(grEl.value); updateAll(); };
   bindNum("[data-pen-amt]", v=>per.pension=v);
   const pp=document.querySelector("[data-penpct]");
-  if(pp) pp.oninput=()=>{ limitDec(pp); per.pensionPct=parse2(pp.value); updateAll(); const ph=document.querySelector(".pen-hint"); if(ph) ph.textContent="= "+money(inView(effPensionP(per))); };
+  if(pp) pp.oninput=()=>{ limitDec(pp); per.pensionPct=parse2(pp.value); updateAll(); };
   document.querySelectorAll("[data-penmode]").forEach(b=>b.onclick=()=>{ per.pensionMode=b.dataset.penmode; reflow(); });
   document.querySelectorAll("[data-person]").forEach(b=>b.onclick=()=>{
     const target=+b.dataset.person; if(target===sc.personIdx) return;
     animateIncomeSwitch(sc, target, target>sc.personIdx?1:-1); // dir>0 = details leave to the left
   });
-  const ib=document.querySelector('[data-info="pension"]'); if(ib) ib.onclick=()=>{ const n=document.getElementById("penInfo"); if(!n) return; n.hidden=!n.hidden; sc.open.penInfoOpen=!n.hidden; const p=ib.closest(".panel"); if(p) setBody(p); save(); };
+  const im=document.querySelector('[data-incmore]'); if(im) im.onclick=()=>{ const x=document.querySelector('.inc-extra'); if(!x) return; x.hidden=!x.hidden; sc.open.penOpen=!x.hidden; im.setAttribute('aria-expanded',!x.hidden); const p=im.closest('.panel'); if(p) setBody(p); save(); };
   // allowances
   sc.allowance.forEach((a,idx)=>{
     const amt=document.querySelector(`[data-allow="${idx}"]`); if(amt) amt.oninput=()=>{ limitDec(amt); a.amount=parse2(amt.value); updateAll(); };
@@ -2469,7 +2715,9 @@ function wireRows(sc){
 function wireRow(sc,id){
   const root=document.querySelector(`[data-row="${id}"]`); if(!root) return;
   const it=findItem(sc,id);
-  root.querySelector("[data-name]").oninput=e=>{ it.name=e.target.value; save(); };
+  const nameEl=root.querySelector("[data-name]"); let nameWas=it.name;
+  nameEl.oninput=e=>{ it.name=e.target.value; save(); };
+  nameEl.onchange=()=>{ const to=it.name.trim(); if(to!==it.name){ it.name=to; nameEl.value=to; } if(!to) return; const from=nameWas; nameWas=to; carryMatches(from,to); };
   root.querySelector("[data-amt]").oninput=e=>{ limitDec(e.target); it.amount=parse2(e.target.value); updateAll(); };
   const fc=root.querySelector('[data-freqseg]');
   if(fc){ const CYCL={monthly:'annual',annual:'weekly',weekly:'monthly'}, LBL={monthly:'/mo',annual:'/yr',weekly:'/wk'};
@@ -2479,11 +2727,24 @@ function wireRow(sc,id){
   root.querySelector("[data-flag]").onchange=e=>{ if("essential"in it) it.essential=e.target.checked; else it.counts=e.target.checked;
     const d=root.querySelector("[data-rdot]"); if(d) d.className='rdot '+(("essential"in it)?(it.essential?'need':'want'):(it.counts?'save':'want'));
     updateAll(); };
+  wireGoal(sc,it,root);
   root.querySelector("[data-del]").onclick=()=>removeItem(sc,id,("essential"in it)?"out":"sav");
   const more=root.querySelector("[data-more]");
   if(more) more.onclick=()=>{ const set=window._openRows||(window._openRows=new Set()); const on=!root.classList.contains('open');
     root.classList.toggle('open',on); more.setAttribute('aria-expanded',on); if(on) set.add(id); else set.delete(id);
     const p=root.closest('.panel'); if(p) setBody(p); };
+}
+function carryMatches(from, to){
+  // payees are matched to a line by its name, so a renamed line keeps them
+  if(!from||!to||from===to) return;
+  try{ syncFromBaseline(); }catch(e){} // scenarios that follow the baseline take the new name first
+  const maps=['vendorMap','txnAssign','transferMap'];
+  let n=0; maps.forEach(k=>{ const m=S[k]||{}; for(const x in m) if(m[x]===from) n++; }); (S.manual||[]).forEach(m=>{ if(m.line===from) n++; });
+  if(!n) return;
+  const move=()=>{ maps.forEach(k=>{ const m=S[k]||{}; for(const x in m) if(m[x]===from) m[x]=to; }); (S.manual||[]).forEach(m=>{ if(m.line===from){ m.line=to; m.updatedAt=Date.now(); } }); invalidateCache(); save(); };
+  const still=S.scenarios.find(s=>allLineNames(s).includes(from));
+  if(!still) move();
+  else showToast(`${still.name} still has a line called ${from}, so its payees stay there`,{label:'Move them',fn:move});
 }
 function setBody(p){ const body=p.querySelector(".pbody"); if(!body) return; if(p.classList.contains("open")){ body.style.maxHeight="none"; body.style.maxHeight=body.scrollHeight+"px"; } else body.style.maxHeight="0px"; }
 function reflow(){ const y=window.scrollY; render(); window.scrollTo(0,y); save(); }
@@ -2494,7 +2755,7 @@ function createOutgoingLine(sc, name, essential){
   let ret=null;
   S.scenarios.forEach(s=>{
     let line=s.outgoings.find(o=>o.name===name);
-    if(!line){ line={id:uid(),name,amount:0,freq:"monthly",essential:!!essential}; s.outgoings.push(line); }
+    if(!line){ line={id:uid(),name,amount:0,freq:"monthly",essential:!!essential}; s.outgoings.push(line); _lineSet=null; }
     if(s.id===sc.id) ret=line;
   });
   return ret||sc.outgoings.find(o=>o.name===name);
@@ -2507,7 +2768,7 @@ function autoCategorise(sc, {createNew=true}={}){
   if(!S.vendorMap) S.vendorMap={};
   let assigned=0; const created=new Set(); const pending=[];
   a.vendorList.forEach(v=>{
-    if(S.vendorMap[v.name] || S.ignoredVendors?.[v.name]) return; // already handled
+    if(vendorLine(v.name) || S.ignoredVendors?.[v.name]) return; // already handled
     const info=suggestLineInfo(v.name, v.monzoCat, sc);
     if(info && info.confident){
       if(info.isNew){
@@ -2541,10 +2802,12 @@ function wireRag(sc){
     const want=btn.dataset.want==='1'; if(want===!!(sc.ragMode&&TXNS)) return;
     animateCardView(sc,'outgoings',want);
   }; });
+  document.querySelectorAll('[data-setbudget]').forEach(b=>{ b.onclick=()=>openSetBudget(sc); });
   document.querySelectorAll('[data-outinfo]').forEach(b=>{ b.onclick=()=>openLineDetail(b.dataset.outinfo,sc); });
   wireTxExclude(sc);
 }
 function wirePotToggle(sc){
+  document.querySelectorAll('[data-setbudget]').forEach(b=>{ b.onclick=()=>openSetBudget(sc); });
   document.querySelectorAll('[data-pot-toggle]').forEach(btn=>{ btn.onclick=()=>{
     const want=btn.dataset.want==='1'; if(want===!!(sc.potMode&&TXNS)) return;
     animateCardView(sc,'savings',want); }; });
@@ -2570,6 +2833,7 @@ function wireOutgoingsSwipe(sc){
   wireViewSwipe(sc,'outgoings',_outSwipeCtrl.signal);
 }
 function wireTxExclude(sc){
+  document.querySelectorAll('[data-setone]').forEach(b=>{ b.onclick=()=>{ const s2=SC(), o=s2.outgoings.find(x=>x.id===_currentDetailOid); if(!o) return; closeLineDetail(); applyBudget(s2,[{o,amount:+b.dataset.setone}]); }; });
   // Ignore checkboxes (legacy — categorise page)
   document.querySelectorAll('[data-txexclude]').forEach(cb=>{
     cb.onchange=()=>{
@@ -2611,7 +2875,7 @@ function wireTxExclude(sc){
     hd.onclick=(e)=>{
       if(e.target.closest('select')) return; // don't toggle when interacting with dropdown
       const key=hd.dataset.vtoggle;
-      const grp=document.querySelector(`[data-vgrp="${key}"]`); if(!grp) return;
+      const grp=hd.closest('[data-vgrp]'); if(!grp) return;
       const rows=grp.querySelector('.vtx-grp-rows'), chev=grp.querySelector('.vtx-chev'); if(!rows) return;
       const nowOpen=rows.hidden;
       rows.hidden=!nowOpen; if(chev) chev.classList.toggle('open',nowOpen);
@@ -2668,7 +2932,7 @@ function closeLineDetail(){
 
 function wireIncomeToggle(sc){
   const btn=document.querySelector('[data-income-toggle]'); if(!btn) return;
-  btn.onclick=()=>{ sc.dualIncome=!(sc.dualIncome!==false); if(sc.dualIncome===false) sc.personIdx=0; reflow(); save(); };
+  btn.onchange=()=>{ sc.dualIncome=btn.checked; if(!sc.dualIncome) sc.personIdx=0; reflow(); };
 }
 // The person switch: the selector stays where it is and its thumb glides across,
 // while the person's details slide out and the other person's slide in.
@@ -2762,18 +3026,19 @@ function wireIncomeSwipe(sc){
 /* ---- scenarios ---- */
 function addScenario(copy){
   const cur=SC();
-  const ns = copy ? JSON.parse(JSON.stringify(cur)) : scenario("New budget", person("Person 2",0,0,0), 0);
-  ns.id=uid(); ns.name = copy ? "Copy of "+cur.name : "New budget";
+  const ns = copy ? JSON.parse(JSON.stringify(cur)) : scenario("New budget", person("",0,0,0), 0);
+  ns.id=uid(); ns.name = copy ? "Copy of "+cur.name : "New budget"; delete ns.updatedAt;
+  if(!copy){ ns.people=cur.people.map(p=>person(p.name,0,0,0)); ns.dualIncome=cur.dualIncome!==false; ns.allowance=[{amount:0,freq:"monthly"},{amount:0,freq:"monthly"}]; ns.outgoings=[]; ns.savings=[]; }
   // fresh ids for items; a copy of the baseline remembers which baseline item each came from
   const fromBase=copy&&cur.id===S.baselineId;
   [ns.outgoings,ns.savings].forEach(l=>l.forEach(o=>{ if(fromBase) o.bid=o.id; o.id=uid(); }));
-  ns.follow=true; if(!copy) ns.start='';
+  ns.follow=!!copy; if(!copy) ns.start=''; // a blank budget starts empty, so it does not follow the baseline
   S.scenarios.push(ns); S.activeId=ns.id; closeScn(); render(); save();
 }
 function wireScenarioPanel(){
   const $=id=>document.getElementById(id);
-  const syncPanel=()=>{ const sc=SC(), isBase=sc.id===S.baselineId; $("scnFollowWrap").hidden=isBase; $("scnFollow").checked=sc.follow!==false; $("scnRollPanel").hidden=true; };
-  $("scnManageBtn").onclick=()=>{ const p=$("scnPanel"); p.hidden=!p.hidden; if(!p.hidden){ $("scnName").value=SC().name; syncPanel(); $("scnName").focus(); } };
+  const syncPanel=()=>{ const sc=SC(), isBase=sc.id===S.baselineId; $("scnFollowWrap").hidden=isBase; $("scnFollow").checked=sc.follow!==false; $("scnRollPanel").hidden=true; const one=S.scenarios.length<=1; $("scnDelete").disabled=one; $("scnDelete").style.opacity=one?"0.35":"1"; };
+  $("scnManageBtn").onclick=()=>{ const p=$("scnPanel"); p.hidden=!p.hidden; if(!p.hidden){ $("scnName").value=SC().name; syncPanel(); } };
   $("scnFollow").onchange=()=>{ SC().follow=$("scnFollow").checked; save(); flagBusy(false,SC().follow?"Following the baseline":"No longer following"); };
   $("scnRoll").onclick=()=>{ const r=$("scnRollPanel"); r.hidden=!r.hidden; };
   $("rollGo").onclick=()=>rollover(parseFloat($("rollOut").value)||0, parseFloat($("rollInc").value)||0, $("rollBase").checked);
@@ -2782,12 +3047,13 @@ function wireScenarioPanel(){
   $("scnBaseline").onclick=()=>{ S.baselineId=S.activeId; S.baseSnap=null; syncPanel(); renderTabs(); wireTabsOnly(); if(modalOpen) fillModal(); save(); flagBusy(false,"Baseline set"); };
   $("scnBlank").onclick=()=>addScenario(false);
   $("scnDuplicate").onclick=()=>{ addScenario(true); flagBusy(false,"Duplicated"); };
-  const delBtn=$("scnDelete"); delBtn.disabled=S.scenarios.length<=1; delBtn.style.opacity=S.scenarios.length<=1?"0.35":"1";
-  delBtn.onclick=()=>{
-    if(S.scenarios.length<=1){ flagBusy(false,"Need at least one scenario"); return; }
-    S.scenarios=S.scenarios.filter(s=>s.id!==S.activeId);
-    if(S.baselineId===S.activeId) S.baselineId=S.scenarios[0].id;
-    S.activeId=S.scenarios[0].id; closeScn(); render(); save();
+  $("scnDelete").onclick=()=>{
+    if(S.scenarios.length<=1) return;
+    const at=S.scenarios.findIndex(s=>s.id===S.activeId), gone=S.scenarios[at], baseWas=S.baselineId, snapWas=S.baseSnap;
+    S.scenarios.splice(at,1);
+    if(S.baselineId===gone.id){ S.baselineId=S.scenarios[0].id; S.baseSnap=null; }
+    S.activeId=S.baselineId; closeScn(); render(); save();
+    showToast(`Deleted ${gone.name}`,{label:'Undo',fn(){ S.scenarios.splice(Math.min(at,S.scenarios.length),0,gone); if(S.baselineId!==baseWas){ S.baselineId=baseWas; S.baseSnap=snapWas; } S.activeId=gone.id; render(); save(); }});
   };
 }
 function wireTabsOnly(){
@@ -2846,13 +3112,13 @@ function wireTools(){
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(()=>URL.revokeObjectURL(a.href),1000);
     markBackedUp(); refreshBackupNote();
-    flagBusy(false,csvData?"Backed up with statement":"Backed up");
+    notify(csvData?"Backed up, with the statement":"Backed up");
   };
   if($("exportCsvBtn")) $("exportCsvBtn").onclick=()=>exportCategorisedCSV();
   $("copyBtn").onclick=()=>{
     const txt=JSON.stringify(S,null,2);
-    const legacyCopy=()=>{ const ta=document.createElement('textarea'); ta.value=txt; ta.style.cssText='position:fixed;left:0;top:0;opacity:0;width:1px;height:1px;'; document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0,999999); try{ document.execCommand('copy'); markBackedUp(); refreshBackupNote(); flagBusy(false,'Copied'); } catch(e){ flagBusy(false,'Copy failed. Use Back up to a file'); } document.body.removeChild(ta); };
-    if(navigator.clipboard?.writeText) navigator.clipboard.writeText(txt).then(()=>{ markBackedUp(); refreshBackupNote(); flagBusy(false,'Copied'); }).catch(legacyCopy);
+    const legacyCopy=()=>{ const ta=document.createElement('textarea'); ta.value=txt; ta.style.cssText='position:fixed;left:0;top:0;opacity:0;width:1px;height:1px;'; document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0,999999); try{ document.execCommand('copy'); markBackedUp(); refreshBackupNote(); notify('Copied'); } catch(e){ notify('Copy failed. Use Back up to a file'); } document.body.removeChild(ta); };
+    if(navigator.clipboard?.writeText) navigator.clipboard.writeText(txt).then(()=>{ markBackedUp(); refreshBackupNote(); notify('Copied'); }).catch(legacyCopy);
     else legacyCopy();
   };
   const fileInput=$("restoreFile");
@@ -2860,10 +3126,10 @@ function wireTools(){
   $("restoreBtn").onclick=()=>{ const p=$("restorePanel"); p.hidden=!p.hidden; if(!p.hidden){ $("restoreMerge").checked=!!S.updatedAt; p.scrollIntoView({block:'nearest'}); } };
   $("chooseFileBtn").onclick=()=>fileInput.click();
   $("rpClose").onclick=()=>{ $("restorePanel").hidden=true; };
-  $("loadTextBtn").onclick=()=>{ try{ const dText=JSON.parse($("restoreText").value); if(!dText||!Array.isArray(dText.scenarios)) throw new Error('not a backup'); $("restorePanel").hidden=true; $("restoreText").value=""; if(sb)sb.classList.remove("show"); doRestore(dText,$("restoreMerge").checked); }catch(e){ flagBusy(false,"Bad text"); } };
-  fileInput.onchange=()=>{ const file=fileInput.files[0]; if(!file) return; const r=new FileReader(); r.onload=()=>{ try{ const dFile=JSON.parse(r.result); if(!dFile||!Array.isArray(dFile.scenarios)) throw new Error('not a backup'); $("restorePanel").hidden=true; const _sb=document.getElementById("settingsBackdrop"); if(_sb)_sb.classList.remove("show"); doRestore(dFile,$("restoreMerge").checked); }catch(e){ flagBusy(false,"Bad file"); } fileInput.value=""; }; r.readAsText(file); };
+  $("loadTextBtn").onclick=()=>{ try{ const dText=JSON.parse($("restoreText").value); if(!dText||!Array.isArray(dText.scenarios)) throw new Error('not a backup'); $("restorePanel").hidden=true; $("restoreText").value=""; if(sb)sb.classList.remove("show"); doRestore(dText,$("restoreMerge").checked); }catch(e){ notify("That text is not a budget backup"); } };
+  fileInput.onchange=()=>{ const file=fileInput.files[0]; if(!file) return; const r=new FileReader(); r.onload=()=>{ try{ const dFile=JSON.parse(r.result); if(!dFile||!Array.isArray(dFile.scenarios)) throw new Error('not a backup'); $("restorePanel").hidden=true; const _sb=document.getElementById("settingsBackdrop"); if(_sb)_sb.classList.remove("show"); doRestore(dFile,$("restoreMerge").checked); }catch(e){ notify("That file is not a budget backup"); } fileInput.value=""; }; r.readAsText(file); };
   let armed=false,armTimer=null; const rb=$("resetBtn");
-  rb.onclick=()=>{ if(!armed){ armed=true; rb.textContent="Tap again to reset"; rb.classList.add("armed"); armTimer=setTimeout(()=>{ armed=false; rb.textContent="Reset everything"; rb.classList.remove("armed"); },3000); return; } clearTimeout(armTimer); armed=false; rb.textContent="Reset everything"; rb.classList.remove("armed"); S=buildDefaults(); setTxns(null); forgetStamps(); applyState("Reset"); };
+  rb.onclick=()=>{ if(!armed){ armed=true; rb.textContent="Tap again to reset"; rb.classList.add("armed"); armTimer=setTimeout(()=>{ armed=false; rb.textContent="Reset everything"; rb.classList.remove("armed"); },3000); return; } clearTimeout(armTimer); armed=false; rb.textContent="Reset everything"; rb.classList.remove("armed"); const back=undoPoint(); S=buildDefaults(); setTxns(null); forgetStamps(); sb.classList.remove("show"); applyState("Reset"); showToast('Everything was reset to the example',back); };
   // Settings modal
   const sb=$("settingsBackdrop");
   if($("settingsBtn")) $("settingsBtn").onclick=()=>{ sb.classList.add("show"); refreshBackupNote(); };
@@ -2897,14 +3163,16 @@ function wireTools(){
 }
 
 /* ---- migration ---- */
+const ymOk=k=>/^\d{4}-(0[1-9]|1[0-2])$/.test(k||'')?k:'';
 function mergeDefaults(d){
   if(!d || !Array.isArray(d.scenarios) || !d.scenarios.length) return buildDefaults();
   d.view = d.view==="annual"?"annual":"monthly";
   d.vendorMap = Object.assign({}, d.vendorMap || d.catMap || {});
   delete d.catMap;
-  d.txnAssign = d.txnAssign||{};
+  d.txnAssign = d.txnAssign||{}; d.transferMap = d.transferMap||{};
   d.knownPayees = d.knownPayees||{}; d.newPayees = d.newPayees||{};
   d.ignoredVendors = d.ignoredVendors||{};
+  d.alertsSeen = d.alertsSeen||{};
   d.manual = Array.isArray(d.manual)?d.manual.filter(m=>m&&m.id):[];
   if(typeof d._scaleToYear!=='boolean') d._scaleToYear=false;
   d.scenarios.forEach(s=>{
@@ -2919,7 +3187,7 @@ function mergeDefaults(d){
     if(!Array.isArray(s.allowance)||s.allowance.length<2) s.allowance=[{amount:0,freq:"monthly"},{amount:0,freq:"monthly"}];
     s.allowance=s.allowance.slice(0,2).map(a=>({amount:+a.amount||0,freq:FREQ[a.freq]?a.freq:"monthly"}));
     s.outgoings=(s.outgoings||[]).map(o=>({id:o.id||uid(),name:o.name||"",amount:Math.round((+o.amount||0)*100)/100,freq:FREQ[o.freq]?o.freq:"monthly",essential:!!o.essential,due:(+o.due>=1&&+o.due<=12)?+o.due:0,...(o.bid?{bid:o.bid}:{})}));
-    s.savings=(s.savings||[]).map(o=>({id:o.id||uid(),name:o.name||"",amount:Math.round((+o.amount||0)*100)/100,freq:FREQ[o.freq]?o.freq:"monthly",counts:!!o.counts,due:(+o.due>=1&&+o.due<=12)?+o.due:0,...(o.bid?{bid:o.bid}:{})}));
+    s.savings=(s.savings||[]).map(o=>({id:o.id||uid(),name:o.name||"",amount:Math.round((+o.amount||0)*100)/100,freq:FREQ[o.freq]?o.freq:"monthly",counts:!!o.counts,due:(+o.due>=1&&+o.due<=12)?+o.due:0,goalAmt:Math.max(0,+o.goalAmt||0),goalSaved:Math.max(0,+o.goalSaved||0),goalAt:ymOk(o.goalAt),goalBy:ymOk(o.goalBy),...(o.bid?{bid:o.bid}:{})}));
     s.start=/^\d{4}-\d{2}$/.test(s.start||'')?s.start:''; s.follow=s.follow!==false;
   });
   if(!d.scenarios.find(s=>s.id===d.activeId)) d.activeId=d.scenarios[0].id;
@@ -3003,6 +3271,7 @@ async function loadStoredTxns(){
 function setTxns(rows, opts){
   opts=opts||{};
   if(!rows||!rows.length){ TXNS=null; _rawCsvText=null; S.newPayees={}; invalidateCache(); if(opts.persist!==false) storeTxns(null); return; }
+  rows=rows.filter(validRow); if(!rows.length){ setTxns(null,opts); return; }
   groupPayees(rows);
   if(opts.track){
     const known=S.knownPayees||(S.knownPayees={}); const had=Object.keys(known).length>0; const fresh={};
@@ -3023,7 +3292,7 @@ function restoreTxnsFrom(d){
 }
 
 /* ---- suggestions that learn from what has already been matched ---- */
-const STEM_STOP=new Set(['the','stores','store','express','extra','metro','local','superstore','online','com','co','uk','ltd','limited','www','shop','services','service','group','and']);
+const STEM_STOP=new Set(['the','stores','store','express','extra','metro','local','superstore','online','com','co','uk','ltd','limited','www','shop','services','service','group','and','one','two','three','four','five','new','old','big','little','royal','red','green','blue','black','white','golden','house','cafe','coffee','bar','london']);
 const _stemCache=new Map();
 function payeeStem(name){
   let c=_stemCache.get(name); if(c!==undefined) return c;
@@ -3056,15 +3325,16 @@ function learnedSuggestion(vendorName, cat, sc, kind){
 }
 
 /* ---- spending not matched to any line (ignored payees and one-offs are left out) ---- */
+const openTransfer=r=>r.Type!=='Pot transfer'&&parseFloat(r.Amount||0)<=-100&&isTransferRow(r)&&!transferLine(r)&&!leftOut(r);
 function unmatchedByPayee(sc, a){
   a=a||getAnalysis(sc); if(!a||!TXNS) return {};
   const parseD=s=>{const[d,m,y]=s.split('/');return new Date(+y,+m-1,+d);};
   const before=d=>d<a.cutoff||(a.upTo&&d>a.upTo); // outside the period being looked at
-  const isTransfer=r=>r.Type==='Monzo-to-Monzo'||EXCL_TRANSFER_CAT.has(r.Category)||r.Type==='Pot transfer';
   const ig=S.ignoredVendors||{}, by={};
   TXNS.forEach(r=>{
     const amt=parseFloat(r.Amount||0); if(!amt||before(parseD(r.Date))) return;
-    if(isTransfer(r)||EXCL_CAT.has(r.Category)||(amt<0&&EXCL_TYPE.has(r.Type))) return;
+    if(openTransfer(r)){ const t=r.Name||'Unknown'; by[t]=(by[t]||0)-amt; return; } // a large transfer with no line yet
+    if(isTransferRow(r)||EXCL_CAT.has(r.Category)||(amt<0&&EXCL_TYPE.has(r.Type))) return;
     const n=r.Name||'Unknown'; if(ig[n]) return;
     if(effLine(r,sc)) return; // matched, ignored or one-off
     by[n]=(by[n]||0)-amt;
@@ -3092,18 +3362,19 @@ let currentTab='budget', actualsView='overview';
 window._catUncatOnly = false;
 let _analysisCache = null;
 let _analysisCacheKey = '';
+function matchKey(sc){ return JSON.stringify([S.vendorMap,S.txnAssign,S.transferMap,S.ignoredVendors,sc.id,S.manual,S.scenarios.map(allLineNames)]); }
 function getAnalysis(sc){
-  const key = JSON.stringify({vm:S.vendorMap,ta:S.txnAssign,sid:sc.id,mn:S.manual,outIds:sc.outgoings.map(o=>o.id+o.amount)});
+  const key = matchKey(sc);
   if(_analysisCache && _analysisCacheKey===key) return _analysisCache;
   _analysisCache = TXNS ? analyseTxns(TXNS, sc) : null;
   _analysisCacheKey = key;
   return _analysisCache;
 }
-function invalidateCache(){ _analysisCache=null; _analysisCacheKey=''; _winCache=null; _winKey=''; }
+function invalidateCache(){ _lineSet=null; _analysisCache=null; _analysisCacheKey=''; _winCache=null; _winKey=''; }
 let _winCache=null, _winKey='';
 function getWinAnalysis(sc){ // the analysis for the window chosen on the spending chart, or the usual one
   const w=donutWin(sc); if(!w) return getAnalysis(sc);
-  const key=w.key+'|'+JSON.stringify({vm:S.vendorMap,ta:S.txnAssign,sid:sc.id,mn:S.manual,n:TXNS?TXNS.length:0});
+  const key=w.key+'|'+matchKey(sc);
   if(_winCache&&_winKey===key) return _winCache;
   _winCache=TXNS?analyseTxns(TXNS,sc,w):null; _winKey=key;
   return _winCache;
@@ -3123,7 +3394,7 @@ function wireAddLineFab(){
     const sc2=S.scenarios.find(s=>s.id===sid)||SC();
     if(!sc2.outgoings.some(o=>o.name===name)) sc2.outgoings.push({id:(Math.random().toString(36).slice(2,9)),name,amount:0,freq:'monthly',essential:false});
     document.getElementById('addLineName').value=''; ov.classList.remove('open');
-    save(); render(); flagBusy(false,'Line added to '+sc2.name);
+    save(); render(); notify(`${name} added to ${sc2.name}`);
   };
 }
 function showTab(tab){
@@ -3158,18 +3429,19 @@ function sweepRest(sc){
 function actualsNudgeHTML(sc){
   const a=getAnalysis(sc); if(!a) return '';
   const q=reviewQueueList(sc).length, nq=reviewQueueList(sc,true).length;
-  const tr=new Set(a.flagged.filter(r=>!(S.txnAssign||{})[r['Transaction ID']]).map(r=>r.Name||'Unknown')).size;
+  const tr=new Set(a.flagged.filter(r=>r.Type==='Pot transfer'?!potLine(r.Name,sc):!transferLine(r)).map(r=>r.Type+(r.Name||'Unknown'))).size;
   if(!q&&!tr) return '';
   const cov=matchCoverage(sc)||{pct:0};
   const parts=[]; if(q) parts.push(`${q} payee${q===1?'':'s'}`); if(tr) parts.push(`${tr} large transfer${tr===1?'':'s'}`);
   const t=sweepTarget(sc);
-  return `<div class="cov"><div class="cov-top"><b>${cov.pct}%</b><span>of spending is matched to a budget line</span></div><div class="cov-bar"><i style="width:${cov.pct}%"></i></div></div>
+  return `<div class="cov"><div class="cov-top"><b>${cov.pct}%</b><span>of spending is matched to a budget line${tr?', counting large transfers':''}</span></div><div class="cov-bar"><i style="width:${cov.pct}%"></i></div></div>
     <p>${parts.join(' and ')} left to match${nq?`, ${nq} of them new since your last upload`:''}.</p>
     ${nq?`<button type="button" class="tool primary" data-nudge="new">Review ${nq} new</button>`:''}
     ${q?`<button type="button" class="tool${nq?'':' primary'}" data-nudge="queue">${nq?'Review all':'Review payees'}</button>`:''}
     ${tr?'<button type="button" class="tool" data-nudge="transfers">Check transfers</button>':''}
     ${q&&cov.pct>=80?`<button type="button" class="tool" data-nudge="sweep">Put the rest in ${esc(t.name)}</button>`:''}`;
 }
+function goToTransfers(){ actualsView='categorise'; if(window._catCollapsed) window._catCollapsed.delete('flagged'); renderActuals(); requestAnimationFrame(()=>{ const f=document.querySelector('[data-sect="flagged"]'); if(f) f.scrollIntoView({block:'start',behavior:'smooth'}); }); }
 function renderActuals(keepScroll){
   const ana=document.getElementById('analysisContent'), cat=document.getElementById('catContent');
   if(!ana||!cat) return;
@@ -3186,7 +3458,7 @@ function renderActuals(keepScroll){
     const rn=nudge.querySelector('[data-nudge="new"]'); if(rn) rn.onclick=()=>openReviewQueue(SC(),{newOnly:true});
     const sw=nudge.querySelector('[data-nudge="sweep"]'); if(sw) sw.onclick=()=>sweepRest(SC());
     const ct=nudge.querySelector('[data-nudge="transfers"]');
-    if(ct) ct.onclick=()=>{ actualsView='categorise'; renderActuals(); requestAnimationFrame(()=>{ const f=document.querySelector('[data-sect="flagged"]'); if(f) f.scrollIntoView({block:'start',behavior:'smooth'}); }); };
+    if(ct) ct.onclick=goToTransfers;
   }
   if(showAna){ document.getElementById('analysisApp').innerHTML=buildAnalysisPage(); wireAnalysisPage(); }
   if(showCat){ document.getElementById('catApp').innerHTML=catPageInner(SC()); wireCategorise(); wireAddLineFab(); }
@@ -3234,98 +3506,92 @@ function renderCompare(){
   const plans=scs.map(yearPlan);
   const dYr=d=>Math.abs(d)<0.5?`<span class="cmp-delta flat">no change</span>`:`<span class="cmp-delta ${d>0?'up':'down'}">${d>0?'+':'−'}${gbp(Math.round(Math.abs(d)))}</span>`;
   const yrRow=`<tr class="cmp-year"><td>Left over the next 12 months</td>${plans.map((pl,i)=>`<td><span class="cmp-val ${pl.total<0?'neg':''}">${gbp(Math.round(pl.total))}</span>${i===0?'':dYr(pl.total-plans[0].total)}</td>`).join('')}</tr>`;
+  // when each scenario reaches the savings goals
+  const goalNames=[...new Set(scs.flatMap(x=>x.savings.filter(o=>o.goalAmt>0&&o.name).map(o=>o.name)))];
+  const goalRows=goalNames.map(n=>{ const gp=scs.map(x=>{ const o=x.savings.find(y=>y.name===n); return o?goalPlan(x,o):null; }), b0=gp[0]&&gp[0].reach;
+    return `<tr class="cmp-year cmp-goal"><td>${esc(n)} goal</td>${gp.map((g,i)=>{ const d=i&&g&&g.reach&&b0?monthsApart(b0,g.reach):null;
+      return `<td><span class="cmp-val cmp-when">${!g?'No goal':g.done?'Reached':g.reach?ymLabel(g.reach):'No date'}</span>${d==null?'':d===0?'<span class="cmp-delta flat">no change</span>':`<span class="cmp-delta ${d<0?'up':'down'}">${nMonths(Math.abs(d))} ${d<0?'sooner':'later'}</span>`}</td>`; }).join('')}</tr>`; }).join('');
   const bars=`<tr class="cmp-bars"><td>Split</td>${cs.map(c=>`<td><div class="stack">${stackHTML(c,false)}</div></td>`).join('')}</tr>`;
   const changes=others.map(s=>{
     const d=scenarioDiff(base,s);
     const items=d.map(x=>`<div class="chg-row"><span class="chg-name">${esc(x.label)}${x.removed?' <span class="chg-tag">Removed</span>':x.isNew?' <span class="newpill">New</span>':''}</span><span class="chg-vals">${whole(x.from)} to ${whole(x.to)}</span>${deltaHTML(x.diff,x.upGood)}</div>`).join('');
     return `<div class="card"><div class="card-top"><h3 class="card-h">${esc(s.name)}</h3><button type="button" class="tool" data-cmpopen="${s.id}">Open</button></div><p class="card-p">${d.length?`${d.length} difference${d.length===1?'':'s'} from ${esc(base.name)}, biggest first.`:`Identical to ${esc(base.name)} so far.`}</p>${items}</div>`;
   }).join('');
-  host.innerHTML=`<div class="card"><div class="cmp-table-wrap"><table class="cmp-table ${scs.length>3?'cmp-wide':''}"><thead><tr><th></th>${head}</tr></thead><tbody>${body}${yrRow}${bars}</tbody></table></div><p class="card-p" style="margin-top:12px">Amounts are ${per}. Differences are against ${esc(base.name)}.</p></div>${changes}`;
+  host.innerHTML=`<div class="card"><div class="cmp-table-wrap"><table class="cmp-table ${scs.length>3?'cmp-wide':''}"><thead><tr><th></th>${head}</tr></thead><tbody>${body}${yrRow}${goalRows}${bars}</tbody></table></div><p class="card-p" style="margin-top:12px">Amounts are ${per}. Differences are against ${esc(base.name)}.</p></div>${changes}`;
   host.querySelectorAll('[data-cmpopen]').forEach(b=>{ b.onclick=()=>{ S.activeId=b.dataset.cmpopen; save(); showTab('budget'); }; });
 }
 
-function parseCsvLine(line){
-  const r=[]; let cur='',q=false;
-  for(const c of line){ if(c==='"'){q=!q;} else if(c===','&&!q){r.push(cur);cur='';} else cur+=c; }
-  r.push(cur); return r;
+function csvRows(text, sep){
+  // full CSV reader: quoted commas, doubled quotes, and notes that run over several lines
+  const rows=[]; let row=[], cur='', q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){ cur+='"'; i++; } else q=false; } else cur+=c; }
+    else if(c==='"'&&!cur.trim()){ q=true; cur=''; }
+    else if(c===sep){ row.push(cur); cur=''; }
+    else if(c==='\n'){ row.push(cur.replace(/\r$/,'')); rows.push(row); row=[]; cur=''; }
+    else cur+=c;
+  }
+  if(cur||row.length){ row.push(cur.replace(/\r$/,'')); rows.push(row); }
+  return rows.map(r=>r.map(x=>x.trim())).filter(r=>r.some(x=>x));
 }
-function parseCsvLineSep(line,sep){
-  if(sep===',') return parseCsvLine(line);
-  return line.split(sep).map(s=>s.trim().replace(/^"|"$/g,''));
+function csvNum(v){ // "£1,234.56", "(12.00)" and "1,400.00" all read as numbers
+  let t=String(v==null?'':v).trim(); if(!t) return 0;
+  const neg=/^\(.*\)$/.test(t)||/-/.test(t); t=t.replace(/[^0-9.]/g,'');
+  const n=parseFloat(t)||0; return neg?-n:n;
 }
-function normDate(s){
-  if(!s) return '';
-  s=s.trim().replace(/^"/,'').replace(/"$/,'');
-  if(/^\d{2}[\/\-]\d{2}[\/\-]\d{4}$/.test(s)) return s.replace(/-/g,'/');
-  if(/^\d{4}-\d{2}-\d{2}/.test(s)){const[y,m,d]=s.slice(0,10).split('-');return d+'/'+m+'/'+y;}
-  const mo={jan:'01',feb:'02',mar:'03',apr:'04',may:'05',jun:'06',jul:'07',aug:'08',sep:'09',oct:'10',nov:'11',dec:'12'};
-  const mx=s.match(/(\d{1,2})[\s\/\-]+([A-Za-z]{3})[\s\/\-]+(\d{4})/);
-  if(mx) return mx[1].padStart(2,'0')+'/'+(mo[mx[2].toLowerCase()]||'01')+'/'+mx[3];
-  return s;
+function normDate(s){ // always dd/mm/yyyy, or '' when it is not a date
+  s=String(s||'').trim(); if(!s) return '';
+  const out=(d,m,y)=>{ d=+d; m=+m; y=+y; if(y<100) y+=2000; if(!(d>=1&&d<=31&&m>=1&&m<=12&&y>=1990&&y<=2100)) return ''; return String(d).padStart(2,'0')+'/'+String(m).padStart(2,'0')+'/'+y; };
+  let m=s.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/); if(m) return out(m[3],m[2],m[1]);
+  m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4}|\d{2})\b/); if(m) return out(m[1],m[2],m[3]);
+  m=s.match(/^(?:[A-Za-z]{3,9},?\s+)?(\d{1,2})(?:st|nd|rd|th)?[\s\/\-]+([A-Za-z]{3})[A-Za-z]*[\s\/\-,]+(\d{4}|\d{2})\b/);
+  if(m){ const i=MON.findIndex(x=>x.toLowerCase()===m[2].toLowerCase()); return i<0?'':out(m[1],i+1,m[3]); }
+  return '';
+}
+function validRow(r){ return !!r&&/^\d{2}\/\d{2}\/\d{4}$/.test(r.Date||'')&&!isNaN(parseFloat(r.Amount)); }
+function rowKeys(rows){ // what a payment looks like, for banks that give no reference. Two identical payments on a day stay two.
+  const seen={}; return rows.map(r=>{ const k=[r.Date,(+r.Amount||0).toFixed(2),String(r._raw||r.Name||'').toLowerCase()].join('|'); seen[k]=(seen[k]||0)+1; return k+'#'+seen[k]; });
+}
+const madeId=id=>/^(txn\d+|own:.*)$/.test(id||'');
+function addRows(have, more){ // join two statements, leaving out payments already there
+  const ids=new Set(have.map(r=>r['Transaction ID'])), own=have.filter(r=>madeId(r['Transaction ID'])), keys=new Set(rowKeys(own)), mk=rowKeys(more);
+  return have.concat(more.filter((r,i)=>{ const id=r['Transaction ID']; return madeId(id)?!keys.has(mk[i]):!ids.has(id); }));
 }
 function parseTxns(text){
-  const raw=text.split(/\r?\n/);
-  // Find header row (first line containing 'date')
-  let hi=0;
-  for(let i=0;i<Math.min(12,raw.length);i++){
-    if(/\bdate\b/i.test(raw[i])){hi=i;break;}
-  }
-  const sep=raw[hi].includes('\t')?'\t':',';
-  const heads=parseCsvLineSep(raw[hi],sep).map(h=>h.toLowerCase().trim().replace(/["\s]/g,''));
-  // Detect bank
-  let bank='unknown';
-  if(heads.includes('transactionid')||heads.includes('emoji')) bank='monzo';
-  else if(heads.includes('subcategory')&&heads.includes('account')&&heads.includes('number')) bank='barclays';
-  else if(heads.includes('transactions')&&heads.includes('debits')&&heads.includes('credits')) bank='nationwide';
-  else if(heads.includes('transactiontype')&&(heads.includes('sortcode')||heads.some(h=>h.includes('sort')))) bank='halifax';
-  else if(heads.includes('counterparty')||heads.includes('spendingcategory')) bank='starling';
-  else if(heads.includes('type')&&heads.includes('value')&&heads.some(h=>h.includes('accountname')||h==='accountname')) bank='natwest';
-  else if(heads.some(h=>h.includes('paidout'))||heads.some(h=>h.includes('paid out'))) bank='hsbc';
-
-  const rows=[];
-  for(let i=hi+1;i<raw.length;i++){
-    const line=raw[i].trim(); if(!line) continue;
-    const vals=parseCsvLineSep(line,sep);
-    const o={}; heads.forEach((h,j)=>o[h]=(vals[j]||'').trim().replace(/^"|"$/g,''));
-    if(bank==='monzo'){
-      // native format — use as-is but ensure key normalisation
-      const r={}; heads.forEach((h,j)=>r[raw[hi].split(sep)[j]?.trim().replace(/^"|"$/g,'')||h]=(vals[j]||'').trim());
-      rows.push(r);
-    } else {
-      const tid=o['number']||o['transactionid']||o['ref']||('txn'+i);
-      let date='',name='',amount='0',cat='',type='Payment',desc='';
-      if(bank==='barclays'){
-        date=normDate(o['date']); name=o['memo']||o['payee']||'Unknown';
-        amount=o['amount']||'0'; cat=o['subcategory']||'';
-      } else if(bank==='nationwide'){
-        date=normDate(o['date']); name=o['transactions']||'Unknown';
-        const d=parseFloat(o['debits']||'0'), cr=parseFloat(o['credits']||'0');
-        amount=cr>0?String(cr):d>0?String(-d):'0';
-      } else if(bank==='halifax'){
-        date=normDate(o['transactiondate']||o['date']); name=o['transactiondescription']||o['description']||'Unknown';
-        const d=parseFloat(o['debitamount']||'0'), cr=parseFloat(o['creditamount']||'0');
-        amount=cr>0?String(cr):d>0?String(-d):'0'; type=o['transactiontype']||'Payment';
-      } else if(bank==='starling'){
-        date=normDate(o['date']); name=o['counterparty']||'Unknown';
-        amount=o['amount(gbp)']||o['amount']||'0'; cat=o['spendingcategory']||''; desc=o['reference']||''; type=o['type']||'Payment';
-      } else if(bank==='natwest'){
-        date=normDate(o['date']); name=o['description']||'Unknown'; amount=o['value']||'0'; type=o['type']||'Payment';
-      } else if(bank==='hsbc'){
-        date=normDate(o['date']); name=o['description']||'Unknown';
-        const po=o['paidout']||o['paid out']||'0', pi=o['paidin']||o['paid in']||'0';
-        const d=parseFloat(po.replace(/[^0-9.-]/g,'')||'0'), cr=parseFloat(pi.replace(/[^0-9.-]/g,'')||'0');
-        amount=cr>0?String(cr):d>0?String(-d):'0';
-      } else {
-        date=normDate(o['date']||o['transactiondate']||''); name=o['description']||o['payee']||o['memo']||'Unknown';
-        const d=parseFloat(o['debit']||o['debitamount']||'0'), cr=parseFloat(o['credit']||o['creditamount']||'0');
-        amount=cr>0?String(cr):d>0?String(-d):o['amount']||'0';
-      }
-      if(!date) continue;
-      rows.push({'Transaction ID':tid,'Date':date,'Name':name,'Amount':amount,'Category':cat,'Type':type,'Description':desc||name,'Emoji':'','Currency':'GBP','Local amount':amount,'Local currency':'GBP','Notes and #tags':'','Address':'','Receipt':'','Category split':'','Money Out':parseFloat(amount)<0?String(-parseFloat(amount)):'','Money In':parseFloat(amount)>0?String(parseFloat(amount)):''});
+  text=String(text||'').replace(/^\uFEFF/,'');
+  const first=text.split(/\r?\n/).slice(0,15);
+  const headLine=first.find(l=>/\bdate\b/i.test(l))||first.find(l=>l.trim())||'';
+  const sep=[',','\t',';'].sort((a,b)=>headLine.split(b).length-headLine.split(a).length)[0];
+  const all=csvRows(text,sep); if(!all.length) return [];
+  const flat=h=>h.toLowerCase().replace(/["\s]/g,'');
+  let hi=all.findIndex((r,i)=>i<15&&r.length>1&&r.some(c=>/\bdate\b/i.test(c)));
+  const rows=[], add=(date,name,amount,cat,type,desc,ref)=>{
+    if(!date) return; const a=String(Math.round(amount*100)/100);
+    rows.push({'Transaction ID':ref||'','Date':date,'Name':name||'Unknown','Amount':a,'Category':cat||'','Type':type||'Payment','Description':desc||name||'','Emoji':'','Currency':'GBP','Local amount':a,'Local currency':'GBP','Notes and #tags':'','Address':'','Receipt':'','Category split':'','Money Out':amount<0?String(-amount):'','Money In':amount>0?String(amount):''});
+  };
+  if(hi<0){ // no heading row, as HSBC exports: date, description, amount
+    all.forEach(r=>{ const d=normDate(r[0]); if(!d||r.length<3) return; const i=r.findIndex((c,j)=>j>1&&/^[-(£]?[£\-]?[\d,]+(\.\d+)?\)?$/.test(c)); if(i>0) add(d,r[1],csvNum(r[i])); });
+  } else {
+    const names=all[hi], heads=names.map(flat), has=h=>heads.includes(h);
+    if(has('transactionid')&&has('type')&&has('name')){ // Monzo's own layout is what the rest of the tool uses
+      return all.slice(hi+1).map(v=>{ const r={}; names.forEach((h,j)=>{ r[h||('c'+j)]=v[j]||''; }); r.Date=normDate(r.Date); return r; }).filter(validRow);
     }
+    const pick=(o,...ks)=>{ for(const k of ks) if(o[k]) return o[k]; return ''; };
+    all.slice(hi+1).forEach(v=>{
+      const o={}; heads.forEach((h,j)=>{ o[h]=v[j]||''; });
+      const out=pick(o,'paidout','moneyout','debitamount','debit','debits','withdrawals'), inn=pick(o,'paidin','moneyin','creditamount','credit','credits','deposits');
+      const amt=(out||inn)?Math.abs(csvNum(inn))-Math.abs(csvNum(out)):csvNum(pick(o,'amount(gbp)','amount','value','amount(£)','transactionamount'));
+      add(normDate(pick(o,'date','transactiondate','dateandtime','completeddate')),
+        pick(o,'counterparty','memo','transactiondescription','description','payee','name','merchant','merchantname','transactions','details'), amt,
+        pick(o,'spendingcategory','subcategory','category'), pick(o,'transactiontype','type'), pick(o,'reference'), o['transactionid']);
+    });
   }
-  return rows;
+  const keys=rowKeys(rows); rows.forEach((r,i)=>{ if(!r['Transaction ID']) r['Transaction ID']='own:'+keys[i]; });
+  return rows.filter(validRow);
 }
+const isSampleRow=r=>/^tx_1[0-3]\d\d$/.test(r['Transaction ID']||'');
+const onSample=()=>!!TXNS&&TXNS.some(isSampleRow);
 const EXCL_TYPE=new Set(['Pot transfer']);
 const EXCL_CAT=new Set(['Income','Savings']);
 const EXCL_TRANSFER_CAT=new Set(['Transfers']);
@@ -3335,12 +3601,12 @@ const EXCL_TRANSFER_CAT=new Set(['Transfers']);
 const VENDOR_HINTS=[
   // ── Utilities ──
   [/thames water|anglian water|severn trent|south west water|yorkshire water|united utilities|welsh water|wessex water|southern water|affinity water|south east water|essex.*suffolk water|portsmouth water|sutton.*east surrey/i,'Water',true],
-  [/council tax|london borough|lambeth|southwark|hackney|islington|lewisham|wandsworth|lbth|borough council|city council|county council|district council/i,'Council Tax',true],
-  [/octopus energy|british gas|edf energy|e\.on|eon next|ovo energy|bulb|shell energy|good energy|scottish power|sse energy|utility warehouse|outfox|so energy|utilita/i,'Electricity & Gas',true],
+  [/council tax|london borough|\b(lambeth|southwark|hackney|islington|lewisham|wandsworth)\s+(council|borough)|\blb\s+\w+|borough council|city council|county council|district council/i,'Council Tax',true],
+  [/octopus energy|british gas|edf energy|e\.on|eon next|ovo energy|\bbulb\b|shell energy|good energy|scottish power|sse energy|utility warehouse|outfox|so energy|utilita/i,'Electricity & Gas',true],
   [/bt group|\bbt\b|hyperoptic|virgin media|sky broadband|talktalk|plusnet|vodafone home|now broadband|community fibre|zen internet|gigaclear|brsk/i,'Internet',true],
   [/tv licen|tvl sale/i,'TV Licence',true],
   // ── Phone ──
-  [/\bo2\b|ee mobile|\bee limited\b|three mobile|\bthree\b|giffgaff|vodafone mobile|sky mobile|smarty|tesco mobile|lebara|lyca|id mobile|voxi/i,'Phone Plans',true],
+  [/\bo2\b|ee mobile|\bee limited\b|three mobile|^three$|three\.co|hutchison 3g|giffgaff|vodafone mobile|sky mobile|smarty|tesco mobile|lebara|lyca|id mobile|voxi/i,'Phone Plans',true],
   // ── Subscriptions / entertainment ──
   [/spotify|apple music|amazon music|tidal|deezer|youtube premium|youtube music/i,'Entertainment Subs',true],
   [/netflix|disney\+|disney plus|prime video|amazon prime|mubi|shudder|paramount|now tv|nowtv|hayu|britbox|apple tv|hbo|crunchyroll/i,'Entertainment Subs',true],
@@ -3350,7 +3616,7 @@ const VENDOR_HINTS=[
   [/puregym|nuffield health|david lloyd|anytime fitness|the gym|gym.*member|gymbox|fitness first|virgin active|\bf45\b|pilates|crossfit|barry.*bootcamp|les mills/i,'Gym',true],
   [/dentist|dental/i,'Dentist',true],
   [/physio|physiotherap|osteopath|chiroprac/i,'Physio',false],
-  [/hair|barber|salon|toni.*guy|nails/i,'Hair',false],
+  [/\bhair|barber|\bsalon|toni.*guy|\bnails\b/i,'Hair',false],
   [/boots pharmacy|\bboots\b|chemist|lloyds pharmacy|superdrug|well pharmacy|pharmacy/i,'Health',false],
   [/spec savers|specsavers|vision express|optical|optician/i,'Health',false],
   // ── Childcare ──
@@ -3360,7 +3626,7 @@ const VENDOR_HINTS=[
   [/\brent\b|lettings|property.*ltd|rental.*payment|landlord/i,'Rent',false],
   [/mortgage|halifax mort|natwest mort|santander mort|nationwide mort|barclays mort|hsbc mort/i,'Mortgage',false],
   // ── Insurance ──
-  [/admiral|aviva|direct line|churchill|hastings|lv=|legal.*general|axa|allianz|esure|sheilas.*wheels|more th>n|saga insur/i,'Insurance',false],
+  [/admiral|aviva|direct line|churchill|hastings|lv=|legal.*general|\baxa\b|allianz|esure|sheilas.*wheels|more th>n|saga insur/i,'Insurance',false],
   [/bike.*insur|cycle.*insur|insur.*bike|bikmo|cycleplan/i,'Bike Insurance',false],
   [/car insur|motor insur|vehicle insur/i,'Car Insurance',false],
   [/home insur|building.*insur|contents insur/i,'Home Insurance',false],
@@ -3369,12 +3635,12 @@ const VENDOR_HINTS=[
   [/trainline|national rail|\bgwr\b|great western|south western railw|southeastern|thameslink|avanti|lner|crosscountry|northern rail|transpennine|chiltern|greater anglia|c2c rail|merseyrail|scotrail/i,'Travel',false],
   [/\btfl\b|transport for london|oyster|ctt. travel charge|\btube\b|london underground/i,'Travel',true],
   [/uber\b|\bbolt\b|free now|\bola\b|addison lee|\btaxi\b|\bcab\b|lyft/i,'Travel',false],
-  [/shell|\bbp\b|\besso\b|texaco|gulf oil|jet petrol|murco|applegreen|\bgreggs.*petrol|morrisons.*petrol|tesco.*petrol|sainsbury.*petrol|asda.*petrol|costco.*fuel|fuel.*station|petrol/i,'Petrol',false],
+  [/\bshell\b|\bbp\b|\besso\b|texaco|gulf oil|jet petrol|murco|applegreen|\bgreggs.*petrol|morrisons.*petrol|tesco.*petrol|sainsbury.*petrol|asda.*petrol|costco.*fuel|fuel.*station|petrol/i,'Petrol',false],
   [/\bncp\b|parkingeye|ringo|paybyphone|justpark|\bcar park|q-park|euro car park/i,'Petrol',false],
   // ── Groceries ──
-  [/tesco|sainsbury|asda|morrisons|waitrose|\baldi\b|\blidl\b|\bco-?op\b|iceland food|ocado|marks.*spencer.*food|m&s.*food|\bm&s simply|whole foods|booths|farmfoods|budgens|spar\b|nisa local|costco/i,'Food',true],
+  [/tesco|sainsbury|asda|morrisons|waitrose|\baldi\b|\blidl\b|\bco-?op\b|iceland food|ocado|marks.*spencer.*food|m&s.*food|\bm&s simply|whole foods|booths|farmfoods|budgens|\bspar\b|nisa local|costco/i,'Food',true],
   // ── Eating out / coffee ──
-  [/pret a manger|\bpret\b|costa coffee|\bcosta\b|starbucks|caffe nero|greggs|leon|eat\.|coffee|cafe\b|café|coffeehouse/i,'Date Nights',false],
+  [/pret a manger|\bpret\b|costa coffee|\bcosta\b|starbucks|caffe nero|greggs|\bleon\b|coffee|cafe\b|café|coffeehouse/i,'Date Nights',false],
   [/mcdonald|burger king|\bkfc\b|nando|wagamama|pizza express|pizza hut|domino|five guys|subway|deliveroo|just eat|uber eats|\bgail's|wasabi|itsu|franco manca|honest burger|byron|\bpho\b|yo! sushi|tortilla|chipotle|leon rest|wahaca|dishoom|the ivy|zizzi|ask italian|bills rest|cote brasserie|frankie.*benny|harvester|toby carvery|miller.*carter|prezzo|carluccio|gourmet burger/i,'Date Nights',false],
   [/\bpub\b|tavern|the crown|the red lion|brewdog|wetherspoon|\bjd wether|greene king|fuller|young.*pub|all bar one|slug.*lettuce|revolution bar|\bbar\b.*ltd/i,'Date Nights',false],
   // ── Retail / shopping ──
@@ -3416,6 +3682,8 @@ function suggestLine(vendorName, monzoCat, sc){
 
 /* ---- time window, month helpers and payments added by hand ---- */
 const _pD=s=>{const[d,m,y]=String(s).split('/');return new Date(+y,+m-1,+d);};
+const newestFirst=(a,b)=>_pD(b.Date)-_pD(a.Date);
+const moName=k=>MON[+k.slice(5)-1], moFull=k=>moName(k)+' '+k.slice(0,4);
 function stmtSpan(){ // first and last day of the loaded statement
   if(!TXNS||!TXNS.length) return null;
   if(stmtSpan._for===TXNS&&stmtSpan._n===TXNS.length) return stmtSpan._v;
@@ -3438,11 +3706,11 @@ function donutWin(sc){ // the window chosen on the spending chart as dates, or n
     return {from,to,months:w.n,key:'r'+w.n,part:false,label:dayLabel(from)+' to '+dayLabel(a.maxD)};
   }
   let f=w.from, t=w.to; if(!f||!t) return null; if(f>t){ const x=f; f=t; t=x; }
-  const from=ymDate(f), to=ymDate(t,true); let m=0, part=false;
+  const from=ymDate(f), to=ymDate(t,true), sn=snapSpan(sp.min,sp.max); let m=0, part=false;
   for(let c=new Date(from); c<=to; c.setMonth(c.getMonth()+1)){ // a month the statement only partly covers counts as part of a month
     const ms=+c, me=+new Date(c.getFullYear(),c.getMonth()+1,0,23,59,59);
-    const lo=Math.max(ms,+sp.min), hi=Math.min(me,+sp.max+86399000);
-    const fr=hi>lo?Math.min(1,(hi-lo)/(me-ms)):0; if(fr<0.92) part=true; m+=fr;
+    const lo=Math.max(ms,+sn.from), hi=Math.min(me,+sn.to);
+    const fr=hi>lo?Math.min(1,(hi-lo)/(me-ms)):0; if(fr<0.999) part=true; m+=fr;
   }
   return {from,to,months:Math.max(1,m),key:f+'_'+t,part,single:f===t,label:f===t?ymLabel(f,true):ymLabel(f)+' to '+ymLabel(t)};
 }
@@ -3488,16 +3756,14 @@ function manualEvents(){ // the same payments month by month, for the month char
 // Refunds are negative. Follows the same rules as the line totals.
 function spendEvents(sc){
   const out=[]; if(!TXNS) return out;
-  const isTransfer=r=>r.Type==='Monzo-to-Monzo'||EXCL_TRANSFER_CAT.has(r.Category)||r.Type==='Pot transfer';
-  const ig=S.ignoredVendors||{}, ta=S.txnAssign||{};
+  const ig=S.ignoredVendors||{};
   TXNS.forEach(r=>{
     const amt=parseFloat(r.Amount||0); if(!amt) return;
     const d=_pD(r.Date); if(isNaN(d)) return;
     let line=null;
-    if(isTransfer(r)){
+    if(isTransferRow(r)){
       if(amt>0||r.Type==='Pot transfer') return;
-      const ov=ta[r['Transaction ID']]; if(!ov||ov==='__exclude__'||ov==='__oneoff__') return;
-      line=ov;
+      line=transferLine(r); if(line==='__exclude__'||(!line&&!openTransfer(r))) return;
     } else {
       if(EXCL_CAT.has(r.Category)||(amt<0&&EXCL_TYPE.has(r.Type))) return;
       line=effLine(r,sc); if(line==='__exclude__') return;
@@ -3509,28 +3775,68 @@ function spendEvents(sc){
   return out;
 }
 
+let _lineSet=null;
+function lineExists(name){ // in any budget
+  if(!_lineSet){ _lineSet=new Set(); S.scenarios.forEach(s=>allLineNames(s).forEach(n=>_lineSet.add(n))); }
+  return _lineSet.has(name);
+}
+const okLine=v=>v==='__exclude__'||lineExists(v);
+function vendorLine(name){ const v=(S.vendorMap||{})[name||'']; return v&&okLine(v)?v:null; }
 function effLine(txn, sc) {
-  const override=(S.txnAssign||{})[txn['Transaction ID']]; if(override) return override==='__oneoff__'?'__exclude__':override; // a one-off is left out of line averages
-  const v=(S.vendorMap||{})[txn.Name||'']; if(v) return v;
-  return null; // unmapped
+  const override=(S.txnAssign||{})[txn['Transaction ID']]; if(override==='__oneoff__') return '__exclude__'; // a one-off is left out of line averages
+  if(override&&okLine(override)) return override;
+  return vendorLine(txn.Name); // null when unmatched
+}
+// Money moved by transfer. Kept apart from card spending because much of it is between your own accounts.
+function isTransferRow(r){ return r.Type==='Monzo-to-Monzo'||r.Type==='Pot transfer'||EXCL_TRANSFER_CAT.has(r.Category)||(r.Category==='Savings'&&parseFloat(r.Amount||0)<0); }
+function transferLine(r){ // the line an outgoing transfer counts on: its own setting, then the one remembered for the payee
+  const ov=(S.txnAssign||{})[r['Transaction ID']]; if(ov==='__oneoff__') return '__exclude__';
+  if(ov&&okLine(ov)) return ov;
+  const m=(S.transferMap||{})[r.Name||'']; return m&&okLine(m)?m:null;
+}
+function rowLine(r, sc){ // the line any row counts on, whatever kind of payment it is
+  const amt=parseFloat(r.Amount||0); if(!amt||r.Type==='Pot transfer') return null;
+  if(isTransferRow(r)) return amt<0?transferLine(r):null;
+  if(EXCL_CAT.has(r.Category)) return null;
+  return effLine(r,sc);
+}
+function leftOut(r){ // ignored payees and transfers marked as internal are not income or spending
+  const own=(S.txnAssign||{})[r['Transaction ID']], n=r.Name||'Unknown';
+  if(own) return own==='__exclude__';
+  if((S.ignoredVendors||{})[n]) return true;
+  return isTransferRow(r)?(S.transferMap||{})[n]==='__exclude__':(S.vendorMap||{})[n]==='__exclude__';
+}
+const _norm=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+function potLine(name, sc){ // the savings line a pot feeds: as set in Categorise, otherwise the line with the same name
+  const m=(S.transferMap||{})['pot:'+name]; if(m) return m==='__exclude__'||allLineNames(sc).includes(m)?m:null;
+  const ta=S.txnAssign||{}, t=(TXNS||[]).find(r=>r.Type==='Pot transfer'&&r.Name===name&&ta[r['Transaction ID']]);
+  if(t){ const l=ta[t['Transaction ID']]; if(l==='__exclude__'||l==='__oneoff__') return '__exclude__'; if(allLineNames(sc).includes(l)) return l; }
+  const k=_norm(name), list=sc.savings.filter(o=>_norm(o.name));
+  const hit=list.find(o=>_norm(o.name)===k)||list.find(o=>{ const q=_norm(o.name); return q.length>=4&&k.length>=4&&(q.includes(k)||k.includes(q)); });
+  return hit?hit.name:null;
 }
 
+function snapSpan(lo, hi){
+  // a statement that starts or stops within a few days of a month end covers that whole month
+  const a=new Date(lo.getFullYear(),lo.getMonth(),lo.getDate()<=4?1:lo.getDate());
+  const last=new Date(hi.getFullYear(),hi.getMonth()+1,0).getDate();
+  return {from:a,to:new Date(hi.getFullYear(),hi.getMonth(),hi.getDate()>=last-3?last:hi.getDate(),23,59,59)};
+}
 function analyseTxns(rows, sc, win) {
-  const isTransfer=r=>r.Type==='Monzo-to-Monzo'||EXCL_TRANSFER_CAT.has(r.Category)||r.Type==='Pot transfer';
+  const isTransfer=isTransferRow;
   const allSpend=rows.filter(r=>!EXCL_CAT.has(r.Category)&&!EXCL_TYPE.has(r.Type)&&parseFloat(r.Amount||0)<0&&!isTransfer(r));
   if(!allSpend.length) return null;
   const parseD=s=>{const[d,m,y]=s.split('/');return new Date(+y,+m-1,+d);};
-  const allDates=allSpend.map(r=>parseD(r.Date));
-  const maxD=new Date(Math.max(...allDates));
+  let _lo=Infinity,_hi=-Infinity; rows.forEach(r=>{ const t=+parseD(r.Date); if(t<_lo) _lo=t; if(t>_hi) _hi=t; });
+  const maxD=new Date(_hi), firstD=new Date(_lo), whole=snapSpan(firstD,maxD);
   // win: an optional window {from,to,months}. Without one this is the last 12 months of the statement.
-  const cutoff=win?new Date(win.from):new Date(maxD); if(!win) cutoff.setFullYear(cutoff.getFullYear()-1);
+  const yearAgo=shiftMonths(maxD,-12); yearAgo.setDate(yearAgo.getDate()+1); // the day after, or a bill on that date would count 13 times
+  const cutoff=win?new Date(win.from):yearAgo>firstD?yearAgo:whole.from;
   const inWin=d=>d>=cutoff&&(!win||d<=win.to);
   const spend=allSpend.filter(r=>inWin(parseD(r.Date)));
-  const dates=spend.map(r=>parseD(r.Date));
-  const firstD=new Date(Math.min(...allDates));
-  const minD=dates.length?new Date(Math.min(...dates)):new Date(Math.max(+cutoff,+firstD));
-  const fullMonths=(maxD-firstD)/(1000*60*60*24*30.44);
-  const months=win?win.months:Math.max(1,(maxD-minD)/(1000*60*60*24*30.44));
+  const minD=new Date(Math.max(+cutoff,+whole.from));
+  const fullMonths=monthsBetween(whole.from,whole.to);
+  const months=win?win.months:yearAgo>firstD?12:Math.min(12,Math.max(1,Math.round(fullMonths*100)/100));
   const isPartialYear=fullMonths<11;
   const scaleFactor=!win&&S._scaleToYear&&isPartialYear?12/months:1;
   // by Monzo category (overview)
@@ -3548,10 +3854,9 @@ function analyseTxns(rows, sc, win) {
     if(parseFloat(r.Amount||0)>=0 || r.Type==='Pot transfer') return false;
     if(!isTransfer(r)) return false;               // non-transfers already counted above
     if(!inWin(parseD(r.Date))) return false;
-    const ov=(S.txnAssign||{})[r['Transaction ID']];
-    return ov && ov!=='__exclude__' && ov!=='__oneoff__';
+    const ln=transferLine(r); return ln&&ln!=='__exclude__';
   }).forEach(r=>{
-    const line=(S.txnAssign||{})[r['Transaction ID']];
+    const line=transferLine(r);
     byLine[line]=(byLine[line]||0)+Math.abs(parseFloat(r.Amount));
   });
   // Subtract refunds (credits) from same vendors mapped to same lines
@@ -3560,7 +3865,7 @@ function analyseTxns(rows, sc, win) {
     if(line&&line!=='__exclude__') byLine[line]=Math.max(0,(byLine[line]||0)-parseFloat(r.Amount));
   });
   // payments made from another account, added by hand
-  const mFrom=win?new Date(Math.max(+win.from,+firstD)):minD, mTo=new Date(Math.min(win?+win.to:Infinity,+maxD+86399000));
+  const mFrom=win?new Date(Math.max(+win.from,+whole.from)):minD, mTo=new Date(Math.min(win?+win.to:Infinity,+whole.to));
   manualTotals(mFrom,mTo,months).forEach(m=>{ byLine[m.line]=(byLine[m.line]||0)+m.total; });
   // vendor summary for categorise panel
   const vendors={};
@@ -3577,16 +3882,13 @@ function analyseTxns(rows, sc, win) {
   const top10=vendorList.slice(0,10).map(v=>[v.name,v.total]);
   // flagged large transfers (transfers/monzo-to-monzo/fasts >= £100 not yet assigned)
   const flagged=rows.filter(r=>{
-    const amt=Math.abs(parseFloat(r.Amount||0));
-    if(parseFloat(r.Amount||0)>=0||amt<100) return false;
-    const txOver=(S.txnAssign||{})[r['Transaction ID']];
-    if(txOver==='__exclude__'||txOver==='__oneoff__') return false;
-    return isTransfer(r)||(r.Type==='Faster payment'&&!spend.includes(r));
-  }).sort((a,b)=>Math.abs(parseFloat(b.Amount))-Math.abs(parseFloat(a.Amount))).slice(0,200);
+    const amt=parseFloat(r.Amount||0);
+    return amt<=-100&&isTransfer(r); // ones already set stay listed, so a choice can be changed
+  }).sort((a,b)=>Math.abs(parseFloat(b.Amount))-Math.abs(parseFloat(a.Amount)));
   const total=Object.values(byCat).reduce((a,b)=>a+b,0);
   // pot transfers (savings behaviour)
   const potIn={};
-  rows.filter(r=>r.Type==='Pot transfer'&&parseFloat(r.Amount||0)<0).forEach(r=>{
+  rows.filter(r=>r.Type==='Pot transfer'&&parseFloat(r.Amount||0)<0&&inWin(parseD(r.Date))).forEach(r=>{
     const n=r.Name||'Unnamed pot'; potIn[n]=(potIn[n]||0)+Math.abs(parseFloat(r.Amount));
   });
   const totalPotIn=Object.values(potIn).reduce((a,b)=>a+b,0);
@@ -3602,7 +3904,8 @@ function updateCsvBar(){
   const stExisting=document.getElementById('scaleToggle'); if(stExisting) stExisting.remove();
   if(TXNS){
     const a=getAnalysis(SC());
-    st.textContent=`${TXNS.length.toLocaleString('en-GB')} transactions`+(a?.isPartialYear?`, ${a.fullMonths||'?'} months of data`:', about a year')+'. Kept on this device.';
+    const smp=onSample(); if(acb) acb.textContent=smp?'Upload your statement':'Add another file';
+    st.textContent=(smp?'Sample data, ':'')+`${TXNS.length.toLocaleString('en-GB')} transactions`+(a?.isPartialYear?`, ${a.fullMonths||'?'} months of data`:', about a year')+'. Kept on this device.';
     st.style.color=a?.isPartialYear?'var(--cum-neg)':'';
     if(a?.isPartialYear){
       const sb=document.createElement('button'); sb.id='scaleToggle'; sb.className='tool'+(S._scaleToYear?' on':'');
@@ -3619,9 +3922,9 @@ function wireTxn(){
   // Only manage UI state — the change listener is wired once at boot
   const wrap=document.getElementById('csvUploadWrap');
   if(wrap) wrap.style.display=TXNS?'none':'inline-flex';
-  const clr=document.getElementById('csvClearBtn'); if(clr) clr.onclick=()=>{setTxns(null);save();updateCsvBar();render();showToast('Statement cleared from this device');};
+  const clr=document.getElementById('csvClearBtn'); if(clr) clr.onclick=()=>{ const rows=TXNS; setTxns(null); save(); updateCsvBar(); render(); showToast('Statement removed from this device',{label:'Undo',fn(){ setTxns(rows); save(); updateCsvBar(); render(); }}); };
   updateCsvBar();
-  const exb=document.getElementById('exampleCsvBtn'); if(exb) exb.onclick=()=>{ try{ setTxns(parseTxns(EXAMPLE_CSV)); actualsView='overview'; const _ac=autoCategorise(SC()); updateCsvBar(); render(); flagBusy(false,'Sample data loaded'); if(_ac.assigned||_ac.created.length){ showToast(`Auto-categorised ${_ac.assigned} payees${_ac.created.length?', added '+_ac.created.length+' new lines':''}`); } }catch(e){ console.error(e); flagBusy(false,'Sample load failed'); } };
+  const exb=document.getElementById('exampleCsvBtn'); if(exb) exb.onclick=()=>{ try{ setTxns(parseTxns(EXAMPLE_CSV)); actualsView='overview'; const _ac=autoCategorise(SC()); updateCsvBar(); render(); flagBusy(false,'Sample data loaded'); if(_ac.assigned||_ac.created.length){ showToast(`${_ac.assigned} payees matched for you${_ac.created.length?', added '+_ac.created.length+' new lines':''}`); } }catch(e){ console.error(e); flagBusy(false,'Sample load failed'); } };
 }
 
 /* ---- categorise panel (vendor-level) ---- */
@@ -3673,7 +3976,7 @@ function catPageInner(sc){
   const ignoredVendors=S.ignoredVendors||{};
   const uncatOnly=document.getElementById('vendorRows')?.closest('.uncat-only')?true:false;
   const vendorRows=top.map(v=>{
-    const cur=(S.vendorMap||{})[v.name]||'';
+    const cur=vendorLine(v.name)||'';
     const ignored=!!ignoredVendors[v.name];
     const mapped=!!(cur&&cur!=='__exclude__');
     const sInfo=cur?null:suggestLineInfo(v.name,v.monzoCat,sc);
@@ -3689,13 +3992,13 @@ function catPageInner(sc){
     let detail='';
     if(infoOpen&&TXNS){
       const a2=getAnalysis(sc);
-      const allVtxns=TXNS.filter(r=>r.Name===v.name&&parseFloat(r.Amount||0)<0);
-      const vtxns=allVtxns.sort((a,b)=>b.Date.localeCompare(a.Date)).slice(0,12);
+      const allVtxns=TXNS.filter(r=>r.Name===v.name&&parseFloat(r.Amount||0)<0&&_pD(r.Date)>=a2.cutoff);
+      const vtxns=allVtxns.sort(newestFirst).slice(0,12);
       const amounts=vtxns.map(r=>Math.abs(parseFloat(r.Amount)));
       const allAmounts=allVtxns.map(r=>Math.abs(parseFloat(r.Amount)));
       const total=allAmounts.reduce((a,b)=>a+b,0);
-      const avg=amounts.length?amounts.reduce((a,b)=>a+b,0)/amounts.length:0;
-      const mn=amounts.length?Math.min(...amounts):0,mx=amounts.length?Math.max(...amounts):0;
+      const avg=allAmounts.length?total/allAmounts.length:0;
+      const mn=allAmounts.length?Math.min(...allAmounts):0,mx=allAmounts.length?Math.max(...allAmounts):0;
       const months=a2?a2.months:12;
       const moAvg=total/months;
       const freq=v.count>=10?'frequent':v.count>=4?'regular':'occasional';
@@ -3706,7 +4009,7 @@ function catPageInner(sc){
       const budgetMo=matchedLine?annual(matchedLine)/12:null;
       const diffPct=budgetMo?Math.round((moAvg/budgetMo-1)*100):null;
       const budgetComp=budgetMo?' · budget '+gbp(Math.round(budgetMo))+'/mo · actual '+gbp(Math.round(moAvg))+'/mo ('+(diffPct>0?'+':diffPct<0?'\u2212':'')+Math.abs(diffPct)+'%)':'';
-      const matchInfo=sugg2?'Auto-match: <b>'+esc(sugg2)+'</b>'+budgetComp:matchedLine?'Assigned: <b>'+esc(matchedLine.name)+'</b>'+budgetComp:'No budget line assigned';
+      const matchInfo=matchedLine?'Counts towards <b>'+esc(matchedLine.name)+'</b>'+budgetComp:sugg2?'Suggested line: <b>'+esc(sugg2)+'</b>':'No budget line yet';
       const txRows=vtxns.map(r=>{
         const tid=r['Transaction ID']; const texcl=(S.txnAssign||{})[tid]==='__exclude__';
         return `<div class="v-txn-row"><span class="v-tn">${esc(r.Date)}</span><span class="v-td">${esc(r.Description||r.Name)}</span><span class="v-ta">${gbp(Math.abs(parseFloat(r.Amount)))}</span><label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--ink-soft);cursor:pointer"><input type="checkbox" data-txexclude="${esc(tid)}" ${texcl?'checked':''} style="width:13px;height:13px;accent-color:var(--over)"> ignore</label></div>`;
@@ -3741,37 +4044,40 @@ function catPageInner(sc){
     else otherLarge.push(r);
   });
   const potRows=Object.values(potGroups).sort((a,b)=>b.total-a.total).map(pg=>{
-    const firstId=pg.txns[0]['Transaction ID'], cur=(S.txnAssign||{})[firstId]||'';
-    return `<div class="pot-group"><div class="pot-group-hd"><span class="pot-gname">${esc(pg.name)}</span><span class="pot-gtot">${gbp(Math.round(pg.total))} &middot; ${pg.count}×</span></div>${lineDropdown('data-flagassign',firstId,cur,sc)}<div class="mono" style="font-size:12px;color:var(--ink-soft);margin-top:4px">Assigns all transfers to this pot</div></div>`;
+    const firstId=pg.txns[0]['Transaction ID'], cur=potLine(pg.name,sc)||'';
+    return `<div class="pot-group"><div class="pot-group-hd"><span class="pot-gname">${esc(pg.name)}</span><span class="pot-gtot">${gbp(Math.round(pg.total))} &middot; ${pg.count}×</span></div>${lineDropdown('data-flagassign',firstId,cur,sc)}<div class="mono" style="font-size:12px;color:var(--ink-soft);margin-top:4px">Counts everything paid into this pot, now and in later statements</div></div>`;
   }).join('');
   const openFlags=window._openFlagInfos||(window._openFlagInfos=new Set());
   const openFlagGroups=window._openFlagGroups||(window._openFlagGroups=new Set());
   // Group "other large transfers" by payee name (like pots)
   const otherGroups={};
   otherLarge.forEach(r=>{ const n=r.Name||'Unknown'; if(!otherGroups[n]) otherGroups[n]={name:n,type:r.Type,total:0,txns:[]}; otherGroups[n].total+=Math.abs(parseFloat(r.Amount||0)); otherGroups[n].txns.push(r); });
-  const otherRows=Object.values(otherGroups).sort((a,b)=>b.total-a.total).map(g=>{
+  const todo=g=>g.txns.some(r=>!transferLine(r)&&!(S.txnAssign||{})[r['Transaction ID']])?0:1; // ones still to place come first
+  const otherRows=Object.values(otherGroups).sort((a,b)=>todo(a)-todo(b)||b.total-a.total).map(g=>{
     const gid='flaggrp:'+g.name;
     const open=openFlagGroups.has(gid);
     const multi=g.txns.length>1;
     const firstId=g.txns[0]['Transaction ID'];
-    const grpCur=(S.txnAssign||{})[firstId]||'';
+    const grpCur=(S.txnAssign||{})[firstId]||transferLine(g.txns[0])||'';
+    const hint=!grpCur?transferHint(g.name,g.total,g.txns.length,sc):null;
+    const hintBtn=hint?`<button type="button" class="v-suggest v-suggest-accept" style="margin:0 0 8px" data-flagsugg="${esc(g.name)}" data-suggline="${esc(hint)}">\u2192 ${esc(hint)} <span class="acceptpill">tap to use</span></button>`:'';
     // Collapsed header: name (own line), total, count, expand caret if multiple
     const header=`<div class="pot-group-hd"><span class="pot-gname" title="${esc(g.name)}">${esc(g.name)} <span class="v-cat">${esc(g.type)}</span></span><span class="pot-gtot">${gbp(Math.round(g.total))}${multi?' &middot; '+g.txns.length+'\u00d7':''}</span>${multi?`<button class="flag-caret" data-flaggrp="${esc(gid)}" aria-label="Expand">${open?'\u25b4':'\u25be'}</button>`:''}</div>`;
     if(!multi || !open){
       // Single, or collapsed group → one dropdown assigns the WHOLE group
-      const note=multi?`<div class="mono" style="font-size:12px;color:var(--ink-soft);margin-top:4px">Assigns all ${g.txns.length} transactions. Tap \u25be to set them one by one</div>`:'';
+      const note=multi?`<div class="mono" style="font-size:12px;color:var(--ink-soft);margin-top:4px">Sets all ${g.txns.length}, and later ones too. Tap \u25be to set them one by one</div>`:'';
       const info=!multi?`<button class="v-info-btn" data-flaginfo="${esc(firstId)}" title="Show history" style="margin-left:6px">i</button>`:'';
       let single='';
       if(!multi && openFlags.has(firstId) && TXNS){
         const r=g.txns[0];
-        const same=TXNS.filter(x=>x.Name===r.Name&&parseFloat(x.Amount||0)<0).sort((a,b)=>b.Date.localeCompare(a.Date));
+        const same=TXNS.filter(x=>x.Name===r.Name&&parseFloat(x.Amount||0)<0).sort(newestFirst);
         single=`<div style="margin-top:6px">${same.slice(0,8).map(x=>{const xid=x['Transaction ID'];const xex=(S.txnAssign||{})[xid]==='__exclude__';return `<div class="v-txn-row"><span class="v-tn">${esc(x.Date)}</span><span class="v-td">${esc(x.Description||x.Name)}</span><span class="v-ta">${gbp(Math.abs(parseFloat(x.Amount)))}</span><label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--ink-soft)"><input type="checkbox" data-txexclude="${esc(xid)}" ${xex?'checked':''} style="width:13px;height:13px;accent-color:var(--over)"> ignore</label></div>`;}).join('')}</div>`;
       }
-      return `<div class="pot-group">${header}<div style="display:flex;align-items:center;gap:6px">${lineDropdown('data-flaggroupassign',gid,grpCur,sc)}${info}</div>${note}${single}</div>`;
+      return `<div class="pot-group">${header}${hintBtn}<div style="display:flex;align-items:center;gap:6px">${lineDropdown('data-flaggroupassign',gid,grpCur,sc)}${info}</div>${note}${single}</div>`;
     }
     // Expanded multi group → one row per transaction with its own dropdown + info
-    const rows=g.txns.sort((a,b)=>b.Date.localeCompare(a.Date)).map(r=>{
-      const tid=r['Transaction ID']; const cur=(S.txnAssign||{})[tid]||'';
+    const rows=g.txns.sort(newestFirst).map(r=>{
+      const tid=r['Transaction ID']; const cur=(S.txnAssign||{})[tid]||transferLine(r)||'';
       const iOpen=openFlags.has(tid);
       let detail='';
       if(iOpen&&TXNS){
@@ -3810,7 +4116,7 @@ function reviewQueueList(sc, newOnly){
   const a=TXNS?getAnalysis(sc):null; if(!a) return [];
   const fresh=S.newPayees||{};
   return a.vendorList
-    .filter(v=>!(S.vendorMap||{})[v.name] && !(S.ignoredVendors||{})[v.name] && (!newOnly||fresh[v.name]))
+    .filter(v=>!vendorLine(v.name) && !(S.ignoredVendors||{})[v.name] && (!newOnly||fresh[v.name]))
     .sort((x,y)=>y.total-x.total);
 }
 function openReviewQueue(sc, opts){
@@ -3961,10 +4267,9 @@ function wireCategorise(){
     const txn=TXNS?.find(r=>r['Transaction ID']===id);
     const potName=txn?.Type==='Pot transfer'?txn.Name:null;
     if(potName&&TXNS){
-      TXNS.filter(r=>r.Type==='Pot transfer'&&r.Name===potName).forEach(r=>{
-        if(sel.value) S.txnAssign[r['Transaction ID']]=sel.value;
-        else delete S.txnAssign[r['Transaction ID']];
-      });
+      if(!S.transferMap) S.transferMap={};
+      TXNS.filter(r=>r.Type==='Pot transfer'&&r.Name===potName).forEach(r=>{ delete S.txnAssign[r['Transaction ID']]; });
+      if(sel.value) S.transferMap['pot:'+potName]=sel.value; else delete S.transferMap['pot:'+potName];
     } else {
       if(sel.value) S.txnAssign[id]=sel.value; else delete S.txnAssign[id];
     }
@@ -3998,12 +4303,12 @@ function wireCategorise(){
   if(ah) ah.onclick=()=>{
     const a=TXNS?getAnalysis(sc):null; if(!a) return;
     if(!S.vendorMap) S.vendorMap={};
-    a.vendorList.forEach(v=>{ if(!S.vendorMap[v.name]&&!S.ignoredVendors?.[v.name]){ const s=suggestLine(v.name,v.monzoCat,sc); if(s) S.vendorMap[v.name]=s; } });
+    a.vendorList.forEach(v=>{ if(!vendorLine(v.name)&&!S.ignoredVendors?.[v.name]){ const s=suggestLine(v.name,v.monzoCat,sc); if(s) S.vendorMap[v.name]=s; } });
     invalidateCache(); save(); refreshCatPage();
   };
   // Clear all categories (two-tap)
   const cc=document.getElementById('clearAllCats'); let ccArmed=false,ccTimer=null;
-  if(cc) cc.onclick=()=>{ if(!ccArmed){ ccArmed=true; cc.textContent='Tap again to confirm'; cc.classList.add('armed'); ccTimer=setTimeout(()=>{ ccArmed=false; cc.innerHTML='\u2715 Clear all'; cc.classList.remove('armed'); },3000); return; } clearTimeout(ccTimer); ccArmed=false; cc.innerHTML='\u2715 Clear all'; cc.classList.remove('armed'); S.vendorMap={}; S.ignoredVendors={}; invalidateCache(); save(); refreshCatPage(); };
+  if(cc) cc.onclick=()=>{ if(!ccArmed){ ccArmed=true; cc.textContent='Tap again to confirm'; cc.classList.add('armed'); ccTimer=setTimeout(()=>{ ccArmed=false; cc.textContent='Clear all'; cc.classList.remove('armed'); },3000); return; } clearTimeout(ccTimer); ccArmed=false; cc.textContent='Clear all'; cc.classList.remove('armed'); const back=undoPoint(); S.vendorMap={}; S.ignoredVendors={}; invalidateCache(); save(); refreshCatPage(); showToast('All payee matches cleared',back); };
   // Add suggested new outgoing
   document.querySelectorAll('[data-sugadd]').forEach(btn=>{ btn.onclick=()=>{
     const name=btn.dataset.sugadd, amt=parseFloat(btn.dataset.sugamt)||0;
@@ -4032,9 +4337,12 @@ function wireCategorise(){
     // card payments from the same payee stay governed by the vendor mapping.
     const a2=TXNS?getAnalysis(sc):null;
     const grpTxns=(a2?a2.flagged:[]).filter(r=>r.Type!=='Pot transfer'&&(r.Name||'Unknown')===name);
-    grpTxns.forEach(r=>{
-      if(sel.value) S.txnAssign[r['Transaction ID']]=sel.value; else delete S.txnAssign[r['Transaction ID']];
-    });
+    placeTransfers(name,sel.value,grpTxns);
+    invalidateCache(); save(); refreshCatPage();
+  }); });
+  document.querySelectorAll('[data-flagsugg]').forEach(btn=>{ btn.onclick=()=>noJump(()=>{
+    const a2=getAnalysis(sc), name=btn.dataset.flagsugg;
+    placeTransfers(name,btn.dataset.suggline,(a2?a2.flagged:[]).filter(r=>r.Type!=='Pot transfer'&&(r.Name||'Unknown')===name));
     invalidateCache(); save(); refreshCatPage();
   }); });
   document.querySelectorAll('[data-flaginfo]').forEach(btn=>{ btn.onclick=()=>{
@@ -4050,6 +4358,17 @@ function wireCategorise(){
       os.has(k)?os.delete(k):os.add(k); refreshCatPage();
     };
   });
+}
+function placeTransfers(name, line, txns){
+  // remembered against the payee, so the same rent or standing order is matched in later statements too
+  if(!S.transferMap) S.transferMap={}; if(!S.txnAssign) S.txnAssign={};
+  txns.forEach(r=>{ if(line==='__oneoff__') S.txnAssign[r['Transaction ID']]=line; else delete S.txnAssign[r['Transaction ID']]; });
+  if(line&&line!=='__oneoff__') S.transferMap[name]=line; else delete S.transferMap[name];
+}
+function transferHint(name, total, count, sc){
+  // a line this payee is likely to be: by name first, then a line whose budget is the same amount
+  const info=suggestLineInfo(name,'',sc); if(info&&!info.isNew) return info.line;
+  const each=total/count, hit=sc.outgoings.filter(o=>o.name&&annual(o)>0&&Math.abs(annual(o)/12-each)<=Math.max(1,each*0.01)); return count>=2&&hit.length===1?hit[0].name:null;
 }
 function getSelectedScenarioIds(){
   return [...document.querySelectorAll('.apply-scn-chk:checked')].map(c=>c.value);
@@ -4075,15 +4394,10 @@ function buildLineDetail(oid, sc){
   const _mf=window._detailMonthFilter;
   const parseD2=s=>{const[d,m,y]=s.split('/');return new Date(+y,+m-1,+d);};
   const mkey2=d=>d.getFullYear()+'-'+(d.getMonth()+1).toString().padStart(2,'0');
-  const txnsAll=TXNS.filter(r=>{
-    if(parseFloat(r.Amount||0)>=0 || r.Type==='Pot transfer') return false;
-    const ov=(S.txnAssign||{})[r['Transaction ID']];
-    if(ov) return ov===lineName;                    // explicit per-txn assignment wins
-    return assigned.includes(r.Name);               // otherwise vendor mapping
-  });
-  const txnsRefunds=TXNS.filter(r=>assigned.includes(r.Name)&&parseFloat(r.Amount||0)>0&&!EXCL_CAT.has(r.Category)&&r.Type!=='Pot transfer');
-  const txns=_mf?txnsAll.filter(r=>mkey2(parseD2(r.Date))===_mf):txnsAll;
   const a=getAnalysis(sc); if(!a) return '<p class="act-note">No analysis data.</p>';
+  const mine=TXNS.filter(r=>_pD(r.Date)>=a.cutoff&&rowLine(r,sc)===lineName); // the same payments the averages use
+  const txnsAll=mine.filter(r=>parseFloat(r.Amount)<0), txnsRefunds=mine.filter(r=>parseFloat(r.Amount)>0);
+  const txns=_mf?txnsAll.filter(r=>mkey2(parseD2(r.Date))===_mf):txnsAll;
   const parseD=s=>{const[d,m,y]=s.split('/');return new Date(+y,+m-1,+d);};
   const mkey=d=>d.getFullYear()+'-'+(d.getMonth()+1).toString().padStart(2,'0');
   // All months in period
@@ -4105,45 +4419,44 @@ function buildLineDetail(oid, sc){
   const nmo=a.months;
   const avgMo=total/nmo;
   const diffPct=bmo>0?Math.round((avgMo/bmo-1)*100):null;
-  // Trend: last 3 vs first 3 months
-  const n3=Math.min(3,Math.floor(vals.length/2));
-  const f3=vals.slice(0,n3), l3=vals.slice(-n3);
-  const fAvg=n3?f3.reduce((s,v)=>s+v,0)/n3:0, lAvg=n3?l3.reduce((s,v)=>s+v,0)/n3:0;
+  // the same comparison the trend sheet makes: the latest three full months against the three before
+  const _td=trendData(sc,'line',lineName,null)||{q:0,r:0}, fAvg=_td.q, lAvg=_td.r;
   const trend=lAvg>fAvg*1.12?'\u2197 Rising':lAvg<fAvg*.88?'\u2198 Falling':'\u2192 Stable';
   const tCol=lAvg>fAvg*1.12?'var(--over)':lAvg<fAvg*.88?'var(--good)':'var(--ink-soft)';
   const fmt=n=>gbp(Math.round(n));
-  const vCol=diffPct==null?'var(--ink-soft)':diffPct>20?'var(--over)':diffPct>0?'var(--wants)':'var(--good)';
+  const vCol=diffPct==null?'var(--ink-soft)':diffPct>20?'var(--over)':diffPct>3?'var(--cum-neg)':'var(--good)';
   // SVG chart - all months, scales to full width
   const W=300,H=90,px=4,py=6;
-  const maxV=Math.max(...vals,bmo*.1,1);
+  const maxV=Math.max(...vals,bmo*1.02,1); // room for the budget line, so it is never drawn over the heading
   const bw=Math.max(4,Math.floor((W-px*2)/Math.max(1,allMonths.length))-2);
   const toY=v=>H-py-Math.max(0,(v/maxV))*(H-py*2);
   const maxVal=Math.max(...vals);
   const mfilt=window._detailMonthFilter;
   const bars=allMonths.map((k,i)=>{
     const v=vals[i],x=px+i*(bw+2),y=toY(v),h=Math.max(v>0?3:1,H-py-y);
-    const fill=v===0?'var(--line)':v>bmo*1.2?'var(--over)':v>bmo?'var(--wants)':'var(--good)';
+    const fill=v===0?'var(--line)':!bmo?'var(--clay-fill)':v>bmo*1.2?'var(--over-fill)':v>bmo+Math.max(1,bmo*.03)?'var(--amber-fill)':'var(--good-fill)';
     const isMax=v>0&&v===maxVal;
     const selected=mfilt===k;
-    const lbl=(+k.slice(5))+'';
-    return `<rect x="${x}" y="${y}" width="${bw}" height="${h}" fill="${fill}" rx="2" data-tip="${lbl}: ${fmt(v)}" data-month="${k}" stroke="${selected?'var(--clay)':'none'}" stroke-width="${selected?1.5:0}" style="cursor:pointer"/>${isMax||selected?`<text x="${x+bw/2}" y="${y-3}" text-anchor="middle" font-size="9" fill="${selected?'var(--clay)':'var(--over)'}" font-weight="600">${fmt(v)}</text>`:''}<text x="${x+bw/2}" y="${H+10}" text-anchor="middle" font-size="9" fill="${selected?'var(--clay)':'var(--ink-soft)'}" font-weight="${selected?'600':'400'}">${lbl}</text>`;
+    const lbl=moName(k)[0];
+    return `<rect x="${x}" y="${y}" width="${bw}" height="${h}" fill="${fill}" rx="2" data-tip="${moFull(k)}: ${fmt(v)}" data-month="${k}" stroke="${selected?'var(--clay)':'none'}" stroke-width="${selected?1.5:0}" style="cursor:pointer"/>${isMax||selected?`<text x="${x+bw/2}" y="${y-3}" text-anchor="middle" font-size="9" fill="${selected?'var(--clay)':'var(--ink)'}" font-weight="600">${fmt(v)}</text>`:''}<text x="${x+bw/2}" y="${H+10}" text-anchor="middle" font-size="9" fill="${selected?'var(--clay)':'var(--ink-soft)'}" font-weight="${selected?'600':'400'}">${lbl}</text>`;
   }).join('');
   const blineY=bmo>0?toY(bmo):null;
-  const bline=blineY!=null?`<line x1="${px}" x2="${W-px}" y1="${blineY}" y2="${blineY}" stroke="var(--ink)" stroke-width="1" stroke-dasharray="3,2" opacity=".35"/><text x="${W-px}" y="${blineY-3}" text-anchor="end" font-size="9" fill="var(--ink-soft)" opacity=".7">${fmt(bmo)}</text>`:'';
-  const mfiltLabel=mfilt?`<div style="display:flex;align-items:center;gap:8px;margin-top:4px;font-size:12px"><span style="color:var(--clay)">&#9655; Month ${(+mfilt.slice(5))} selected</span><button onclick="window._detailClearMonth()" style="border:none;background:transparent;color:var(--ink-soft);font-size:12px;cursor:pointer;text-decoration:underline">clear</button></div>`:'';
+  const bline=blineY!=null?`<line x1="${px}" x2="${W-px}" y1="${blineY}" y2="${blineY}" stroke="var(--ink)" stroke-width="1" stroke-dasharray="3,2" opacity=".35"/><text x="${W-px}" y="${blineY-3}" text-anchor="end" font-size="9" font-weight="600" fill="var(--ink)" style="paint-order:stroke;stroke:var(--card);stroke-width:3px">${fmt(bmo)}</text>`:'';
+  const mfiltLabel=mfilt?`<div style="display:flex;align-items:center;gap:8px;margin-top:4px;font-size:12px"><span style="color:var(--clay)">Showing ${moFull(mfilt)}</span><button onclick="window._detailClearMonth()" style="border:none;background:transparent;color:var(--ink-soft);font-size:12px;cursor:pointer;text-decoration:underline">clear</button></div>`:'';
   const chart=`<div class="chart-wrap"><svg class="tappable-chart det-month-chart" width="100%" viewBox="0 0 ${W} ${H+14}" style="display:block;overflow:visible">${bars}${bline}</svg>${mfiltLabel}<div class="chart-tip" hidden></div></div>`;
   // Zero-month warning
   const zeros=allMonths.filter((_,i)=>vals[i]===0);
   const totalRefunds=txnsRefunds.reduce((s,r)=>s+parseFloat(r.Amount),0);
-  const refundNote=totalRefunds>0?`<p class="act-note" style="margin:4px 0 0;font-size:12px">&#8635; ${fmt(totalRefunds)} in refunds netted from vendor totals</p>`:'';
-  const zeroNote=zeros.length&&bmo>0?`<p class="act-note" style="background:rgba(212,120,74,.07);border-color:var(--wants);margin:10px 0 0">\u26a0\ufe0f ${zeros.length} month${zeros.length>1?'s':''} with \u00a30 (${zeros.map(m=>(+m.slice(5))+'').join(', ')}). It may be paid from another account. If so, add it under Actuals, Paid from another account.</p>`:'';
+  const refundNote=totalRefunds>0?`<p class="act-note" style="margin:4px 0 0;font-size:12px">&#8635; ${fmt(totalRefunds)} in refunds taken off</p>`:'';
+  const zeroNote=zeros.length&&bmo>0?`<p class="act-note" style="border-color:var(--amber-fill);margin:10px 0 0">\u26a0\ufe0f ${zeros.length} month${zeros.length>1?'s':''} with \u00a30 (${zeros.map(moName).join(', ')}). It may be paid from another account. If so, add it under Actuals, Paid from another account.</p>`:'';
   // Vendors
   const byV={};
   // By payee uses filtered txns so selection scopes the vendor view
-  txns.forEach(r=>{byV[r.Name]=(byV[r.Name]||0)+Math.abs(parseFloat(r.Amount));});
-  (_mf?txnsRefunds.filter(r=>mkey2(parseD2(r.Date))===_mf):txnsRefunds).forEach(r=>{if(byV[r.Name]!=null)byV[r.Name]=Math.max(0,byV[r.Name]-parseFloat(r.Amount));});
-  if(_mf) manHere.filter(e=>e.ym===_mf).forEach(e=>{ byV[e.name]=(byV[e.name]||0)+e.v; });
-  else manualTotals(a.mFrom,a.mTo,a.rawMonths).forEach(m=>{ if(m.line===lineName) byV[m.name]=(byV[m.name]||0)+m.total*(a.scaleFactor||1); });
+  if(_mf){
+    txns.forEach(r=>{byV[r.Name]=(byV[r.Name]||0)+Math.abs(parseFloat(r.Amount));});
+    txnsRefunds.filter(r=>mkey2(parseD2(r.Date))===_mf).forEach(r=>{if(byV[r.Name]!=null)byV[r.Name]=Math.max(0,byV[r.Name]-parseFloat(r.Amount));});
+    manHere.filter(e=>e.ym===_mf).forEach(e=>{ byV[e.name]=(byV[e.name]||0)+e.v; });
+  } else Object.assign(byV,lineByPayee(lineName,sc,a));
   const byVtotal=Object.values(byV).reduce((s,v)=>s+v,0)||1;
   const vendRows=Object.entries(byV).sort((a,b)=>b[1]-a[1]).map(([v,tot])=>{
     const pct=Math.round(tot/byVtotal*100);
@@ -4168,7 +4481,7 @@ function buildLineDetail(oid, sc){
   }
   const txRows=grpArr.map(g=>{
     const gkey=esc(oid+'~'+g.name);
-    const isOpen=openVends.has(gkey);
+    const isOpen=openVends.has(oid+'~'+g.name);
     const vendOverride=(S.vendorMap||{})[g.name];
     const txsSorted=[...g.txns].sort((a,b)=>Math.abs(parseFloat(b.Amount))-Math.abs(parseFloat(a.Amount)));
     const indivRows=txsSorted.map(r=>{
@@ -4194,10 +4507,11 @@ function buildLineDetail(oid, sc){
       <div class="det-stat-box"><div class="det-stat-l">vs Budget</div><div class="det-stat-v" style="color:${vCol}">${diffPct!=null?(diffPct>0?'+':diffPct<0?'\u2212':'')+Math.abs(diffPct)+'%':'—'}</div></div>
       <div class="det-stat-box"><div class="det-stat-l">Trend</div><div class="det-stat-v" style="font-size:16px;color:${tCol}">${trend}</div></div>
     </div>
-    <div class="det-lbl">Monthly spend, all ${allMonths.length} months${bmo>0?' (dashed = budget)':''}</div>
+    ${(()=>{ const amt=avgMo>0?budgetFrom(sc,o,avgMo):0; return amt&&Math.abs(amt*FREQ[o.freq]/12-bmo)>=Math.max(0.5,bmo*0.01)?`<button type="button" class="tool sb-one" data-setone="${amt}">Set budget to ${gbp(amt)}${FREQ_A[o.freq]}</button>`:''; })()}
+    <div class="det-lbl">Month by month <span style="font-weight:400">(tap a month to open it${bmo>0?', dashed line is the budget':''})</span></div>
     <div style="margin:8px 0 2px;overflow:visible">${chart}</div>
     ${zeroNote}${refundNote}${manNote}
-    <div class="det-lbl" style="margin-top:16px">By payee${_mf?(", month "+(+_mf.slice(5))):""}</div>
+    <div class="det-lbl" style="margin-top:16px">By payee${_mf?', '+moFull(_mf):''}</div>
     <div style="margin-top:4px;max-height:140px;overflow-y:auto;border:1px solid var(--line-soft);border-radius:10px;padding:4px 8px">${vendRows||noVend}</div>
     <p class="act-note" style="margin:12px 0 8px;font-size:12px">Payee assignments apply to all scenarios. Tap <b>&#9658;</b> to expand a payee, then change individual transactions or reassign the whole payee.</p>
     <div class="det-lbl" style="margin-top:0">Transactions by payee (${txns.length} total) <span style="font-weight:400;color:var(--ink-soft)">&#9658; tap to expand</span></div>
@@ -4214,7 +4528,7 @@ function buildActualsView(sc){
     const diff=amo!=null?amo-bmo:null, pct=diff!=null&&bmo?Math.round(diff/bmo*100):null;
     const tol=Math.max(bmo*.03,1); // statement spans rarely divide into whole months, so allow rounding slack
     const rag=amo==null?'n':diff<=tol?'g':diff>bmo*.2?'r':'a';
-    const col={r:'var(--over)',a:'var(--wants)',g:'var(--good)',n:'var(--line)'};
+    const col={r:'var(--over)',a:'var(--cum-neg)',g:'var(--good)',n:'var(--line)'};
     const barW=amo!=null?Math.min(200,Math.round(amo/Math.max(bmo,.01)*100)):0;
     const pctTxt=pct!=null?(pct>0?'+':pct<0?'\u2212':'')+Math.abs(pct)+'%':'';
     return `<div class="arow-r">
@@ -4225,7 +4539,7 @@ function buildActualsView(sc){
       <button class="v-info-btn" data-outinfo="${o.id}" title="Monthly breakdown &amp; transactions">i</button>
     </div>`;
   }).join('');
-  return `<div class="actuals-head"><span class="ah-info">Item</span><span class="ah-bar">vs budget</span><span class="ah-pct">%</span><span class="ah-dot"></span><span></span></div>${rows}<p class="act-note">Tap <b>i</b> for the monthly chart, payee breakdown and every transaction.</p>`;
+  return `<div class="actuals-head"><span class="ah-info">Item</span><span class="ah-bar">vs budget</span><span class="ah-pct">%</span><span class="ah-dot"></span><span></span></div>${rows}<p class="act-note">Tap <b>i</b> for the monthly chart, payee breakdown and every transaction.</p><button type="button" class="add" data-setbudget>Set budget from actuals</button>`;
 }
 
 
@@ -4249,18 +4563,10 @@ function lineByPayee(line, sc, a){
   a=a||getAnalysis(sc); if(!a||!TXNS) return {};
   const parseD=s=>{const[d,m,y]=s.split('/');return new Date(+y,+m-1,+d);};
   const before=d=>d<a.cutoff||(a.upTo&&d>a.upTo);
-  const isTransfer=r=>r.Type==='Monzo-to-Monzo'||EXCL_TRANSFER_CAT.has(r.Category)||r.Type==='Pot transfer';
-  const by={}; const add=(r,v)=>{ const n=r.Name||'Unknown'; by[n]=(by[n]||0)+v; };
+  const by={};
   TXNS.forEach(r=>{
-    const amt=parseFloat(r.Amount||0); if(!amt||before(parseD(r.Date))) return;
-    if(amt<0){
-      if(isTransfer(r)){ if(r.Type!=='Pot transfer'&&(S.txnAssign||{})[r['Transaction ID']]===line) add(r,-amt); return; }
-      if(EXCL_CAT.has(r.Category)||EXCL_TYPE.has(r.Type)) return;
-      if(effLine(r,sc)===line) add(r,-amt);
-    } else {
-      if(isTransfer(r)||EXCL_CAT.has(r.Category)) return;
-      if(effLine(r,sc)===line) add(r,-amt); // a refund
-    }
+    const amt=parseFloat(r.Amount||0); if(!amt||before(parseD(r.Date))||rowLine(r,sc)!==line) return;
+    const n=r.Name||'Unknown'; by[n]=(by[n]||0)-amt; // refunds come off
   });
   manualTotals(a.mFrom,a.mTo,a.rawMonths).forEach(m=>{ if(m.line===line) by[m.name]=(by[m.name]||0)+m.total; });
   Object.keys(by).forEach(k=>{ if(by[k]<=0.005) delete by[k]; else by[k]*=a.scaleFactor||1; });
@@ -4343,7 +4649,10 @@ function buildDonutHTML(){
     else legend+=seg.othItems.map(x=>row({...x,color:'var(--dn-other)'},st.level==='other',null,TK)).join('');
   }
   if(unmTot>0) legend+=row(slices.find(x=>x.isUnm),true,`<small>${unmN} payee${unmN===1?'':'s'}</small>`,'unmatched');
-  if(st.level==='unmatched') legend+=`<button type="button" class="tool primary dn-review" onclick="openReviewQueue(SC())">Review payees</button>`;
+  if(st.level==='unmatched'){
+    if(reviewQueueList(SC()).length) legend+=`<button type="button" class="tool primary dn-review" onclick="openReviewQueue(SC())">Review payees</button>`;
+    if((TXNS||[]).some(openTransfer)) legend+=`<button type="button" class="tool dn-review" onclick="goToTransfers()">Check transfers</button>`;
+  }
   return `<div class="dn">
     ${head(`<span class="donut-hint">${WIN?esc(WIN.label)+(WIN.part?(WIN.single?', not a full month':', includes a part month'):'')+'. ':''}Tap a slice to open it, or <b>i</b> for its trend.</span>`)}
     <div class="dn-body"><div class="dn-chart">${svg}${centre}</div><div class="dn-legend">${legend}</div></div>
@@ -4421,7 +4730,7 @@ window._donutWinRange=function(which,k){
 /* ---- trend for one doughnut item ---- */
 function trendData(sc, kind, name, line){
   const mons=stmtMonths(), sp=stmtSpan(); if(!mons.length||!sp) return null;
-  const want=e=>kind==='line'?e.line===name:kind==='payee'?(e.line===line&&e.name===name):kind==='unpayee'?(e.line===null&&e.name===name):e.line===null;
+  const want=e=>kind==='name'?e.name===name:kind==='line'?e.line===name:kind==='payee'?(e.line===line&&e.name===name):kind==='unpayee'?(e.line===null&&e.name===name):e.line===null;
   const split=kind==='line'||kind==='unmatched';
   const by={}, parts={}; let count=0, paid=0;
   spendEvents(sc).forEach(e=>{
@@ -4432,7 +4741,7 @@ function trendData(sc, kind, name, line){
   const vals=mons.map(k=>Math.max(0,by[k]||0));
   // the first and last months of a statement are often part months, so they stay out of the comparison
   const lastDay=new Date(sp.max.getFullYear(),sp.max.getMonth()+1,0).getDate();
-  const full=mons.map((k,i)=>!(i===0&&sp.min.getDate()>3)&&!(i===mons.length-1&&sp.max.getDate()<lastDay-2));
+  const full=mons.map((k,i)=>!(i===0&&sp.min.getDate()>4)&&!(i===mons.length-1&&sp.max.getDate()<lastDay-3));
   const fi=mons.map((_,i)=>i).filter(i=>full[i]);
   const n=fi.length>=6?3:Math.floor(fi.length/2);
   const rec=n?fi.slice(-n):[], prev=n?fi.slice(-2*n,-n):[];
@@ -4476,7 +4785,7 @@ function buildTrendHTML(sc, t){
   const notes=[]; if(bmo>0) notes.push('The dashed line is the budget.'); if(d.full.includes(false)) notes.push('Paler bars are part months.'); if(wi.length) notes.push('The underline marks the window chosen on the chart.');
   const chart=`<div class="chart-wrap"><svg class="tappable-chart" width="100%" viewBox="0 0 ${W} ${H+22}" style="display:block;overflow:visible" role="img" aria-label="Spending by month">${`<line x1="0" x2="${W}" y1="${H}" y2="${H}" stroke="var(--line)" stroke-width="1"/>`}${bline}${bars}${under}</svg><div class="chart-tip" hidden></div></div>${notes.length?`<p class="tr-note">${notes.join(' ')}</p>`:''}`;
   const movers=d.movers.length?`<div class="det-lbl" style="margin-top:18px">What changed inside it</div><p class="tr-note" style="margin:2px 0 6px">Average a month, ${d.prevL} then ${d.recL}.</p>${d.movers.map(m=>`<div class="tr-row"><span class="tr-n">${esc(m.name)}</span><span class="tr-v">${fmt(m.q)} to ${fmt(m.r)}</span><span class="tr-d ${m.d>0?'up':'down'}">${m.d>0?'+':'−'}${fmt(Math.abs(m.d))}</span></div>`).join('')}`:'';
-  const pay=(t.kind==='payee'||t.kind==='unpayee')&&d.count?`<p class="tr-note" style="margin-top:14px">${d.count} payment${d.count===1?'':'s'} in the statement, about ${fmt(d.paid/d.count)} each.</p>`:'';
+  const pay=(t.kind==='payee'||t.kind==='unpayee'||t.kind==='name')&&d.count?`<p class="tr-note" style="margin-top:14px">${d.count} payment${d.count===1?'':'s'} in the statement, about ${fmt(d.paid/d.count)} each.</p>`:'';
   const more=o?`<button type="button" class="tool tr-more" data-trend-detail="${esc(o.id)}">See every payment</button>`:'';
   return `<div class="tr"><p class="tr-sum">${sum}</p>${stats}<div class="det-lbl">Month by month <span style="font-weight:400">(tap a month for the amount)</span></div><div style="margin:10px 0 0">${chart}</div>${movers}${pay}${more}</div>`;
 }
@@ -4597,11 +4906,24 @@ window._donutFreqCyc=function(){
 };
 
 
+// The running total has its own chart under the bars, so each has one scale. The slider moves the marker.
+function runChart(id, cumul, months, xs, W){
+  const H=64, py=7, lo=Math.min(...cumul,0), hi=Math.max(...cumul,0), rng=(hi-lo)||1, y=v=>H-py-((v-lo)/rng)*(H-py*2), z=y(0);
+  const ys=cumul.map(y), last=cumul.length-1, colour=v=>v>=0?'var(--cum-pos)':'var(--cum-neg)';
+  let segs='', area='';
+  for(let i=1;i<cumul.length;i++){
+    const a=cumul[i-1], b=cumul[i], put=(x1,v1,x2,v2)=>{ const c=colour((v1+v2)/2); area+=`<path d="M${x1.toFixed(1)},${z.toFixed(1)} L${x1.toFixed(1)},${y(v1).toFixed(1)} L${x2.toFixed(1)},${y(v2).toFixed(1)} L${x2.toFixed(1)},${z.toFixed(1)} Z" fill="${c}" opacity=".13"/>`; segs+=`<line x1="${x1.toFixed(1)}" y1="${y(v1).toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y(v2).toFixed(1)}" stroke="${c}" stroke-width="2" stroke-linecap="round"/>`; };
+    if(a*b<0){ const xm=xs[i-1]+(xs[i]-xs[i-1])*(a/(a-b)); put(xs[i-1],a,xm,0); put(xm,0,xs[i],b); } else put(xs[i-1],a,xs[i],b);
+  }
+  return `<div class="run"><div class="run-top"><span>Running total</span><span id="${id}-tip" class="run-tip" aria-live="polite"></span></div>
+    <svg width="100%" viewBox="0 0 ${W} ${H}" style="display:block;overflow:visible" role="img" aria-label="Running total by month"><line x1="${xs[0]}" x2="${xs[last]}" y1="${z.toFixed(1)}" y2="${z.toFixed(1)}" stroke="var(--line)" stroke-width="1"/>${area}${segs}<circle id="${id}-dot" cx="${xs[last]}" cy="${ys[last].toFixed(1)}" r="4.5" fill="${colour(cumul[last])}" stroke="var(--card)" stroke-width="2"/></svg>
+    <input id="${id}" type="range" min="0" max="${last}" value="${last}" class="pot-trend-slider" aria-label="Month to show" data-cumul="${encodeURIComponent(JSON.stringify(cumul))}" data-months="${encodeURIComponent(JSON.stringify(months))}" data-xs="${xs.map(v=>v.toFixed(1)).join(',')}" data-ys="${ys.map(v=>v.toFixed(1)).join(',')}"></div>`;
+}
 function buildPotCards(){
   const fmt=n=>gbp(Math.round(n));
   const parseD=s=>{const[d,m,y]=s.split('/');return new Date(+y,+m-1,+d);};
   const mkey=d=>d.getFullYear()+'-'+(d.getMonth()+1).toString().padStart(2,'0');
-  const allMonths=window._analysisMonths||[], months12=window._analysisMonths12||1;
+  const allMonths=window._analysisMonths||[], months12=window._analysisMonthsAll||1;
   const potData={};
   (TXNS||[]).filter(r=>r.Type==='Pot transfer').forEach(r=>{
     const n=r.Name||'Unknown',v=parseFloat(r.Amount||0),k=mkey(parseD(r.Date));
@@ -4619,37 +4941,23 @@ function buildPotCards(){
       const W=260,H=80,px=4,py=4, grpW=Math.max(6,Math.floor((W-px*2)/Math.max(1,allMonths.length))-2), bw=Math.max(2,Math.floor(grpW/2)-1);
       const toY=v=>H-py-Math.max(0,v/maxV)*(H-py*2);
       const bars=allMonths.map((k,i)=>{
-        const x=px+i*(grpW+2), lbl=(+k.slice(5))+'';
-        return `<rect x="${x}" y="${toY(iv[i])}" width="${bw}" height="${Math.max(iv[i]>0?2:0,H-py-toY(iv[i]))}" fill="var(--good-fill)" rx="1.5" data-tip="${lbl} in: ${fmt(iv[i])}"/>
-                <rect x="${x+bw+1}" y="${toY(ov[i])}" width="${bw}" height="${Math.max(ov[i]>0?2:0,H-py-toY(ov[i]))}" fill="var(--over-fill)" rx="1.5" data-tip="${lbl} out: ${fmt(ov[i])}"/>
+        const x=px+i*(grpW+2), lbl=moName(k)[0];
+        return `<rect x="${x}" y="${toY(iv[i])}" width="${bw}" height="${Math.max(iv[i]>0?2:0,H-py-toY(iv[i]))}" fill="var(--good-fill)" rx="1.5" data-tip="${moFull(k)} in: ${fmt(iv[i])}"/>
+                <rect x="${x+bw+1}" y="${toY(ov[i])}" width="${bw}" height="${Math.max(ov[i]>0?2:0,H-py-toY(ov[i]))}" fill="var(--over-fill)" rx="1.5" data-tip="${moFull(k)} out: ${fmt(ov[i])}"/>
                 <text x="${x+bw}" y="${H+10}" text-anchor="middle" font-size="9" fill="var(--ink-soft)">${lbl}</text>`;
       }).join('');
       // Cumulative trendline with +/- colour split
       const netVals=allMonths.map((_,i)=>(iv[i]||0)-(ov[i]||0));
       let running=0; const cumul=netVals.map(v=>{running+=v;return running;});
-      const cMin=Math.min(...cumul,0), cMax=Math.max(...cumul,0.01);
-      const cRange=cMax-cMin||1;
-      const tY=v=>H-py-((v-cMin)/cRange)*(H-py*2);
-      const zeroY=tY(0);
       const sliderID='pot-sl-'+name.replace(/[^a-z0-9]/gi,'_');
-      const lsegs=[]; for(let i=1;i<allMonths.length;i++){
-        const x1=px+(i-1)*(grpW+2)+bw, x2=px+i*(grpW+2)+bw, y1=tY(cumul[i-1]), y2=tY(cumul[i]);
-        const col=((cumul[i-1]+cumul[i])/2>=0)?'var(--cum-pos)':'var(--cum-neg)';
-        lsegs.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="1.6" stroke-linecap="round"/>`);
-      }
-      const zeroLn=cMin<0?`<line x1="${px}" x2="${W-px}" y1="${zeroY}" y2="${zeroY}" stroke="var(--ink-soft)" stroke-width=".6" stroke-dasharray="2,2" opacity=".4"/>`:'';
-      const trendSvg=zeroLn+lsegs.join('');
       const netMo=(data.inn-data.out)/months12;
       const hasBalance=(TXNS||[]).find(r=>r.Type==='Pot transfer'&&r.Name===name&&r['Balance']);
-      const startNote=hasBalance?'':`<p class="mono" style="font-size:12px;color:var(--ink-soft);margin:2px 0 0">Trendline shows net change from start of period</p>`;
+      const startNote=hasBalance?'':`<p class="mono" style="font-size:12px;color:var(--ink-soft);margin:2px 0 0">The running total is what went in minus what came out since the start of the statement</p>`;
       chartHTML=`<div style="display:flex;gap:16px;font-size:12px;color:var(--ink-soft);margin:8px 0 6px"><span>In: <b style="color:var(--good)">${fmt(data.inn)}</b></span><span>Out: <b style="color:var(--over)">${fmt(data.out)}</b></span><span>Net: <b style="color:${netMo>=0?'var(--good)':'var(--over)'}">${netMo>=0?'+':''}${fmt(netMo)}/mo</b></span></div>
-      <div class="chart-wrap"><svg class="tappable-chart" width="100%" viewBox="0 0 ${W} ${H+14}" style="display:block;overflow:visible">${bars}${trendSvg}</svg>
-      <div style="display:flex;gap:14px;font-size:12px;margin-top:4px"><span style="color:var(--good)">\u25aa Saved</span><span style="color:var(--over)">\u25aa Withdrawn</span><span style="color:var(--cum-pos)">\u2014 Net (+)</span><span style="color:var(--cum-neg)">\u2014 Net (\u2212)</span></div>
+      <div class="chart-wrap"><svg class="tappable-chart" width="100%" viewBox="0 0 ${W} ${H+14}" style="display:block;overflow:visible">${bars}</svg>
+      <div style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;margin-top:4px"><span style="color:var(--good)">\u25aa Saved</span><span style="color:var(--over)">\u25aa Withdrawn</span></div>
       <div class="chart-tip" hidden></div></div>
-      <div style="margin-top:8px">
-        <input id="${sliderID}" type="range" min="0" max="${allMonths.length-1}" value="${allMonths.length-1}" style="width:100%;accent-color:var(--clay);touch-action:none" class="pot-trend-slider" data-cumul="${encodeURIComponent(JSON.stringify(cumul))}" data-months="${encodeURIComponent(JSON.stringify(allMonths))}">
-        <div id="${sliderID}-tip" class="mono" style="font-size:12px;color:var(--clay);margin-top:2px;min-height:16px;text-align:center"></div>
-      </div>
+      ${runChart(sliderID,cumul,allMonths,allMonths.map((_,i)=>px+i*(grpW+2)+bw),W)}
       ${startNote}`;
     }
     return `<div style="background:var(--card-2);border-radius:12px;padding:11px 14px;margin-bottom:8px">
@@ -4671,10 +4979,11 @@ function wirePotSliders(){
     const cumul=JSON.parse(decodeURIComponent(sl.dataset.cumul));
     const months=JSON.parse(decodeURIComponent(sl.dataset.months));
     const upd=()=>{
-      const i=+sl.value, mo=(+months[i].slice(5))+'', val=cumul[i], pos=val>=0;
+      const i=+sl.value, val=cumul[i], pos=val>=0;
       const col=pos?'var(--cum-pos)':'var(--cum-neg)';
-      tip.innerHTML=`Month ${mo}: <b style="color:${col}">${pos?'+':'−'}${gbp(Math.round(Math.abs(val)))}</b> <span style="color:${col};font-size:12px">${pos?'in surplus':'in deficit'}</span>`;
+      tip.innerHTML=`${moFull(months[i])} <b style="color:${col}">${pos?'+':'−'}${gbp(Math.round(Math.abs(val)))}</b>`;
       sl.style.accentColor=col;
+      const dot=document.getElementById(sl.id+'-dot'); if(dot){ dot.setAttribute('cx',sl.dataset.xs.split(',')[i]); dot.setAttribute('cy',sl.dataset.ys.split(',')[i]); dot.setAttribute('fill',col); }
     };
     sl.oninput=upd; sl.addEventListener('touchmove',e=>e.stopPropagation(),{passive:true}); upd();
   });
@@ -4684,30 +4993,31 @@ let onAnalysisPage=false;
 
 
 function detectSubscriptions(){
+  // payments that come round every month or every quarter. Variable bills are listed but not flagged as price changes.
   if(!TXNS) return [];
-  const byVendor={};
-  TXNS.filter(r=>parseFloat(r.Amount||0)<0).forEach(r=>{
-    if(!byVendor[r.Name]) byVendor[r.Name]=[];
-    byVendor[r.Name].push({date:r.Date,amt:Math.abs(parseFloat(r.Amount))});
+  const end=stmtSpan().max, by={}, mid=l=>{ const x=l.slice().sort((a,b)=>a-b); return x[Math.floor(x.length/2)]; };
+  TXNS.forEach(r=>{ const v=parseFloat(r.Amount||0); if(v>=0||r.Type==='Pot transfer'||leftOut(r)) return; (by[r.Name||'Unknown']=by[r.Name||'Unknown']||[]).push({d:_pD(r.Date),amt:-v,type:r.Type||''}); });
+  const out=[];
+  Object.entries(by).forEach(([name,l])=>{
+    if(l.length<3) return;
+    l.sort((a,b)=>a.d-b.d);
+    const gaps=l.slice(1).map((x,i)=>Math.round((x.d-l[i].d)/864e5)), g=mid(gaps);
+    const every=g>=26&&g<=35?1:g>=85&&g<=97?3:0; if(!every) return;
+    const near=gaps.filter(x=>Math.abs(x-g)<=(every===1?6:12)).length/gaps.length; if(near<0.7) return;
+    const amts=l.map(x=>x.amt), prev=amts.slice(0,-1), mean=amts.reduce((t,v)=>t+v,0)/amts.length;
+    const cv=Math.sqrt(amts.reduce((t,v)=>t+(v-mean)*(v-mean),0)/amts.length)/mean;
+    const same=amts.slice(1).filter((v,i)=>Math.abs(v-amts[i])<0.01).length/(amts.length-1);
+    const bill=/direct debit|standing order|faster payment|bill/i.test(l[0].type);
+    if(!bill&&cv>0.1&&same<0.6) return; // a shop visited about once a month is not a subscription
+    if(cv>0.6&&same<0.6) return;
+    const latest=amts[amts.length-1], was=mid(prev.slice(-6)), steady=same>=0.6;
+    let before=was;
+    const change=steady?Math.round((latest/was-1)*100):0;
+    const first=amts.findIndex(v=>Math.abs(v-latest)<0.01), step=steady&&!change&&first>0&&Math.abs(amts[first-1]-latest)/amts[first-1]>=0.03&&amts.length-first<=6?Math.round((latest/amts[first-1]-1)*100):0;
+    if(step) before=amts[first-1];
+    out.push({name,latest,before,every,change:change||step,varies:!steady&&cv>0.03,ended:(end-l[l.length-1].d)/864e5>(every===1?50:115),last:l[l.length-1].d});
   });
-  const subs=[];
-  Object.entries(byVendor).forEach(([name,txns])=>{
-    if(txns.length<3) return;
-    const sorted=txns.slice().sort((a,b)=>a.date.localeCompare(b.date));
-    // Check roughly monthly (avg gap 25-40 days)
-    const parseD=s=>{const[d,m,y]=s.split('/');return new Date(+y,+m-1,+d);};
-    const dates=sorted.map(t=>parseD(t.date));
-    const gaps=dates.slice(1).map((d,i)=>(d-dates[i])/(1000*60*60*24));
-    const avgGap=gaps.reduce((s,g)=>s+g,0)/gaps.length;
-    if(avgGap<20||avgGap>60) return; // not monthly
-    const amts=sorted.map(t=>t.amt);
-    const latest=amts[amts.length-1];
-    const prev=amts.slice(0,-1);
-    const avgPrev=prev.reduce((s,a)=>s+a,0)/prev.length;
-    const change=Math.round((latest/avgPrev-1)*100);
-    subs.push({name,latest,avgPrev,change,count:txns.length,lastDate:sorted[sorted.length-1].date});
-  });
-  return subs.sort((a,b)=>b.latest-a.latest);
+  return out.sort((a,b)=>(a.ended-b.ended)||b.latest/b.every-a.latest/a.every);
 }
 
 function buildAnalysisPage(){
@@ -4724,16 +5034,20 @@ function buildAnalysisPage(){
   while(cur<=me){allMonths.push(mkey(cur));cur.setMonth(cur.getMonth()+1);}
 
   // Monthly income + outgoings
-  const income={}, outgo={};
+  const an=getAnalysis(SC()), since=an?an.cutoff:minD, long=allDates.some(d=>d<since);
+  const income={}, outgo={}; let totalIn=0, totalOut=0;
+  // money back from a shop is a refund and comes off spending. It is not income.
+  const paid={}, back={}; TXNS.forEach(r=>{ if(isTransferRow(r)||EXCL_CAT.has(r.Category)) return; const v=parseFloat(r.Amount||0), n=r.Name||'Unknown'; if(v<0) paid[n]=(paid[n]||0)-v; else back[n]=(back[n]||0)+v; });
+  const isRefund=r=>!isTransferRow(r)&&!EXCL_CAT.has(r.Category)&&(paid[r.Name||'Unknown']||0)>=(back[r.Name||'Unknown']||0);
   TXNS.forEach(r=>{
-    if(r.Type==='Pot transfer') return; // moving money to or from a pot is saving, not income or spending
-    const k=mkey(parseD(r.Date)); const v=parseFloat(r.Amount||0);
-    if(v>0) income[k]=(income[k]||0)+v;
-    else if(v<0) outgo[k]=(outgo[k]||0)+Math.abs(v);
+    if(r.Type==='Pot transfer'||leftOut(r)) return; // moving money to or from a pot is saving, not income or spending
+    const d=parseD(r.Date), k=mkey(d), v=parseFloat(r.Amount||0), in12=d>=since;
+    if(v>0&&!isRefund(r)){ income[k]=(income[k]||0)+v; if(in12) totalIn+=v; }
+    else if(v){ outgo[k]=(outgo[k]||0)-v; if(in12) totalOut-=v; }
   });
   // Grouped bar chart: income + outgoings per month
   const incVals=allMonths.map(k=>income[k]||0);
-  const outVals=allMonths.map(k=>outgo[k]||0);
+  const outVals=allMonths.map(k=>Math.max(0,outgo[k]||0));
   const maxIO=Math.max(...incVals,...outVals,1);
   const W=320,H=100,px=4,py=4;
   const gap=2, grpW=Math.max(8,Math.floor((W-px*2)/Math.max(1,allMonths.length))-gap);
@@ -4744,35 +5058,19 @@ function buildAnalysisPage(){
     const x=px+i*(grpW+gap);
     const iy=toY(iv),ih=Math.max(iv>0?2:0,H-py-iy);
     const oy=toY(ov),oh=Math.max(ov>0?2:0,H-py-oy);
-    const lbl=(+k.slice(5))+'';
-    return `<rect x="${x}" y="${iy}" width="${bw}" height="${ih}" fill="var(--good-fill)" rx="1.5" data-tip="${lbl} in: ${fmt(iv)}"/>
-      <rect x="${x+bw+1}" y="${oy}" width="${bw}" height="${oh}" fill="var(--over-fill)" rx="1.5" data-tip="${lbl} out: ${fmt(ov)}"/>
+    const lbl=moName(k)[0];
+    return `<rect x="${x}" y="${iy}" width="${bw}" height="${ih}" fill="var(--good-fill)" rx="1.5" data-tip="${moFull(k)} in: ${fmt(iv)}"/>
+      <rect x="${x+bw+1}" y="${oy}" width="${bw}" height="${oh}" fill="var(--over-fill)" rx="1.5" data-tip="${moFull(k)} out: ${fmt(ov)}"/>
       <text x="${x+bw}" y="${H+10}" text-anchor="middle" font-size="9" fill="var(--ink-soft)">${lbl}</text>`;
   }).join('');
   // Cumulative net (income - outgoings) running total, with trendline + scrubber
   const netValsIO=allMonths.map((_,i)=>incVals[i]-outVals[i]);
   let _runIO=0; const cumulIO=netValsIO.map(v=>{_runIO+=v;return _runIO;});
-  const cMinIO=Math.min(...cumulIO,0), cMaxIO=Math.max(...cumulIO,0.01);
-  const cRangeIO=(cMaxIO-cMinIO)||1;
-  const tYIO=v=>H-py-((v-cMinIO)/cRangeIO)*(H-py*2);
-  const ptsIO=allMonths.map((_,i)=>{const x=px+i*(grpW+gap)+bw;return `${x},${tYIO(cumulIO[i])}`;}).join(' ');
-  const zeroYIO=tYIO(0);
-  const ioSegs=[]; for(let i=1;i<allMonths.length;i++){
-    const x1=px+(i-1)*(grpW+gap)+bw, x2=px+i*(grpW+gap)+bw, y1=tYIO(cumulIO[i-1]), y2=tYIO(cumulIO[i]);
-    const col=((cumulIO[i-1]+cumulIO[i])/2>=0)?'var(--cum-pos)':'var(--cum-neg)';
-    ioSegs.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="1.6" stroke-linecap="round"/>`);
-  }
-  const ioZeroLn=cMinIO<0?`<line x1="${px}" x2="${W-px}" y1="${zeroYIO}" y2="${zeroYIO}" stroke="var(--ink-soft)" stroke-width=".6" stroke-dasharray="2,2" opacity=".4"/>`:'';
-  const trendSvgIO=ioZeroLn+ioSegs.join('');
-  const hasBalanceCol=(TXNS||[]).some(r=>r['Balance']!==undefined&&r['Balance']!=='');
-  const ioStartNote=hasBalanceCol?'':`<p class="mono" style="font-size:12px;color:var(--ink-soft);margin:4px 0 0">The line is the running total since the start of the period. The file has no balance column.</p>`;
-  const ioChart=`<div class="chart-wrap"><svg class="tappable-chart" width="100%" viewBox="0 0 ${W} ${H+14}" style="display:block;overflow:visible">${ioBars}${trendSvgIO}</svg>
-    <div style="display:flex;gap:14px;margin-top:4px;font-size:12px"><span style="color:var(--good)">&#9632; Income</span><span style="color:var(--over)">&#9632; Spending</span><span style="color:var(--cum-pos)">\u2014 Net (+)</span><span style="color:var(--cum-neg)">\u2014 Net (\u2212)</span></div>
+  const ioStartNote=`<p class="mono" style="font-size:12px;color:var(--ink-soft);margin:4px 0 0">The running total adds up income minus spending from the start of the statement. It is not your bank balance.</p>`;
+  const ioChart=`<div class="chart-wrap"><svg class="tappable-chart" width="100%" viewBox="0 0 ${W} ${H+14}" style="display:block;overflow:visible">${ioBars}</svg>
+    <div style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px;font-size:12px"><span style="color:var(--good)">&#9632; Income</span><span style="color:var(--over)">&#9632; Spending</span></div>
     <div class="chart-tip" hidden></div></div>
-    <div style="margin-top:8px">
-      <input id="io-trend-slider" type="range" min="0" max="${allMonths.length-1}" value="${allMonths.length-1}" style="width:100%;accent-color:var(--clay);touch-action:none" class="pot-trend-slider" data-cumul="${encodeURIComponent(JSON.stringify(cumulIO))}" data-months="${encodeURIComponent(JSON.stringify(allMonths))}">
-      <div id="io-trend-slider-tip" class="mono" style="font-size:12px;color:var(--clay);margin-top:2px;min-height:16px;text-align:center"></div>
-    </div>
+    ${runChart('io-trend-slider',cumulIO,allMonths,allMonths.map((_,i)=>px+i*(grpW+gap)+bw),W)}
     ${ioStartNote}`;
 
   // Spend by category (horizontal bars)
@@ -4780,7 +5078,7 @@ function buildAnalysisPage(){
   TXNS.filter(r=>parseFloat(r.Amount||0)<0).forEach(r=>{const cat=r.Category||'Other';byCat[cat]=(byCat[cat]||0)+Math.abs(parseFloat(r.Amount));});
   const catEntries=Object.entries(byCat).sort((a,b)=>b[1]-a[1]).slice(0,10);
   const maxCat=catEntries[0]?.[1]||1;
-  const months12=Math.max(1,(maxD-minD)/(1000*60*60*24*30.44));
+  const months12=an?an.rawMonths:Math.max(1,(maxD-minD)/(1000*60*60*24*30.44)), monthsAll=an?Math.max(1,an.fullMonths):months12;
   const catRows=catEntries.map(([cat,tot])=>{
     const pct=Math.round(tot/maxCat*100);
     return `<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:3px"><span>${esc(cat)}</span><span class="mono" style="font-size:12px;color:var(--ink-soft)">${fmt(tot/months12)}/mo</span></div><div style="background:var(--line-soft);border-radius:4px;height:8px"><div style="width:${pct}%;background:var(--clay-fill);border-radius:4px;height:8px"></div></div></div>`;
@@ -4801,9 +5099,9 @@ function buildAnalysisPage(){
 
   // Top payees (by total, with trend) — exclude pots & transfers
   const byVend={};
-  const THIRD=Math.floor(allMonths.length/3)||1;
+  const monthsW=allMonths.filter(k=>k>=mkey(since)), THIRD=Math.floor(monthsW.length/3)||1;
   const _isXfer=r=>r.Type==='Pot transfer'||r.Type==='Monzo-to-Monzo'||EXCL_TRANSFER_CAT.has(r.Category)||EXCL_CAT.has(r.Category);
-  TXNS.filter(r=>parseFloat(r.Amount||0)<0&&!_isXfer(r)).forEach(r=>{
+  TXNS.filter(r=>parseFloat(r.Amount||0)<0&&!_isXfer(r)&&!leftOut(r)&&parseD(r.Date)>=since).forEach(r=>{
     const n=r.Name||'Unknown',k=mkey(parseD(r.Date));
     if(!byVend[n]) byVend[n]={total:0,byMo:{}};
     byVend[n].total+=Math.abs(parseFloat(r.Amount));
@@ -4811,7 +5109,7 @@ function buildAnalysisPage(){
   });
   const topVend=Object.entries(byVend).sort((a,b)=>b[1].total-a[1].total).slice(0,15);
   const vendRows=topVend.map(([name,d])=>{
-    const allMo=allMonths.map(k=>d.byMo[k]||0);
+    const allMo=monthsW.map(k=>d.byMo[k]||0);
     const fAvg=allMo.slice(0,THIRD).reduce((s,v)=>s+v,0)/THIRD;
     const lAvg=allMo.slice(-THIRD).reduce((s,v)=>s+v,0)/THIRD;
     const tr=lAvg>fAvg*1.15?'\u2197':lAvg<fAvg*.85?'\u2198':'\u2192';
@@ -4821,28 +5119,27 @@ function buildAnalysisPage(){
 
   // Subscriptions
   const subs=detectSubscriptions();
-  const changed=subs.filter(s=>Math.abs(s.change)>=5);
-  const subRows=subs.slice(0,20).map(s=>{
-    const chg=Math.abs(s.change)>=5;
+  const changed=subs.filter(s=>!s.ended&&Math.abs(s.change)>=3), live=subs.filter(s=>!s.ended);
+  const subTot=live.reduce((t,s)=>t+s.latest/s.every,0);
+  const subRows=subs.slice(0,25).map(s=>{
+    const chg=!s.ended&&Math.abs(s.change)>=3;
     const chgStr=chg?` <span style="background:${s.change>0?'rgba(214,63,85,.12)':'rgba(61,158,110,.12)'};color:${s.change>0?'var(--over)':'var(--good)'};border-radius:5px;padding:2px 6px;font-size:12px">${s.change>0?'+':''}${s.change}%</span>`:'';
-    return `<div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line-soft)"><span style="flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.name)}${chgStr}</span><span class="mono" style="font-size:12px">${fmt(s.latest)}/mo</span></div>`;
+    return `<div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line-soft)"><span style="flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap${s.ended?';color:var(--ink-soft)':''}">${esc(s.name)}${chgStr}${s.ended?` <small style="color:var(--ink-soft)">last paid ${dayLabel(s.last)}</small>`:s.varies?' <small style="color:var(--ink-soft)">varies</small>':''}</span><span class="mono" style="font-size:12px${s.ended?';color:var(--ink-soft)':''}">${gbp(s.latest)}${s.every===3?' every 3 months':'/mo'}</span></div>`;
   }).join('');
 
-  const totalIn=incVals.reduce((s,v)=>s+v,0);
-  const totalOut=outVals.reduce((s,v)=>s+v,0);
   const savRate=totalIn>0?Math.round((totalIn-totalOut)/totalIn*100):0;
 
   // Store globally for pot card clicks
-  window._analysisMonths=allMonths; window._analysisMonths12=months12;
+  window._analysisMonths=allMonths; window._analysisMonths12=months12; window._analysisMonthsAll=monthsAll;
 
   return `<div style="padding:16px 18px 0">
     <div class="det-stat-grid" style="margin-bottom:20px">
       <div class="det-stat-box"><div class="det-stat-l">Income</div><div class="det-stat-v">${fmt(totalIn/months12)}<span style="font-size:12px;font-weight:400">/mo</span></div></div>
       <div class="det-stat-box"><div class="det-stat-l">Spending</div><div class="det-stat-v">${fmt(totalOut/months12)}<span style="font-size:12px;font-weight:400">/mo</span></div></div>
       <div class="det-stat-box"><div class="det-stat-l">Kept</div><div class="det-stat-v" style="color:${totalIn>totalOut?'var(--good)':'var(--over)'}">${fmt((totalIn-totalOut)/months12)}<span style="font-size:12px;font-weight:400">/mo</span></div></div>
-      <div class="det-stat-box"><div class="det-stat-l">Saving rate</div><div class="det-stat-v" style="color:${savRate>=20?'var(--good)':savRate>=10?'var(--wants)':'var(--over)'}">${savRate}%</div></div>
+      <div class="det-stat-box"><div class="det-stat-l">Saving rate</div><div class="det-stat-v" style="color:${savRate>=20?'var(--good)':savRate>=10?'var(--cum-neg)':'var(--over)'}">${savRate}%</div></div>
     </div>
-    <p class="act-note" style="margin:-8px 0 18px">Money moved into savings pots counts as kept, not spent.</p>
+    <p class="act-note" style="margin:-8px 0 18px">${long?'Averages over the last 12 months. ':''}Money moved into savings pots counts as kept, not spent.${(S.manual||[]).length?' Payments added by hand are not in these four figures.':''}</p>
     <div class="det-lbl">Income and spending by month <span style="font-weight:400">(tap a bar for the value)</span></div>
     <div style="margin:8px 0 20px">${ioChart}</div>
     ${oneOffsHTML()}
@@ -4853,6 +5150,7 @@ function buildAnalysisPage(){
     ${potNames.length?`<div class="det-lbl">Pot activity <span style="font-weight:400">(tap to expand)</span></div>
     <div style="margin:8px 0 20px" id="potSection">${buildPotCards()}</div>`:''}
     ${subs.length?`<div class="det-lbl">Recurring payments${changed.length?' <span style="background:rgba(214,63,85,.1);color:var(--over);border-radius:5px;padding:2px 7px;font-size:12px;font-weight:400">'+(changed.length)+' price change'+(changed.length>1?'s':'')+'</span>':''}</div>
+    <p class="tr-note" style="margin:4px 0 6px">${live.length} still running, about ${fmt(subTot)} a month between them.</p>
     <div style="margin:8px 0 20px">${subRows}</div>`:''}
     <div class="det-lbl">Top payees by spend, with trend</div>
     <div style="margin:8px 0 20px">${vendRows}</div>
@@ -4915,7 +5213,7 @@ function updateNameSpans(){
     const manifest={
       name:'Household budget', short_name:'Budget',
       description:'Private household budget & scenario planner',
-      start_url:'.', scope:'.', display:'standalone',
+      ...(/^https?:$/.test(location.protocol)?{id:location.origin+location.pathname,start_url:location.origin+location.pathname,scope:location.origin+location.pathname}:{start_url:'.',scope:'.'}), display:'standalone',
       background_color:'#f9f6f3', theme_color:'#f6efe9', orientation:'portrait',
       icons:[
         {src:icon192,sizes:'192x192',type:'image/png',purpose:'any'},
@@ -4974,6 +5272,13 @@ function updateNameSpans(){
   };
 })();
 
+/* ---- offline: the website keeps a copy of this page on the device ---- */
+(function(){
+  // Only on the site, where the small companion file budget-sw.js sits beside this page. A saved copy of the file works offline anyway.
+  if(!window.isSecureContext||!('serviceWorker' in navigator)||!/^https?:$/.test(location.protocol)||!/\/household-budget(\.html)?$/.test(location.pathname)) return;
+  window.addEventListener('load',()=>{ navigator.serviceWorker.register('budget-sw.js',{scope:location.pathname}).catch(()=>{}); });
+})();
+
 /* ---- boot ---- */
 (async function(){
   const saved=await load();
@@ -4992,15 +5297,27 @@ function updateNameSpans(){
       this.value='';
       const fr=new FileReader();
       fr.onload=function(e){
-        try{ const newRows=parseTxns(e.target.result); let all=newRows; if(_csvAddMode&&TXNS){ const seen=new Set(TXNS.map(r=>r['Transaction ID'])); all=[...TXNS,...newRows.filter(r=>!seen.has(r['Transaction ID']))]; } _csvAddMode=false; setTxns(all,{track:true}); actualsView='overview'; const _ac=autoCategorise(SC()); updateCsvBar(); render(); if(_ac.assigned||_ac.created.length){ showToast(`Auto-categorised ${_ac.assigned} payee${_ac.assigned!==1?'s':''}${_ac.created.length?', added '+_ac.created.length+' new line'+(_ac.created.length!==1?'s':''):''}`); } }
-        catch(err){ console.error('CSV parse error:',err); flagBusy(false,'CSV error'); }
+        try{
+          const newRows=parseTxns(e.target.result), adding=_csvAddMode; _csvAddMode=false;
+          if(!newRows.length){ notify('No payments found in that file. Use the CSV export from your bank'); return; }
+          const have=adding&&TXNS?TXNS.filter(r=>!isSampleRow(r)):[]; // the sample never mixes with a real statement
+          const all=addRows(have,newRows), fresh=all.length-have.length;
+          setTxns(all,{track:true}); actualsView='overview'; const _ac=autoCategorise(SC()); updateCsvBar(); save(); render();
+          showToast(have.length&&!fresh?'Nothing new in that file':`${fresh.toLocaleString('en-GB')} payment${fresh===1?'':'s'} added${_ac.assigned?`, ${_ac.assigned} payee${_ac.assigned===1?'':'s'} matched for you`:''}${_ac.created.length?`, ${_ac.created.length} new line${_ac.created.length===1?'':'s'}`:''}`);
+        }
+        catch(err){ console.error('CSV parse error:',err); notify('That file could not be read. Use the CSV export from your bank'); }
       };
-      fr.onerror=function(){ flagBusy(false,'File read failed'); };
+      fr.onerror=function(){ notify('That file could not be read'); };
       fr.readAsText(f);
     });
   })();
+  try{ if(syncFromBaseline()) save(); }catch(e){}
   render();
-  flagBusy(false, saved?"Restored":"Saved");
+  flagBusy(false,"Saved");
+  // finish anything the page was closed in the middle of, and save straight away when it is hidden or closed
+  document.addEventListener('focusout',e=>{ if(_syncDue&&e.target&&e.target.matches&&e.target.matches('input,[contenteditable]')){ try{ syncFromBaseline(); }catch(_){} _syncDue=false; save(); } });
+  document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') flushSave(); });
+  window.addEventListener('pagehide',flushSave);
 })();
 
 </script>
