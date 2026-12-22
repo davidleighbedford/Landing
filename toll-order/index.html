@@ -416,6 +416,7 @@ body.coaching #banner,body.coaching #goalChip{display:none}
 .newsl{margin:4px 0 6px;padding-left:18px}.newsl li{margin:3px 0;line-height:1.35}
 #tbView{font-family:var(--serif)!important}
 .regions .btn span{display:block;line-height:1.15}.regions .btn small{display:block;font:italic 400 10.5px var(--serif);opacity:.75}
+canvas.brpic{display:block;width:100%;height:auto;aspect-ratio:300/95;border:1px solid var(--ink);margin-top:4px}
 </style>
 </head>
 <body>
@@ -467,7 +468,7 @@ body.coaching #banner,body.coaching #goalChip{display:none}
     <div id="startBtns"></div>
     <div id="startRes"></div>
     <div id="startNote" class="startnote"></div>
-    <div class="ver">Version 6.8</div>
+    <div class="ver">Version 6.9</div>
     <div class="rose" id="rose"></div>
   </div>
 </div>
@@ -1009,7 +1010,7 @@ function crossCost(cls, std = 0) { return Math.round(CONFIG.cross[CROSS_BASE[cls
 function waterOptions(run, std = 0) {
   const C = CONFIG.cross, sq = Math.sqrt(STANDARDS[std].costMult) * costIdx(), r10 = (v) => Math.round(v * sq / 50) * 50;
   const o = { bridge: r10(Math.max(run.km * C.bridgePerKm, C.bridgeMin) * crossTech('bridge')), tunnel: r10(Math.max(run.km * C.tunnelPerKm, C.tunnelMin) * crossTech('tunnel')) };
-  if (run.km <= C.transporterMaxKm && !run.lake && transporterOffered()) o.transporter = r10(C.transporter);
+  if (run.km <= C.transporterMaxKm && !run.lake && std < NO_TRANSPORTER && transporterOffered()) o.transporter = r10(C.transporter);
   return o;
 }
 
@@ -1058,7 +1059,7 @@ function analyseLines(lines, std = 0, choices = {}, opt = {}) {
   });
   // crossing choices: default to the cheapest
   const hasRail = res.crossings.some((c) => c.type === 'rail'), hasNav = res.crossings.some((c) => c.type !== 'rail' && c.navigable);
-  const ch = { rail: hasRail ? (choices.rail || 'level') : null, nav: hasNav ? (choices.nav || 'opening') : null, water: null };
+  const ch = { rail: hasRail ? (std >= NO_LEVEL ? 'over' : choices.rail || 'level') : null, nav: hasNav ? (std >= NO_OPENING ? 'high' : choices.nav || 'opening') : null, water: null };
   for (const c of res.crossings) {
     if (c.type === 'rail') c.cls = ch.rail === 'over' ? 'over' : 'level';
     else if (c.navigable) c.cls = ch.nav === 'high' ? 'highLevel' : 'opening';
@@ -1641,7 +1642,7 @@ function roadMonthly(r) {
   return { inc, svc, run };
 }
 function closeRoad(r, months, why) { if ((r.closed || 0) < months) { r.closed = months; r.closedWhy = why; } }
-const WHY = { accident: 'after an accident', gale: 'by gales', flood: 'by floods', snow: 'by snow', bridge: 'for emergency bridge work' };
+const WHY = { accident: 'after an accident', gale: 'by gales', flood: 'by floods', snow: 'by snow', bridge: 'for emergency bridge work', works: 'for bridge works' };
 
 function monthTick() {
   if (S.over) return;
@@ -2344,7 +2345,7 @@ function companiesTick() {
       r.maint = st.maint || r.cond < 40;
       if (r.cond < st.resurfaceAt) { const c = costResurface(r); if (co.cash > c * 1.5) { co.cash -= c; r.cond = 100; } }
       // widen jammed roads when the money is there
-      if (r.status === 'open' && r.lanes < maxLanes(r) && (r.vol || 0) / roadCap(r) > (info0.style === 'cheapskate' ? 1.3 : 1.05)) { const c = costLanes(r); if (c && co.cash > c * 1.5 + CONFIG.coReserve) { co.cash -= c; r.lanes++; r.cost += c; r.status = 'works'; r.sm = CONFIG.worksMonths; } }
+      if (r.status === 'open' && r.lanes < maxLanes(r) && (r.vol || 0) / roadCap(r) > (info0.style === 'cheapskate' ? 1.3 : 1.05)) { const c = costLanes(r); if (c && co.cash > c * 1.5 + CONFIG.coReserve) { co.cash -= c; r.cost += c; addLane(r, lanePlan(r)); } }
     }
     if ((S.m + idx) % 6 === 0) for (const r of roads) if (r.kind === 'road' && isOpen(r) && !(r.contract && r.contract.type === 'shadow')) rivalTolls(co, r);
     if (jan) { payDividend(co); raiseCapital(co, leader()); }
@@ -2888,7 +2889,7 @@ function myValue() { return Math.round(S.roads.filter(isMine).reduce((q, r) => q
 function leagueHTML() {
   const open = (r) => r.kind === 'road' && (r.status === 'open' || r.status === 'works');
   const prof = (rs) => rs.reduce((q, r) => q + Math.max(0, r.pm || 0) * 12, 0);
-  const rows = [{ name: myName(), col: 'var(--brass2)', me: true, roads: S.roads.filter((r) => isMine(r) && open(r)).length, value: myValue(), profit: prof(S.roads.filter(isMine)) }];
+  const rows = [{ name: myName(), col: MY_COL, me: true, roads: S.roads.filter((r) => isMine(r) && open(r)).length, value: myValue(), profit: prof(S.roads.filter(isMine)) }];
   for (const co of activeCos()) rows.push({ name: coInfo(co).name, col: coInfo(co).col, id: co.id, roads: roadsOf(co).filter(open).length, value: coValue(co).value, profit: prof(roadsOf(co)) });
   rows.sort((a, b) => b.value - a.value);
   return `<div class="league"><div class="lr hd"><span>#</span><span>Company</span><span>Roads</span><span>Value</span><span>Profit/yr</span></div>` +
@@ -4352,7 +4353,7 @@ function techTick() {
         const c = costStd(r), res = CONFIG.coReserve * costIdx();
         if (c != null && co.cash + creditRoom(co) * 0.5 - c > res) {
           const need = Math.max(0, c + res - co.cash); co.debt += need; co.cash += need - c;
-          r.std++; if (STANDARDS[r.std].minLanes) r.lanes = Math.max(r.lanes, STANDARDS[r.std].minLanes); r.cost += c; prepRoad(r); r.limit = designSpeed(r);
+          r.cost += c; raiseStd(r, stdPlan(r)); r.limit = designSpeed(r);   // 6.9: with its structures
         }
       }
     }
@@ -4940,11 +4941,9 @@ function progCanWork(r) {
   return !busy.some((x) => x.a === r.a || x.a === r.b || x.b === r.a || x.b === r.b);
 }
 function progDo(j) {
-  const r = j.r, c = j.kind === 'lanes' ? costLanes(r) : costStd(r); if (c == null) return 0;
-  S.cash -= c; S.capex += c; r.cost += c;
-  if (j.kind === 'lanes') r.lanes++;
-  else { const wasDesign = r.limit === designSpeed(r); r.std++; if (STANDARDS[r.std].minLanes) r.lanes = Math.max(r.lanes, STANDARDS[r.std].minLanes); prepRoad(r); if (wasDesign) r.limit = designSpeed(r); }
-  r.status = 'works'; r.sm = CONFIG.worksMonths;
+  const r = j.r, p = j.kind === 'lanes' ? lanePlan(r) : stdPlan(r); if (!p) return 0;
+  const c = p.total; S.cash -= c; S.capex += c; r.cost += c;
+  (j.kind === 'lanes' ? addLane : raiseStd)(r, p);   // 6.9: with its structures
   const L = S.prog.log || (S.prog.log = { lanes: 0, std: 0, spent: 0 }); L[j.kind]++; L.spent += c;
   return c;
 }
@@ -5579,7 +5578,7 @@ function isDual(r) { return r.std >= 2 && r.lanes >= 2; }
 function roadDetail() { return cam.z >= 7; }
 // the road itself: edging, carriageways and markings
 function drawRoadBody(r, arcs, w, col, oc, flat) {
-  const det = !flat && roadDetail(), mid = !flat && cam.z >= 2;
+  const det = !flat && roadDetail(), mid = !flat && cam.z >= 2, lined = w / 2 / Math.max(1, r.lanes) >= 1.9;   // 6.9: lane lines only when a lane is wide enough to show
   for (const a of arcs) {
     const P = scrPts(a);
     if (det && !oc) { ctx.strokeStyle = 'rgba(42,52,64,.45)'; ctx.lineWidth = w + 4.6; strokePts(P); }
@@ -5590,13 +5589,13 @@ function drawRoadBody(r, arcs, w, col, oc, flat) {
     if (r.std === 0) {                                     // macadam: stone edges, hedgerows up close
       if (det) {
         ctx.strokeStyle = 'rgba(120,80,40,.7)'; ctx.lineWidth = 0.8; strokePts(offPts(P, w / 2 - 0.4)); strokePts(offPts(P, -w / 2 + 0.4));
-        if (cam.z >= 9) { ctx.fillStyle = HEDGE; for (const sd of [-1, 1]) dotsAlong(offPts(P, sd * (w / 2 + 3.2)), 4.5, (x, y) => { ctx.beginPath(); ctx.arc(x, y, 1.3, 0, 6.3); ctx.fill(); }); }
+        if (cam.z >= 9 && !ON_DECK) { ctx.fillStyle = HEDGE; for (const sd of [-1, 1]) dotsAlong(offPts(P, sd * (w / 2 + 3.2)), 4.5, (x, y) => { ctx.beginPath(); ctx.arc(x, y, 1.3, 0, 6.3); ctx.fill(); }); }
       }
       continue;
     }
     if (!isDual(r)) {                                      // single carriageway: a centre line, lanes either side
       ctx.strokeStyle = 'rgba(255,250,235,.85)'; ctx.lineWidth = det ? 1 : 0.9; ctx.setLineDash(det ? [5, 4] : [4, 4]);
-      if (r.lanes > 1 && det) { const lw = w / (2 * r.lanes); for (let k = 1; k < r.lanes; k++) for (const sd of [-1, 1]) strokePts(offPts(P, sd * lw * k)); ctx.setLineDash([]); ctx.lineWidth = 0.8; strokePts(offPts(P, 0.8)); strokePts(offPts(P, -0.8)); }
+      if (r.lanes > 1 && det && lined) { const lw = w / (2 * r.lanes); for (let k = 1; k < r.lanes; k++) for (const sd of [-1, 1]) strokePts(offPts(P, sd * lw * k)); ctx.setLineDash([]); ctx.lineWidth = 0.8; strokePts(offPts(P, 0.8)); strokePts(offPts(P, -0.8)); }
       else strokePts(P);
       ctx.setLineDash([]);
       continue;
@@ -5609,9 +5608,10 @@ function drawRoadBody(r, arcs, w, col, oc, flat) {
     const hs = r.std === 4 ? cw * 0.2 : 0, lanesW = cw - hs;
     ctx.strokeStyle = 'rgba(255,250,235,.9)';
     for (const sd of [-1, 1]) {
-      if (hs) { ctx.lineWidth = 0.8; ctx.setLineDash([]); strokePts(offPts(P, sd * (w / 2 - hs))); }
+      if (hs && cw >= 4) { ctx.lineWidth = 0.8; ctx.setLineDash([]); strokePts(offPts(P, sd * (w / 2 - hs))); }
       ctx.lineWidth = 0.75; ctx.setLineDash([5, 5]);
-      for (let k = 1; k < r.lanes; k++) strokePts(offPts(P, sd * (rw / 2 + lanesW * k / r.lanes)));
+      if (lined) for (let k = 1; k < r.lanes; k++) strokePts(offPts(P, sd * (rw / 2 + lanesW * k / r.lanes)));
+      else if (cw >= 3) strokePts(offPts(P, sd * (rw / 2 + lanesW / 2)));
       ctx.setLineDash([]);
     }
   }
@@ -5641,7 +5641,7 @@ function townEdge(n) { return isTownNode(n) ? townR(S.towns[n]) * 0.82 : 0; }
 function trimEnds(r) {
   if (cam.z < 5 || r.kind !== 'road' || !r._cum) return [0, r._cum ? r._cum[r._cum.length - 1] : 0];
   const L = r._cum[r._cum.length - 1], ja = junctionRing(r.a), jb = junctionRing(r.b);
-  let s0 = isTownNode(r.a) ? townEdge(r.a) : ja, s1 = L - (isTownNode(r.b) ? townEdge(r.b) : jb);
+  let s0 = isTownNode(r.a) ? townMeet(r, 0) : ja, s1 = L - (isTownNode(r.b) ? townMeet(r, 1) : jb);   // 6.9: at the bypass, if there is one
   if (s1 - s0 < L * 0.3) { s0 = 0; s1 = L; }
   return [s0, s1];
 }
@@ -5662,9 +5662,9 @@ function drawRoadEnds(r, w) {
   const [s0, s1] = trimEnds(r), L = r._cum[r._cum.length - 1];
   for (const [s, n] of [[s0, r.a], [s1, r.b]]) {
     if (!isTownNode(n) || s <= 0 || s >= L) continue;
-    const p = pointAt(r._pts, r._cum, s), q = w2s(p[0], p[1]), R = Math.max(4, w * 0.8);
+    const p = pointAt(r._pts, r._cum, s), q = w2s(p[0], p[1]), R = Math.max(4, w * 0.8); if (r._co) { q[0] += r._cox; q[1] += r._coy; }
     if (RINGS.some((g) => Math.hypot(g[0] - q[0], g[1] - q[1]) < (g[2] + R) * 1.1)) continue;
-    RINGS.push([q[0], q[1], R]); roundabout(q[0], q[1], R, r.std);
+    RINGS.push([q[0], q[1], R, r.std]);   // drawn once the roads and bypasses are down (6.9)
   }
 }
 // Interchanges at junctions: a roundabout; where a motorway or motor road runs through, it passes over the
@@ -5677,7 +5677,9 @@ function prepJunctionRings() {
     if (!meet.length) return;
     const host = meet.find((r) => j.on && j.on.includes(r.id)), maxW = Math.max(...meet.map(roadWidth)), top = Math.max(...meet.map((r) => r.std));
     j._gs = !!host && host.std >= 3; j._host = host ? host.id : null; j._std = top;
-    j._ringPx = Math.max(6, maxW * (j._gs ? 1.25 : 0.95)); j._ring = j._ringPx / cam.z;
+    j._ff = j._gs && meet.some((r) => r !== host && r.std >= 3);   // 6.9: two fast roads meet on slip roads alone
+    j._ringPx = Math.max(j._ff ? 13 : 6, maxW * (j._ff ? 1.9 : j._gs ? 1.25 : 0.95)); j._ring = j._ringPx / cam.z; j._hostR = host; j._arms = null;
+    if (j._gs && onScreen(j.x, j.y, 60)) j._arms = junctionArms(j, n, host, meet);
   });
 }
 function drawJunctionsUnder() {
@@ -5685,7 +5687,7 @@ function drawJunctionsUnder() {
   for (const j of S.junctions) {
     if (!j._ring || !j._gs || !onScreen(j.x, j.y, 60)) continue;
     const s = w2s(j.x, j.y), R = j._ringPx;
-    roundabout(s[0], s[1], R, j._std);
+    drawSlips(j, s, R); if (!j._ff) roundabout(s[0], s[1], R, j._std);   // 6.9
   }
 }
 function nearestOnRoad(r, x, y) {
@@ -5700,6 +5702,7 @@ function nearestOnRoad(r, x, y) {
 function drawJunctionsOver() {
   if (cam.z < 8) return false;
   for (const j of S.junctions) {
+    if (j._ring && j._gs && !j._ff && onScreen(j.x, j.y, 40)) drawOverpass(j);   // 6.9: the main road crosses on a bridge
     if (!j._ring || j._gs || !onScreen(j.x, j.y, 40)) continue;
     const s = w2s(j.x, j.y); roundabout(s[0], s[1], j._ringPx, j._std);
   }
@@ -5712,7 +5715,7 @@ function drawServiceAreas(r, w) {
   const svc = Object.keys(r.services || {}); if (!svc.length || cam.z < 2.5) return;
   const L = r._cum[r._cum.length - 1];
   svc.forEach((k, i) => {
-    const p = pointAt(r._pts, r._cum, L * (0.3 + i * 0.2)), s = w2s(p[0], p[1]), nx = -Math.sin(p[2]), ny = Math.cos(p[2]), look = SVC_LOOK[k] || SVC_LOOK.cafe;
+    const p = svcAt(r, L, 0.3 + i * 0.2), s = w2s(p[0], p[1]), nx = -Math.sin(p[2]), ny = Math.cos(p[2]), look = SVC_LOOK[k] || SVC_LOOK.cafe;
     if (cam.z < 6) { ctx.beginPath(); ctx.arc(s[0] + nx * (w / 2 + 5), s[1] + ny * (w / 2 + 5), 3, 0, 6.3); ctx.fillStyle = look.roof; ctx.fill(); ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = 1.2; ctx.stroke(); return; }
     const k2 = clamp(cam.z / 12, 0.8, 1.8);
     ctx.save(); ctx.translate(s[0], s[1]); ctx.rotate(p[2]);
@@ -5832,9 +5835,10 @@ function drawDeck(r, p0, p1, w, col, oc) {
   ctx.lineCap = 'butt';
   ctx.strokeStyle = 'rgba(30,36,44,.28)'; ctx.lineWidth = w + 6; ctx.beginPath(); ctx.moveTo(a[0] + 2.5, a[1] + 3); ctx.lineTo(b[0] + 2.5, b[1] + 3); ctx.stroke();
   ctx.strokeStyle = '#2a3440'; ctx.lineWidth = w + 5; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+  ON_DECK = true; drawRoadBody(r, [[p0, p1]], w, col, oc, false); ON_DECK = false;   // square ends, no hedges (6.9)
   ctx.lineCap = 'round';
-  drawRoadBody(r, [[p0, p1]], w, col, oc, false);
 }
+let ON_DECK = false;
 // toll points through the ages: a toll house and gate, then booths under a canopy, then an overhead gantry
 function tollEra() { const y = yNow(); return y < 1950 ? 0 : y < 2008 ? 1 : 2; }
 function drawPlaza(s, nx, ny, w, era, z) {
@@ -5845,12 +5849,12 @@ function drawPlaza(s, nx, ny, w, era, z) {
     ctx.fillStyle = '#f2c95c'; ctx.fillRect(s[0] - 1.5, s[1] - 1.5, 3, 3);
     return;
   }
-  const half = w / 2 + 5, depth = clamp(z * 0.5, 5, 12);
+  const half = w / 2 + 2.6, depth = clamp(z * 0.26, 3.2, 7);   // 6.9: smaller, with the narrower roads
   ctx.save(); ctx.translate(s[0], s[1]); ctx.rotate(Math.atan2(uy, ux));
   ctx.fillStyle = '#6a7078'; ctx.fillRect(-depth, -half, depth * 2, half * 2);
   ctx.fillStyle = '#3a4048'; ctx.fillRect(-depth * 0.35, -half - 1, depth * 0.7, half * 2 + 2);
-  const n = Math.max(2, Math.round(half / 3.5));
-  ctx.fillStyle = '#f4ecd8'; for (let i = 0; i < n; i++) { const y = -half + (i + 0.5) * (half * 2 / n); ctx.fillRect(-1.2, y - 1, 2.4, 2); }
+  const n = Math.max(2, Math.round(half / 2.6));
+  ctx.fillStyle = '#f4ecd8'; for (let i = 0; i < n; i++) { const y = -half + (i + 0.5) * (half * 2 / n); ctx.fillRect(-0.9, y - 0.8, 1.8, 1.6); }
   ctx.fillStyle = '#c0392b'; ctx.fillRect(-depth * 0.35, -half - 1, depth * 0.7, 1.2);
   ctx.restore();
 }
@@ -6816,7 +6820,7 @@ function townRoadAngles(ti, rho) {
 function bypassDisplay(r) {
   const ti = r.a, t = S.towns[ti]; if (!t) return r._an.arcs;
   const sh = townShape(ti), key = sh.key + ':' + S.roads.length + ':' + FE.length;
-  if (r._dk === key && r._disp) return r._disp;
+  if (r._bk === key && r._disp) return r._disp;
   const R = townR(t), ring = (th) => { let s = 0, n = 0; for (let d = -0.3; d <= 0.3001; d += 0.06) { s += townRAt(sh, th + d); n++; } return Math.max(s / n * 1.08 + 0.3 + 0.04 * R, (r._an.R || R) * 0.85); };
   const angs = townRoadAngles(ti, R * 0.9);
   let a0 = 0, a1 = 2 * Math.PI;
@@ -6833,7 +6837,7 @@ function bypassDisplay(r) {
   if (cur && cur.length > 2) arcs.push(cur);
   if (!arcs.length) return r._an.arcs;
   if (a1 - a0 >= 2 * Math.PI - 1e-6 && arcs.length === 1) arcs[0].push(arcs[0][0]);
-  r._disp = arcs; r._dk = key; r._bb = null;
+  r._disp = arcs; r._bk = key; r._bb = null;
   const longest = arcs.reduce((a, b) => (b.length > a.length ? b : a), arcs[0]);
   r._pts = longest; r._cum = cumLen(longest);
   return arcs;
@@ -7226,6 +7230,7 @@ const NEWS = [
   [66, '6.6', 'Towns are laid out like British towns, with your roads running in to the centre.'],
   [67, '6.7', 'A road can call at a town on the way: tap the town, then <b>Carry on past it</b>.'],
   [68, '6.8', 'The plan for a road opens with what it earns and when it pays back. Routine telegrams wait for a review of the year each January, and the Office lists the five roads that need you most.'],
+  [69, '6.9', 'From far off, a road\'s width shows its traffic and its colour shows whose it is. Big bridges are drawn as the real thing. Upgrades now widen or replace the bridges on a road: no level crossings on motor roads, no swing bridges on motorways. Old motorways have had theirs replaced for you.'],
 ];
 function newsOnce(fresh) {
   let un = [], played = false;
@@ -7509,6 +7514,371 @@ function settledFlow(hyp) {
   }
   const s = x / best.q, w = { ...best.v }; for (const k in w) if (typeof w[k] === 'number') w[k] *= s;   // the nearest step, scaled to where the two meet
   hyp.vol = x; return [best.A, w];
+}
+/* ============ VERSION 6.9: STRUCTURES ON THE UPGRADE ============ */
+// A better road needs better structures. From a motor road up there are no level crossings; motorways have no
+// opening bridges; and a transporter bridge cannot serve an arterial road. Every other bridge has to be widened.
+// So the price of an upgrade is the road plus its structures, and swapping one crossing for another shuts the road
+// for a while, unless the work is done at night for a quarter more (the company's rule is on the Roads page).
+const NO_LEVEL = 3, NO_OPENING = 4, NO_TRANSPORTER = 2;   // the first standard that may not have each
+const LIVE_WORK = 1.25;                                    // building beside traffic
+const LANE_X = 0.25, LANE_RUN = 0.35;                      // a lane more each way: share of a crossing's price, and of an estuary bridge's or tunnel's
+const newCls = (cls, std) => (cls === 'level' && std >= NO_LEVEL ? 'over' : cls === 'opening' && std >= NO_OPENING ? 'highLevel' : cls);
+
+// the structures on a road when it goes from its own standard to `to`: what is replaced, what is widened, and the price
+function structPlan(r, to, all) {
+  const P = { repl: [], widen: 0, wide: 0, cost: 0, replCost: 0 }; if (r.kind !== 'road' || !r._an) return P;
+  const add = (from, into, c) => { const x = P.repl.find((q) => q.from === from && q.into === into); if (x) { x.n++; x.cost += c; } else P.repl.push({ from, into, n: 1, cost: c }); P.replCost += c; P.cost += c; };
+  for (const c of r._an.crossings || []) {
+    const n = all && (c.cls === 'level' || c.cls === 'opening') ? (c.cls === 'level' ? 'over' : 'highLevel') : newCls(c.cls, to);
+    if (n !== c.cls) add(c.cls, n, crossCost(n, to) * LIVE_WORK);
+    else if (to > r.std && c.cls !== 'level') { const d = (crossCost(c.cls, to) - crossCost(c.cls, r.std)) * LIVE_WORK; P.widen++; P.wide += d; P.cost += d; }
+  }
+  for (const run of r._an.runs || []) {
+    const o = waterOptions(run, to);
+    if (run.kind === 'transporter') { if (to >= NO_TRANSPORTER || all) { const k = o.bridge <= o.tunnel ? 'bridge' : 'tunnel'; add('transporter', k, o[k]); } }
+    else if (to > r.std) { const d = (o[run.kind] - waterOptions(run, r.std)[run.kind]) * LIVE_WORK; P.widen++; P.wide += d; P.cost += d; }
+  }
+  return P;
+}
+// months of works, and months shut: half a month for each crossing swapped, none if the work is done at night
+function worksTime(P, night) {
+  const n = P.repl.reduce((s, x) => s + x.n, 0), big = P.repl.some((x) => x.from === 'transporter');
+  return { months: CONFIG.worksMonths + Math.min(4, Math.ceil(n / 2)) + (big ? 4 : 0), shut: night ? 0 : Math.min(2, 0.5 * n) };
+}
+const r50 = (v) => Math.round(v / 50) * 50;
+function finishPlan(r, pave, P, night) {
+  const nt = night == null ? strNight(r.owner || null) : night, st = P.cost * (nt ? STR_NIGHT_COST : 1);
+  return { pave, P, night: nt, struct: r50(st), total: r50(pave + st), ...worksTime(P, nt) };
+}
+function stdPlan(r, night) {
+  if (r.std >= STANDARDS.length - 1 || !stdAvail(r.std + 1)) return null;
+  const pave = r.len * bcpk() * r._an.avgT * (STANDARDS[r.std + 1].costMult - STANDARDS[r.std].costMult) * (0.5 + 0.5 * r.lanes) * CONFIG.stdUpgradeFactor * (r.kind === 'bypass' ? CONFIG.bypassCostFactor : 1);
+  return finishPlan(r, pave, structPlan(r, r.std + 1), night);
+}
+function lanePlan(r, night) {
+  if (r.lanes >= maxLanes(r)) return null;
+  const pave = r.len * bcpk() * r._an.avgT * STANDARDS[r.std].costMult * CONFIG.laneUpgradeFactor * (r.kind === 'bypass' ? CONFIG.bypassCostFactor : 1), P = { repl: [], widen: 0, wide: 0, cost: 0 };
+  if (r.kind === 'road') {
+    for (const c of r._an.crossings || []) if (c.cls !== 'level') { P.widen++; P.wide += crossCost(c.cls, r.std) * LANE_X; }
+    for (const run of r._an.runs || []) if (run.kind !== 'transporter') { P.widen++; P.wide += waterOptions(run, r.std)[run.kind] * LANE_RUN; }
+    P.cost = P.wide;
+  }
+  return finishPlan(r, pave, P, night);
+}
+// swap the old crossings on a road that keeps its standard
+function swapPlan(r, night) {
+  const P = structPlan(r, r.std, true); return P.repl.length ? finishPlan(r, 0, P, night) : null;
+}
+function costStd(r) { const p = stdPlan(r); return p ? p.total : null; }
+function costLanes(r) { const p = lanePlan(r); return p ? p.total : null; }
+
+// do the work (the caller has paid): used by the player, the upgrade programme, rivals and the test bots alike
+function startWorks(r, p, change) {
+  const v0 = strValue(r), wasDesign = r.limit === designSpeed(r);
+  change(); prepRoad(r); if (wasDesign) r.limit = designSpeed(r);
+  r.status = 'works'; r.sm = p.months; if (p.shut) closeRoad(r, p.shut, 'works');
+  if (p.P.cost > 0) {   // the new structures are sound, and there is more of them to look after
+    const items = strItems(r), v1 = items.reduce((s, b) => s + b.cost, 0), fresh = v1 > 0 ? clamp(p.P.replCost / LIVE_WORK / v1, 0, 1) : 0;
+    r.sh = clamp((r.sh == null ? 100 : r.sh) * (1 - fresh) + 100 * fresh, 0, 100);
+    r.sv0 = Math.max(v0, v1) / costIdx(); r.svMix = strMix(items);
+  }
+  if (p.P.repl.some((x) => x.from === 'transporter')) r.wb = S.m;   // the year of the new bridge, for its looks (p33.js)
+  refreshLinks();
+}
+function raiseStd(r, p) { startWorks(r, p, () => { r.std++; if (STANDARDS[r.std].minLanes) r.lanes = Math.max(r.lanes, STANDARDS[r.std].minLanes); }); }
+function addLane(r, p) { startWorks(r, p, () => { r.lanes++; }); }
+function swapCrossings(r, p) { startWorks(r, p, () => { r.choices = { ...r.choices }; for (const x of p.P.repl) { if (x.from === 'level') r.choices.rail = 'over'; else if (x.from === 'opening') r.choices.nav = 'high'; else r.choices.water = x.into; } }); }
+
+// ---- the page the player sees before the work starts ----
+const SW_NAME = { level: ['level crossing', 'level crossings'], opening: ['opening bridge', 'opening bridges'], transporter: ['transporter bridge', 'transporter bridges'] };
+const SW_INTO = { over: ['an overbridge', 'overbridges'], highLevel: ['a high-level bridge', 'high-level bridges'], bridge: ['a long bridge', 'long bridges'], tunnel: ['a tunnel', 'tunnels'] };
+const monthsW = (n) => (n === 0.5 ? 'two weeks' : n === 1 ? 'a month' : n === 1.5 ? 'six weeks' : `${n} months`);
+function worksPlans(r, kind) { const f = kind === 'std' ? stdPlan : kind === 'lanes' ? lanePlan : swapPlan; return [f(r, false), f(r, true)]; }
+function worksAsk(id, kind) {
+  const r = findRoad(id); if (!r || !isMine(r) || r.status !== 'open') return;
+  const [a, b] = worksPlans(r, kind); if (!a) return;
+  const P = a.P, title = kind === 'std' ? `${roadName(r)} to ${STANDARDS[r.std + 1].name.toLowerCase()}` : kind === 'lanes' ? `Widen the ${roadName(r)}` : `Replace old crossings`;
+  let h = kind === 'swap' ? `<p>On the ${esc(roadName(r))}.</p>` : '';
+  h += a.pave ? row(kind === 'lanes' ? `A lane more each way, ${fmtKm(r.len)}` : `The road, ${fmtKm(r.len)}`, fmtMoney(a.pave)) : '';
+  for (const x of P.repl) h += row(`${x.n === 1 ? 'One' : x.n} ${SW_NAME[x.from][x.n === 1 ? 0 : 1]} ${x.n === 1 ? 'becomes' : 'become'} ${SW_INTO[x.into][x.n === 1 ? 0 : 1]}`, fmtMoney(x.cost));
+  if (P.widen) h += row(`${P.widen === 1 ? 'One bridge' : P.widen + ' bridges and tunnels'} widened`, fmtMoney(P.wide));
+  const saves = P.repl.reduce((s, x) => s + x.n * (x.from === 'level' ? CONFIG.delays.levelCrossing : x.from === 'opening' ? CONFIG.delays.opening : CONFIG.delays.transporter), 0);
+  if (saves) h += row('Saves every driver', `<b>${saves} minutes</b>`);
+  h += row('Works', `${a.months} months at ${CONFIG.worksSpeedCap} mph`);
+  h += a.shut ? `<p class="note">Swapping crossings by day shuts the road for ${monthsW(a.shut)}. Working at night keeps it open but makes the structures a quarter dearer.</p>` : '';
+  const go = (p, lab, n) => ({ label: `${lab}<br>${fmtMoney(p.total)}`, act: 'worksGo', v: `${kind}|${n}|${r.id}`, pri: n === (S.strNight ? 1 : 0) || !a.shut });
+  const btns = [{ label: 'Cancel', act: 'closeModal' }]; if (a.shut) btns.push(go(a, `Shut ${monthsW(a.shut)}`, 0), go(b, 'Work at night', 1)); else btns.push(go(a, 'Start work', 0));
+  showModal(esc(title), h, btns);
+}
+function worksGo(v) {
+  const [kind, night, id] = v.split('|'), r = findRoad(id); closeModal(); if (!r || r.status !== 'open') return;
+  const p = worksPlans(r, kind)[+night]; if (!p || !spend(p.total)) return;
+  r.cost += p.total; sfx('stamp'); (kind === 'std' ? raiseStd : kind === 'lanes' ? addLane : swapCrossings)(r, p);
+  toast(kind === 'std' ? `Upgrading the ${roadName(r)} to ${STANDARDS[r.std].name}. Done in ${p.months} months.` : kind === 'lanes' ? `Widening the ${roadName(r)} to ${r.lanes * 2} lanes.` : `Work has started on the new crossings of the ${roadName(r)}.`, 'good');
+  if (UI.panel && UI.panel.type === 'road') renderPanel(true);
+}
+// on the road's page, when a road below the limit still has crossings worth swapping
+function swapHTML(r) {
+  if (r.kind !== 'road') return ''; const p = swapPlan(r); if (!p) return '';
+  const list = p.P.repl.map((x) => `${x.n} ${SW_NAME[x.from][x.n === 1 ? 0 : 1]}`).join(', ');
+  return btn(`Replace ${list} <small>${fmtMoney(p.total)}</small>`, 'swapAsk', { id: r.id }, 'full', r.status !== 'open');
+}
+const V69_ACTIONS = { worksGo: (d) => worksGo(d.v), swapAsk: (d) => worksAsk(d.id, 'swap') };
+/* ============ VERSION 6.9: THE MAP AT A DISTANCE ============ */
+// From far off, a road is a line: its width says how much traffic it carries, its colour whose it is. A few pale
+// dashes drift along the busy ones. Close up it becomes a road, no wider than it need be to show what it is.
+const MY_COL = '#a3291f';                           // your roads, on the map and in the league table
+const FAR_Z = 3.2, NEAR_Z = 4.6;                    // all line below the first, all road above the second
+const farMix = () => clamp((cam.z - FAR_Z) / (NEAR_Z - FAR_Z), 0, 1);
+function isFar() { return cam.z < (FAR_Z + NEAR_Z) / 2; }
+// the busiest roads of the day set the scale, so the picture is as clear in 1910 as in 2020
+let FLOW_REF = [-1, 1];
+function flowRef() {
+  if (FLOW_REF[0] === S.m && FLOW_REF[2] === S.roads.length) return FLOW_REF[1];
+  const v = S.roads.map((r) => (r.cars || 0) + (r.lorries || 0)).sort((a, b) => b - a), top = v[Math.floor(v.length * 0.04)] || 1;
+  FLOW_REF = [S.m, Math.max(2500, top), S.roads.length]; return FLOW_REF[1];
+}
+function flowW(veh) { const k = Math.sqrt(clamp(veh / flowRef(), 0, 1.3)), zoom = clamp(0.62 + cam.z * 0.22, 0.7, 1.35); return (1.1 + 5.2 * k) * zoom; }
+function nearW(r) { const z = cam.z; return (2.9 + r.lanes * 0.95 + r.std * 0.25) * (z < 8 ? 0.72 + (z - 4) * 0.075 : z < 20 ? 1.02 + (z - 8) * 0.045 : 1.56 + (z - 20) * 0.045); }
+function roadWidth(r) { const m = farMix(); if (m >= 1) return nearW(r); const f = flowW((r.cars || 0) + (r.lorries || 0)); return m <= 0 ? f : f + (nearW(r) - f) * m; }
+function farCol(r) { return isMine(r) ? MY_COL : ownerCol(r); }
+
+// one road as a line, link by link, so a road that empties at a junction gets thinner there
+function drawFarRoad(r, arcs, w, flat, sel) {
+  const lv = r.lv, links = r.kind === 'road' && r._links && r._links.length > 1 && lv && lv.length === r._links.length ? r._links : null, veh = (r.cars || 0) + (r.lorries || 0);
+  const parts = links ? links.map((L) => [slicePtsC(r, L), flowW(lv[L.k] * veh / Math.max(1, r.cars + 2 * r.lorries))]) : arcs.map((a) => [a, w]);
+  const col = flat ? capCol(r) : farCol(r), shut = !isOpen(r);
+  for (const [P, x] of parts) { linePath(P); ctx.strokeStyle = 'rgba(255,250,238,.92)'; ctx.lineWidth = x + (cam.z < 0.9 ? 1 : 1.8); ctx.stroke(); }
+  for (const [P, x] of parts) { linePath(P); ctx.globalAlpha = shut ? 0.45 : 1; ctx.strokeStyle = col; ctx.lineWidth = x; ctx.stroke(); ctx.globalAlpha = 1; }
+}
+function slicePtsC(r, L) { const k = L.s0.toFixed(2) + ':' + L.s1.toFixed(2); r._sl = r._sl && r._sl.n === r._pts.length ? r._sl : { n: r._pts.length, m: {} }; return r._sl.m[k] || (r._sl.m[k] = slicePts(r._pts, r._cum, L.s0, L.s1)); }
+// traffic at a distance: pale dashes that drift along your own busier roads
+function drawFlow(r) {
+  if (cam.z < 1 || !isMine(r) || !isOpen(r) || !r._pts) return;
+  const veh = (r.cars || 0) + (r.lorries || 0), k = clamp(veh / flowRef(), 0, 1); if (k < 0.12) return;
+  const w = flowW(veh), t = (UI.running && UI.speed ? performance.now() / 1000 : UI.flowT || 0); UI.flowT = t;
+  const gap = 26 - 14 * k; ctx.save(); ctx.lineCap = 'round'; ctx.setLineDash([0.1, gap]); ctx.strokeStyle = 'rgba(255,252,242,.95)'; ctx.lineWidth = clamp(w * 0.42, 1.1, 2.2);
+  const off = w >= 4 ? w * 0.24 : 0;
+  for (const sd of off ? [-1, 1] : [1]) { const P = scrPts(r._pts); ctx.lineDashOffset = -sd * ((t * (7 + 6 * cam.z)) % gap); strokePts(off ? offPts(P, sd * off) : P); }
+  ctx.restore();
+}
+
+// ---- close up ----
+// how many of a link's vehicles to draw: never nose to tail along the whole road
+function thinDots(r, links) {
+  const out = []; for (const Lk of links) { let n = 0; for (const d of r._dots) if (d.k === Lk.k) n++; out[Lk.k] = Math.max(1, Math.ceil(n * 13 / Math.max(13, (Lk.s1 - Lk.s0) * cam.z))); } return out;
+}
+// where a road meets a town that has a bypass, it ends at the bypass and the town street carries on from there
+function bypassOf(i) { if (UI._bpM !== S.m || UI._bpN !== S.roads.length) { UI._bp = new Map(); for (const r of S.roads) if (r.kind === 'bypass' && r.status !== 'act' && r.status !== 'build') UI._bp.set(r.a, r); UI._bpM = S.m; UI._bpN = S.roads.length; } return UI._bp.get(i) || null; }
+function townMeet(r, end) {
+  const n = end ? r.b : r.a; if (!isTownNode(n)) return 0;
+  const by = bypassOf(n), key = (by ? by._bk : 'x') + ':' + townR(S.towns[n]).toFixed(2), c = end ? '_mb' : '_ma';
+  if (r[c] && r[c][0] === key) return r[c][1];
+  let d = townR(S.towns[n]) * 0.82;
+  if (by) {   // the first place, from the centre out, where the road crosses the line of the bypass
+    const arcs = bypassDisplay(by), L = r._cum[r._cum.length - 1], step = 0.12, far = Math.min(L * 0.45, townR(S.towns[n]) * 2.6 + 3);
+    let best = null; for (let s = 0.3; s < far; s += step) { const p = pointAt(r._pts, r._cum, end ? L - s : s); for (const a of arcs) for (let k = 0; k < a.length; k += 2) { const q = Math.hypot(a[k][0] - p[0], a[k][1] - p[1]); if (!best || q < best[0]) best = [q, s]; } }
+    if (best && best[0] < 0.35) d = best[1];
+  }
+  r[c] = [by ? by._bk + ':' + townR(S.towns[n]).toFixed(2) : key, d]; return d;
+}
+
+// ---- interchanges ----
+// the ways out of a junction: the main road's line, and each road that joins it
+function junctionArms(j, n, host, meet) {
+  const q = nearestOnRoad(host, j.x, j.y); if (!q) return null; const arms = [];
+  for (const r of meet) { if (r === host || !r._cum) continue; const L = r._cum[r._cum.length - 1], at = Math.min(L, 26 / cam.z); for (const end of [0, 1]) if ((end ? r.b : r.a) === n) { const p = pointAt(r._pts, r._cum, end ? L - at : at), d = Math.hypot(p[0] - j.x, p[1] - j.y) || 1; arms.push([(p[0] - j.x) / d, (p[1] - j.y) / d, r]); } }
+  return { h: [Math.cos(q[2]), Math.sin(q[2])], arms };
+}
+function drawSlips(j, s, R) {
+  const A = j._arms; if (!A) return; const w = roadWidth(j._hostR), h = A.h, col = STANDARDS[j._hostR.std].col, lw = clamp(w * 0.3, 1.6, 4); ctx.save(); ctx.lineCap = 'round';
+  if (j._ff) {   // a slip each way from the joining road, meeting the main road at a slant
+    for (const [bx, by] of A.arms) {
+      for (const pass of [0, 1]) for (const sd of [-1, 1]) {
+        ctx.beginPath(); ctx.moveTo(s[0] + bx * R * 1.08, s[1] + by * R * 1.08); ctx.quadraticCurveTo(s[0] + bx * R * 0.3, s[1] + by * R * 0.3, s[0] + h[0] * R * 1.5 * sd, s[1] + h[1] * R * 1.5 * sd);
+        ctx.strokeStyle = pass ? col : '#fffaf0'; ctx.lineWidth = pass ? lw : lw + 2.2; ctx.stroke();
+      }
+    }
+  } else {       // a diamond: four slips down to the roundabout
+    const n = [-h[1], h[0]], D = R + w * 1.7;
+    for (const pass of [0, 1]) for (const a of [-1, 1]) for (const b of [-1, 1]) {
+      ctx.beginPath(); ctx.moveTo(s[0] + h[0] * D * a + n[0] * w * 0.4 * b, s[1] + h[1] * D * a + n[1] * w * 0.4 * b); ctx.quadraticCurveTo(s[0] + h[0] * R * 0.9 * a + n[0] * w * 0.55 * b, s[1] + h[1] * R * 0.9 * a + n[1] * w * 0.55 * b, s[0] + h[0] * R * 0.35 * a + n[0] * R * 0.92 * b, s[1] + h[1] * R * 0.35 * a + n[1] * R * 0.92 * b);
+      ctx.strokeStyle = pass ? col : '#fffaf0'; ctx.lineWidth = pass ? lw * 0.8 : lw * 0.8 + 2; ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+function drawOverpass(j) {
+  const A = j._arms; if (!A) return; const s = w2s(j.x, j.y), h = A.h, n = [-h[1], h[0]], w = roadWidth(j._hostR), o = w / 2 + 1.6, l = j._ringPx * 0.95; ctx.strokeStyle = '#2a3440'; ctx.lineWidth = 1.3;
+  for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s[0] - h[0] * l + n[0] * o * sd, s[1] - h[1] * l + n[1] * o * sd); ctx.lineTo(s[0] + h[0] * l + n[0] * o * sd, s[1] + h[1] * l + n[1] * o * sd); ctx.stroke(); }
+}
+/* ============ VERSION 6.9: THE BIG BRIDGES ============ */
+// Every estuary bridge is drawn as the kind of bridge that would have been built there and then: steel trusses and
+// great cantilevers before the First World War and just after, arches between the wars, suspension bridges from the
+// 1930s, cable-stayed bridges from the late 1980s. On the map they are drawn as an old bird's-eye view: the deck lies
+// on its true line and the towers stand up from it. The road's page has the same bridge in elevation.
+function bridgeYear(r) { return yearOf(r.wb != null ? r.wb : r.built || 0); }
+function bridgeType(km, y) {
+  if (km < 0.35) return y < 1925 ? 'truss' : y < 1955 ? 'arch' : 'girder';
+  if (km < 0.9) return y < 1930 ? 'truss' : y < 1965 ? 'arch' : y < 1990 ? 'girder' : 'cable';
+  return y < 1932 ? 'cantilever' : y < 1988 ? 'suspension' : 'cable';
+}
+const BR_NAME = { truss: 'Steel truss bridge', arch: 'Steel arch bridge', girder: 'Steel girder bridge', cantilever: 'Cantilever bridge', suspension: 'Suspension bridge', cable: 'Cable-stayed bridge', transporter: 'Transporter bridge', tunnel: 'Tunnel' };
+// length of the great spans, in km; the rest of a long crossing is approach viaduct
+const BR_MAIN = { truss: 0.5, arch: 0.6, girder: 0.6, cantilever: 1.6, suspension: 2.2, cable: 1.6 };
+// the longest single span, in metres
+function mainSpan(type, km, y) {
+  const M = Math.min(km, BR_MAIN[type] || 1), s = { truss: 0.28, arch: 0.75, girder: 0.3, cantilever: 0.34, suspension: 0.6, cable: 0.5 }[type] || 0.5;
+  const cap = type === 'suspension' ? (y < 1945 ? 750 : y < 1970 ? 1000 : 1400) : type === 'cantilever' ? 520 : type === 'arch' ? 300 : type === 'cable' ? (y < 2000 ? 450 : 650) : type === 'truss' ? 150 : 190;
+  return Math.max(40, Math.round(Math.min(cap, M * 1000 * s) / 10) * 10);
+}
+const BR_COL = { truss: '#4a5a52', arch: '#3f6d59', girder: '#59646c', cantilever: '#9a3f2e', suspension: '#5d6b75', cable: '#f1ede2', transporter: '#4a5a52' };
+const TOWERS = { suspension: [0.2, 0.8], cantilever: [0.2, 0.5, 0.8], cable: [0.25, 0.75], transporter: [0.05, 0.95] };
+
+// One side of the bridge above the deck. P(t, h) gives the point a share t of the way along the great spans and h
+// pixels up; `px` is their length in pixels, `H` the height of the towers, `lw` a line width.
+function brSide(g, type, P, px, H, lw) {
+  const line = (...q) => { g.beginPath(); q.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.stroke(); };
+  g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = BR_COL[type];
+  if (type === 'suspension') {
+    const [a, b] = TOWERS.suspension, sag = 0.1, c = '#39444d', cab = (t) => (t < a ? H * Math.pow(t / a, 1.35) : t > b ? H * Math.pow((1 - t) / (1 - b), 1.35) : H * (sag + (1 - sag) * Math.pow((t - (a + b) / 2) / ((b - a) / 2), 2)));
+    g.strokeStyle = c; g.lineWidth = Math.max(0.5, lw * 0.4); g.globalAlpha *= 0.75;
+    if (px > 60) { const n = Math.floor(px / 6); g.beginPath(); for (let k = 1; k < n; k++) { const t = k / n; if (Math.abs(t - a) < 0.012 || Math.abs(t - b) < 0.012) continue; const p = P(t, 0), q = P(t, cab(t)); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); } g.stroke(); }
+    g.globalAlpha /= 0.75; g.lineWidth = lw; g.beginPath(); const n = Math.max(16, Math.round(px / 6)); for (let k = 0; k <= n; k++) { const p = P(k / n, cab(k / n)); k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); } g.stroke();
+  } else if (type === 'cable') {
+    g.strokeStyle = '#47545e'; g.lineWidth = Math.max(0.5, lw * 0.5); const n = clamp(Math.round(px / 14), 4, 11);
+    for (const [t, l, m] of [[TOWERS.cable[0], 0.24, 0.243], [TOWERS.cable[1], 0.243, 0.24]]) { g.beginPath(); for (let k = 1; k <= n; k++) { const top = P(t, H * (0.62 + 0.34 * k / n)), x = P(t - l * k / n, 0), y = P(t + m * k / n, 0); g.moveTo(x[0], x[1]); g.lineTo(top[0], top[1]); g.lineTo(y[0], y[1]); } g.stroke(); }
+  } else if (type === 'cantilever') {
+    for (const t of TOWERS.cantilever) {
+      const arm = 0.128, w = 0.028; g.lineWidth = lw * 1.25;
+      line(P(t - arm, H * 0.13), P(t - w * 0.6, H), P(t + w * 0.6, H), P(t + arm, H * 0.13)); line(P(t - w, 0), P(t - w * 0.6, H)); line(P(t + w, 0), P(t + w * 0.6, H)); line(P(t - arm, H * 0.13), P(t - arm, 0)); line(P(t + arm, H * 0.13), P(t + arm, 0));
+      if (px > 46) { g.lineWidth = Math.max(0.5, lw * 0.6); line(P(t - w, 0), P(t + w * 0.6, H)); line(P(t + w, 0), P(t - w * 0.6, H)); for (const sd of [-1, 1]) { line(P(t + sd * w, 0), P(t + sd * arm * 0.52, H * 0.55), P(t + sd * arm * 0.52, 0), P(t + sd * arm, H * 0.13)); } }
+    }
+    if (px > 30) { g.lineWidth = lw * 0.8; for (const [a, b] of [[0.328, 0.372], [0.628, 0.672]]) line(P(a, 0), P(a, H * 0.13), P(b, H * 0.13), P(b, 0)); }
+  } else if (type === 'arch') {
+    const n = Math.max(8, Math.round(px / 6)), f = (t) => H * (1 - Math.pow(2 * t - 1, 2)); g.lineWidth = lw * 1.5; g.beginPath(); for (let k = 0; k <= n; k++) { const p = P(k / n, f(k / n)); k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); } g.stroke();
+    if (px > 24) { g.lineWidth = Math.max(0.5, lw * 0.5); g.beginPath(); for (let k = 1; k < n; k++) { const p = P(k / n, 0), q = P(k / n, f(k / n)); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); } g.stroke(); }
+  } else if (type === 'truss' || type === 'swing') {
+    const n = Math.max(3, Math.round(px / (H * 1.25))), top = (t) => (type === 'swing' ? H * (1 - 0.65 * Math.abs(2 * t - 1)) : H);
+    g.lineWidth = lw; g.beginPath(); const s = P(0, 0); g.moveTo(s[0], s[1]); for (let k = 1; k < n; k++) { const p = P(k / n, top(k / n)); g.lineTo(p[0], p[1]); } const e = P(1, 0); g.lineTo(e[0], e[1]); g.stroke();
+    g.lineWidth = Math.max(0.5, lw * 0.6); g.beginPath(); for (let k = 1; k < n; k++) { const p = P(k / n, 0), q = P(k / n, top(k / n)); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); const d = k < n / 2 ? 1 : k > n / 2 ? -1 : 0; if (d && k + d > 0 && k + d < n) { const z = P((k + d) / n, 0); g.lineTo(z[0], z[1]); } } g.stroke();   // Pratt: the diagonals lean towards mid-span
+  }
+}
+// towers: two legs, one either side of the deck, tied together. PL and PR are the two sides' point functions; `dn` how far the legs go down to the water
+function brTowers(g, type, PL, PR, H, dn, lw) {
+  const T = TOWERS[type]; if (!T || type === 'cantilever') return;
+  const col = type === 'cable' ? '#ece7da' : type === 'transporter' ? BR_COL.transporter : '#8b979e', edge = '#2f3a42';
+  for (const t of T) {
+    const legs = [PL, PR].map((P) => [P(t, -dn), P(t, H)]), peak = type === 'cable' ? [(legs[0][1][0] + legs[1][1][0]) / 2, (legs[0][1][1] + legs[1][1][1]) / 2] : null;
+    for (const pass of [0, 1]) {
+      g.strokeStyle = pass ? col : edge; g.lineCap = 'butt';
+      g.lineWidth = lw + (pass ? 0 : 1.4); for (const [p, q] of legs) { const e = peak || q; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(e[0], e[1]); g.stroke(); }
+      if (!peak) { g.lineWidth = lw * 0.8 + (pass ? 0 : 1.2); for (const h of [0.55, 0.97]) { const p = PL(t, H * h), q = PR(t, H * h); g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); } }
+    }
+  }
+}
+
+// ---- on the map ----
+// where the great spans lie on a crossing, in screen pixels: the middle, never too small to see
+function brPlace(run, r) {
+  const a = w2s(run.p0[0], run.p0[1]), b = w2s(run.p1[0], run.p1[1]), dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); if (L < 9) return null;
+  const y = bridgeYear(r), type = run.kind === 'transporter' ? 'transporter' : bridgeType(run.km, y), want = type === 'transporter' ? L : Math.max(BR_MAIN[type] * cam.z, Math.min(L * (type === 'truss' || type === 'arch' || type === 'girder' ? 0.7 : 0.94), 34 + cam.z * 6)), f = Math.min(1, want / L), px = L * f;
+  const t0 = (1 - f) / 2, A = [a[0] + dx * t0, a[1] + dy * t0], ux = dx / L, uy = dy / L, k = { suspension: 0.25, cantilever: 0.21, cable: 0.34, arch: 0.3, truss: 0.14, transporter: 0.55 }[type] || 0;
+  const H = clamp(px * k, type === 'truss' ? 4 : 7, type === 'truss' ? 13 : type === 'transporter' ? 28 : 64);
+  // the side nearer the viewer is lower on the screen
+  const n = Math.abs(ux) < 1e-6 && Math.abs(uy) < 1e-6 ? [0, 1] : [-uy, ux], near = n[1] >= 0 ? n : [-n[0], -n[1]];
+  return { a, b, L, A, px, H, type, ux, uy, near, P: (sd, hw) => (t, h) => [A[0] + ux * px * t + near[0] * hw * sd, A[1] + uy * px * t + near[1] * hw * sd - h] };
+}
+const brLw = () => clamp(0.55 + cam.z * 0.055, 0.8, 2);
+function brHw(w) { return w / 2 + 1.6; }
+// under the traffic: shadow, piers, the far side
+function drawBridgeUnder(run, w, r) {
+  const G = brPlace(run, r); if (!G) return null; const hw = brHw(w), dn = clamp(cam.z * 0.4, 1.5, 9);
+  ctx.save(); ctx.lineCap = 'butt';
+  ctx.strokeStyle = 'rgba(20,50,72,.22)'; ctx.lineWidth = w + 3; ctx.beginPath(); ctx.moveTo(G.a[0] + dn * 0.7, G.a[1] + dn * 1.3); ctx.lineTo(G.b[0] + dn * 0.7, G.b[1] + dn * 1.3); ctx.stroke();
+  if (cam.z >= 3) {   // approach piers, standing in the water on the near side
+    const step = clamp(cam.z * 0.6, 9, 24), n = Math.floor(G.L / step), t0 = (G.L - G.px) / 2, towers = TOWERS[G.type] || null;
+    ctx.strokeStyle = '#6d7276'; ctx.lineWidth = clamp(cam.z * 0.12, 1.2, 3.2); ctx.beginPath();
+    for (let k = 1; k < n; k++) { const s = k * G.L / n, inside = s > t0 && s < t0 + G.px; if (inside && towers) continue; const x = G.a[0] + G.ux * s + G.near[0] * hw, y = G.a[1] + G.uy * s + G.near[1] * hw; ctx.moveTo(x, y - 0.5); ctx.lineTo(x, y + dn); }
+    ctx.stroke();
+    if (G.type === 'cantilever') { ctx.lineWidth *= 1.6; ctx.strokeStyle = '#8a8272'; ctx.beginPath(); for (const t of TOWERS.cantilever) for (const o of [-0.024, 0.024]) { const p = G.P(1, hw)(t + o, 0); ctx.moveTo(p[0], p[1]); ctx.lineTo(p[0], p[1] + dn); } ctx.stroke(); }
+  }
+  if (G.type !== 'girder' && G.type !== 'transporter') brSide(ctx, G.type, G.P(-1, hw), G.px, G.H, brLw());
+  ctx.restore(); return G;
+}
+// over the traffic: the near side and the towers
+function drawBridgeOver(run, w, r) {
+  const G = brPlace(run, r); if (!G || G.type === 'girder') return; const hw = brHw(w), dn = clamp(cam.z * 0.4, 1.5, 9), lw = brLw(), PL = G.P(-1, hw), PR = G.P(1, hw);
+  ctx.save();
+  if (G.type === 'transporter') return void (drawTransporter(G, w, hw, dn, lw, r), ctx.restore());
+  brTowers(ctx, G.type, PL, PR, G.H, dn, clamp(cam.z * 0.16, 1.2, 4));
+  brSide(ctx, G.type, PR, G.px, G.H, lw);
+  ctx.restore();
+}
+function drawTransporter(G, w, hw, dn, lw, r) {
+  const PL = G.P(-1, Math.max(3, hw)), PR = G.P(1, Math.max(3, hw)), H = G.H; brTowers(ctx, 'transporter', PL, PR, H, 2, Math.max(1.4, lw * 1.3));
+  ctx.strokeStyle = BR_COL.transporter; ctx.lineWidth = lw * 1.2;
+  for (const P of [PL, PR]) { for (const h of [H, H * 0.86]) { const p = P(0, h), q = P(1, h); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); } }
+  const f = 0.1 + 0.8 * (Math.sin(performance.now() / 1600) + 1) / 2, c = G.P(0, 0)(f, 3), t = G.P(0, 0)(f, H * 0.86); ctx.lineWidth = 0.8; ctx.strokeStyle = '#2a3440';
+  for (const o of [-3, 3]) { ctx.beginPath(); ctx.moveTo(t[0], t[1]); ctx.lineTo(c[0] + o, c[1]); ctx.stroke(); }
+  ctx.fillStyle = STANDARDS[r.std].col; ctx.fillRect(c[0] - 4, c[1] - 2, 8, 4); ctx.strokeRect(c[0] - 4, c[1] - 2, 8, 4);
+}
+function drawBridgesOver(r) {
+  if (r.kind !== 'road' || cam.z < 1.2 || !r._an || !r._an.runs.length || !(r.status === 'open' || r.status === 'works') || roadFaded(r) || mapView() === 'traffic') return;
+  const w = roadWidth(r); for (const run of r._an.runs) if (run.kind !== 'tunnel' && onScreen((run.p0[0] + run.p1[0]) / 2, (run.p0[1] + run.p1[1]) / 2, 60 + run.km * cam.z)) drawBridgeOver(run, w, r);
+}
+// lesser bridges, up close: a truss on a major river, a swing bridge, tall arches for a high-level bridge
+function drawSmallBridge(c, w) {
+  const s = w2s(c.x, c.y), ux = Math.cos(c.ang), uy = Math.sin(c.ang), n = [-uy, ux], near = n[1] >= 0 ? n : [-n[0], -n[1]], px = clamp(cam.z * (c.cls === 'highLevel' ? 1.5 : 1.2), 13, 34), hw = brHw(w) - 0.4, H = clamp(px * 0.24, 4, 8), dn = clamp(cam.z * 0.4, 3, 8), lw = clamp(cam.z * 0.05, 0.8, 1.5);
+  const P = (sd) => (t, h) => [s[0] + ux * px * (t - 0.5) + near[0] * hw * sd, s[1] + uy * px * (t - 0.5) + near[1] * hw * sd - h];
+  ctx.save(); const R = P(1), L = P(-1);
+  if (c.cls === 'opening') { const m = R(0.5, 0); ctx.fillStyle = '#8a8272'; ctx.strokeStyle = '#4d483e'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.ellipse(m[0], m[1] + dn * 0.5, 4, 3, 0, 0, 6.3); ctx.fill(); ctx.stroke(); }
+  if (c.cls === 'highLevel') {
+    ctx.strokeStyle = '#7d7566'; ctx.lineWidth = lw * 1.6; for (const t of [0.08, 0.36, 0.64, 0.92]) { const p = R(t, 0); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(p[0], p[1] + dn * 1.4); ctx.stroke(); }
+    ctx.lineWidth = lw; for (let k = 0; k < 3; k++) { ctx.beginPath(); for (let i = 0; i <= 6; i++) { const u = i / 6, p = R(0.08 + 0.28 * (k + u), -dn * 0.95 * (1 - Math.sin(Math.PI * u)) - 0.5); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); } ctx.stroke(); }
+    ctx.strokeStyle = '#4d483e'; ctx.lineWidth = lw; for (const Q of [L, R]) { const a = Q(0, 0), b = Q(1, 0); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
+  } else for (const Q of [L, R]) brSide(ctx, c.cls === 'opening' ? 'swing' : 'truss', Q, px, H, lw);
+  ctx.restore();
+}
+BR_COL.swing = '#4a5a52';
+
+// ---- on the road's page: the bridge in elevation ----
+function mainCrossing(r) {
+  if (r.kind !== 'road' || !r._an) return null; const big = (r._an.runs || []).slice().sort((a, b) => b.km - a.km)[0]; if (!big) return null;
+  const y = bridgeYear(r), type = big.kind === 'bridge' ? bridgeType(big.km, y) : big.kind; return { run: big, y, type, span: big.kind === 'bridge' ? mainSpan(type, big.km, y) : 0 };
+}
+function bridgeHTML(r) {
+  const m = mainCrossing(r); if (!m) return ''; const km = m.run.km < 1 ? `${Math.round(m.run.km * 1000 / 50) * 50} m` : `${m.run.km.toFixed(1)} km`, live = r.status === 'open' || r.status === 'works';
+  return `<div class="sec"><h4>${esc((m.run.name || 'The crossing').replace(/^./, (c) => c.toUpperCase()))}</h4><canvas class="brpic" data-type="${m.type}" data-km="${m.run.km}" data-y="${m.y}" width="600" height="190"></canvas><div class="note">${m.type === 'girder' && m.y >= 1962 ? 'Steel box girder bridge' : BR_NAME[m.type]}, ${km} long${m.span ? `, with a main span of ${m.span} m` : ''}. ${live ? `Opened ${m.y}.` : ''}</div></div>`;
+}
+function paintBridgePics() { document.querySelectorAll('canvas.brpic').forEach((c) => { if (!c._done) { c._done = 1; bridgeElevation(c, c.dataset.type, +c.dataset.km, +c.dataset.y); } }); }
+function bridgeElevation(c, type, km, y) {
+  const g = c.getContext('2d'), W2 = 300, H2 = 95; g.setTransform(c.width / W2, 0, 0, c.height / H2, 0, 0);
+  const sky = g.createLinearGradient(0, 0, 0, 70); sky.addColorStop(0, '#dfe8e6'); sky.addColorStop(1, '#f4ecd6'); g.fillStyle = sky; g.fillRect(0, 0, W2, H2);
+  const rnd = srand(Math.round(km * 100) + y); g.fillStyle = '#c6cfae'; g.beginPath(); g.moveTo(0, 68); for (let x = 0; x <= W2; x += 10) g.lineTo(x, 60 - 7 * Math.sin(x / 41 + rnd()) - 4 * rnd()); g.lineTo(W2, 72); g.lineTo(0, 72); g.closePath(); g.fill();
+  const water = 76, deck = 60; g.fillStyle = '#9fc2d1'; g.fillRect(0, water - 6, W2, H2); g.strokeStyle = 'rgba(70,118,142,.45)'; g.lineWidth = 0.7;
+  for (let k = 0; k < 16; k++) { const x = rnd() * W2, yy = water + rnd() * 16; g.beginPath(); g.moveTo(x, yy); g.lineTo(x + 10 + rnd() * 16, yy); g.stroke(); }
+  g.fillStyle = '#d9cfa8'; g.strokeStyle = '#8b7d55'; g.lineWidth = 0.8;
+  for (const sd of [0, 1]) { const X = (v) => (sd ? W2 - v : v); g.beginPath(); g.moveTo(X(0), deck); g.lineTo(X(20), deck); g.quadraticCurveTo(X(30), water, X(44), water + 4); g.lineTo(X(0), H2); g.closePath(); g.fill(); g.stroke(); }
+  if (type === 'tunnel') { g.strokeStyle = '#2a3440'; g.lineWidth = 6; g.beginPath(); g.moveTo(10, deck); g.quadraticCurveTo(60, 90, 150, 90); g.quadraticCurveTo(240, 90, 290, deck); g.stroke(); g.strokeStyle = '#f4ecd8'; g.lineWidth = 3; g.setLineDash([6, 4]); g.stroke(); g.setLineDash([]); return; }
+  const main = BR_MAIN[type] || 1, f = type === 'transporter' ? 0.8 : clamp(main / Math.max(km, 0.01), 0.52, 0.86), px = W2 * f, x0 = (W2 - px) / 2, P = (o) => (t, h) => [x0 + px * t + o, deck - h - o * 0.35], H = { suspension: 45, cantilever: 38, cable: 50, arch: 36, truss: 15, transporter: 44 }[type] || 0;
+  if (type !== 'transporter') {
+    g.strokeStyle = '#8a8272'; g.lineWidth = 2.6; const n = Math.round(W2 / 15); for (let k = 2; k < n - 1; k++) { const x = k * 15, inside = x > x0 + 4 && x < x0 + px - 4; if (inside && type !== 'truss' && type !== 'girder') continue; if (inside && k % 3) continue; g.beginPath(); g.moveTo(x, deck + 2); g.lineTo(x, water + 2); g.stroke(); }
+    if (type === 'cantilever') { g.lineWidth = 5; for (const t of TOWERS.cantilever) for (const o of [-0.026, 0.026]) { const p = P(0)(t + o, 0); g.beginPath(); g.moveTo(p[0], deck); g.lineTo(p[0], water + 3); g.stroke(); } }
+    if (H) brSide(g, type, P(3), px, H, 1.1);
+  }
+  g.fillStyle = '#4a525c'; if (type !== 'transporter') { g.fillRect(12, deck - 0.5, W2 - 24, type === 'girder' ? 5 : 3); g.fillStyle = '#f4ecd8'; g.fillRect(12, deck - 1.6, W2 - 24, 1.1); }
+  if (TOWERS[type] && type !== 'cantilever') brTowers(g, type, P(3), P(0), H, water - deck + 2, 3.2);
+  if (type === 'transporter') { g.strokeStyle = BR_COL.transporter; g.lineWidth = 1.6; for (const h of [H, H - 5]) { const a = P(0)(0, h), b = P(0)(1, h); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); } const a = P(0)(0.4, H - 5); g.lineWidth = 0.8; for (const o of [-7, 7]) { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(a[0] + o, deck + 4); g.stroke(); } g.fillStyle = '#b57a2b'; g.fillRect(a[0] - 9, deck + 4, 18, 5); }
+  else if (H) brSide(g, type, P(0), px, H, 1.5);
+  g.strokeStyle = 'rgba(34,28,21,.55)'; g.lineWidth = 1; g.strokeRect(0.5, 0.5, W2 - 1, H2 - 1);
+}
+
+// services stand on land: move along the road off any bridge
+function svcAt(r, L, f) {
+  for (let k = 0; k < 14; k++) { const u = f + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.05; if (u < 0.08 || u > 0.92) continue; const p = pointAt(r._pts, r._cum, L * u); if (r.kind !== 'road' || !(r._an.runs || []).some((q) => distToSeg(p[0], p[1], q.p0[0], q.p0[1], q.p1[0], q.p1[1]) < 0.4)) return p; }
+  return pointAt(r._pts, r._cum, L * f);
 }
 
 /* =============================== SOUND ============================== */
@@ -8144,7 +8514,7 @@ function partialPath(pts, cum, s0, s1) {
   for (let i = 1; i < pts.length; i++) if (cum[i] > s0 && cum[i] < s1) { const s = w2s(pts[i][0], pts[i][1]); ctx.lineTo(s[0], s[1]); }
   const b = pointAt(pts, cum, s1), sb = w2s(b[0], b[1]); ctx.lineTo(sb[0], sb[1]);
 }
-function roadWidth(r) { return (2.2 + r.lanes * 1.6 + r.std * 0.5) * clamp(cam.z / 6, 0.6, 1.7) * clamp(1 + (cam.z - 10) / 12, 1, 1.8); }   // wider up close to show the lanes
+// roadWidth is in p32.js (6.9)
 const PLAIN_CHIP = new Set(['#2a3b4b', '#fffaf0', '#f4ecd8', '#ffffff', '#fff']);
 function chip(x, y, txt, bg, fg) {
   ctx.font = '700 10.5px Caslon,Georgia,serif'; const band = bg && !PLAIN_CHIP.has(String(bg).toLowerCase()) ? bg : null, tw = ctx.measureText(txt).width + 10 + (band ? 4 : 0);
@@ -8169,7 +8539,9 @@ function draw() {
   drawIndustryGround();   // 6.6: works on their real ground, under the roads
   RINGS.length = 0; corridorOffsets(); prepJunctionRings(); drawJunctionsUnder();   // 6.4
   for (const r of S.roads) withCorridor(r, drawRoad);
-  for (const r of S.roads) withCorridor(r, drawVehicles);
+  for (const q of RINGS) roundabout(q[0], q[1], q[2], q[3]);   // 6.9
+  if (isFar()) for (const r of S.roads) { if (!roadFaded(r) && mapView() !== 'traffic') withCorridor(r, drawFlow); } else for (const r of S.roads) withCorridor(r, drawVehicles);   // 6.9: lines far off, vehicles close up
+  for (const r of S.roads) withCorridor(r, drawBridgesOver);   // 6.9: towers and cables stand over the traffic
   drawIndustry();   // 6.6: period illustrations on the main site, over the roads
   if (!drawJunctionsOver()) drawJunctions();
   drawProblemPins();
@@ -8226,7 +8598,7 @@ function drawHistoricMarkers() {
 function drawRoad(r) {
   if (!r._pts || r._pts.length < 2) return;
   const pts = r._pts, cum = r._cum, L = cum[cum.length - 1], w = roadWidth(r), z = cam.z;
-  let col = STANDARDS[r.std].col;
+  const far = isFar(); let col = far ? farCol(r) : STANDARDS[r.std].col;   // 6.9
   if (r.kind === 'bypass') bypassDisplay(r);   // 6.6: drawn round the side of town where the roads meet
   const bb = r._bb || (r._bb = bboxOf(r.kind === 'bypass' ? bypassDisplay(r).flat() : r.pts));
   const v0 = s2w(0, 0), v1 = s2w(W, H);
@@ -8250,17 +8622,17 @@ function drawRoad(r) {
       if (r.stopped) label = 'Work stopped';
       if (z > 1.5 && (!oc || z > 3)) { const p = pointAt(pts, cum, L * prog), s = w2s(p[0], p[1]); drawCrane(s[0], s[1]); }
     }
-    if (!oc || sel || z > 3) { const m = pointAt(pts, cum, L / 2), s = w2s(m[0], m[1]); chip(s[0], s[1] - w - 9, (oc ? coShort(r) + ' · ' : '') + label, oc || '#2a3b4b', '#f4ecd8'); }
+    if ((!oc && z > 2.4) || sel || z > 5) { const m = pointAt(pts, cum, L / 2), s = w2s(m[0], m[1]); chip(s[0], s[1] - w - 9, (oc ? coShort(r) + ' · ' : '') + label, oc || '#2a3b4b', '#f4ecd8'); }
     return;
   }
   const tr = r.kind === 'road' ? trimEnds(r) : null, bodyArcs = tr && (tr[0] > 0 || tr[1] < L) ? [slicePts(pts, cum, tr[0], tr[1])] : arcs;
-  drawRoadBody(r, bodyArcs, w, col, oc, flat);   // 6.4: carriageways and markings by standard (p22.js)
+  if (far) drawFarRoad(r, arcs, w, flat, sel); else drawRoadBody(r, bodyArcs, w, col, oc, flat);   // 6.4: carriageways and markings by standard (p22.js)
   drawTownLinks(r, w, oc);   // 6.6: the way into town, to the centre
   drawRoadEnds(r, w);
   if (r.kind === 'road') { drawEarthworks(r, w); for (const run of r._an.runs) drawWaterCrossing(run, w, col, r, oc, flat); for (const st of r._an.structs || []) drawLandStruct(st, w, col, r, oc, flat); }
   if (z >= 1.5) for (const c of r._an.crossings) if (z >= CROSS_Z[c.cls] || sel) drawCrossingIcon(c, w, sel && z > 5);   // prices only on the chosen road
   if (z >= 2.5 && r.xo) for (const x of r.xo) drawCrossingIcon({ x: x[0], y: x[1], ang: x[2], cls: 'over' }, w, false);
-  if (r.kind === 'road' && z >= 3) { drawTollBooth(r, 0); drawTollBooth(r, 1); }
+  if (r.kind === 'road' && z >= 5) { const short = r.link || L * z < 70; if (!short) drawTollBooth(r, 0); if (!short) drawTollBooth(r, 1); else if (z >= 9) drawTollBooth(r, isTownNode(r.a) ? 0 : 1); }   // 6.9
   const bad = !isOpen(r), works = r.status === 'works';
   if (bad || works) drawClosed(r, bodyArcs, w, bad);   // 6.8
   if (bad && r.closedWhy === 'gale') { const m = roadMid(r), s = w2s(m[0], m[1]); drawGale(s[0], s[1] - w - 12); }
@@ -8304,6 +8676,8 @@ function drawWaterCrossing(run, w, col, r, oc, flat) {
   if (run.kind === 'tunnel') {
     ctx.strokeStyle = COL.seaShallow; ctx.lineWidth = w + 4; ctx.stroke(); ctx.setLineDash([3, 4]); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
     for (const [p, sgn] of [[a, 1], [b, -1]]) { ctx.beginPath(); ctx.arc(p[0], p[1], w / 2 + 3, Math.atan2(uy, ux) + (sgn > 0 ? -Math.PI / 2 : Math.PI / 2), Math.atan2(uy, ux) + (sgn > 0 ? Math.PI / 2 : Math.PI * 1.5)); ctx.fillStyle = '#2a3440'; ctx.fill(); }
+  } else if (run.kind === 'transporter' && r && r._an && r.status !== 'act' && r.status !== 'build' && r.id !== 'preview') {   // 6.9: towers and gondola are drawn over the traffic
+    ctx.strokeStyle = COL.seaShallow; ctx.lineWidth = w + 5; ctx.stroke();
   } else if (run.kind === 'transporter') {
     ctx.strokeStyle = COL.seaShallow; ctx.lineWidth = w + 2; ctx.stroke();
     const hgt = 9;
@@ -8314,6 +8688,12 @@ function drawWaterCrossing(run, w, col, r, oc, flat) {
     ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(g[0] + nx * hgt, g[1] + ny * hgt); ctx.lineTo(g[0], g[1]); ctx.stroke();
     ctx.fillStyle = col; ctx.fillRect(g[0] - 3, g[1] - 2, 6, 4);
   } else {
+    if (r && r._an && r.status !== 'act' && r.status !== 'build' && !flat && r.id !== 'preview') {   // 6.9: a real bridge (p33.js)
+      drawBridgeUnder(run, w, r);
+      if (roadDetail()) drawDeck(r, run.p0, run.p1, w, col, oc);
+      else { ctx.lineCap = 'butt'; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.strokeStyle = '#2a3440'; ctx.lineWidth = w + 2.6; ctx.stroke(); ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = w + 1; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke(); ctx.lineCap = 'round'; }
+      return;
+    }
     if (r && !flat && roadDetail()) drawDeck(r, run.p0, run.p1, w, col, oc);
     else { ctx.strokeStyle = '#2a3440'; ctx.lineWidth = w + 5; ctx.stroke(); ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = w + 2; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke(); }
     const step = Math.max(7, 0.8 * cam.z); ctx.strokeStyle = '#2a3440'; ctx.lineWidth = 1.4;
@@ -8338,6 +8718,7 @@ function drawCrossingIcon(c, w, showCost) {
     drawGates(s, dx, dy, nx, ny, w);   // 6.8: crossing gates, not a red cross
   } else if (c.cls === 'over') parapet(5);
   else if (c.cls === 'stream') parapet(4, 1.2);
+  else if (cam.z >= 7 && (c.cls === 'major' || c.cls === 'opening' || c.cls === 'highLevel')) drawSmallBridge(c, w);   // 6.9
   else if (c.cls === 'river') parapet(5.5);
   else if (c.cls === 'major' || c.cls === 'highLevel') {
     const h = c.cls === 'major' ? 8 : 10; parapet(h, 2);
@@ -8350,10 +8731,11 @@ function drawCrossingIcon(c, w, showCost) {
     parapet(6);
     if (cam.z >= 4) for (const sd of [-1, 1]) { ctx.lineWidth = 0.9; ctx.strokeStyle = '#2a3440'; ctx.beginPath(); ctx.moveTo(s[0] - nx * (w / 2 + 2) + dx * 1.2 * sd, s[1] - ny * (w / 2 + 2) + dy * 1.2 * sd); ctx.lineTo(s[0] + nx * (w / 2 + 2) + dx * 1.2 * sd, s[1] + ny * (w / 2 + 2) + dy * 1.2 * sd); ctx.stroke(); }   // the joint of the opening span
   }
-  if (showCost) chip(s[0] + nx * (o + 14), s[1] + ny * (o + 14), fmtMoney(c.cost), '#fffaf0', '#2a3440');
+  if (showCost && c.cost > 0) chip(s[0] + nx * (o + 14), s[1] + ny * (o + 14), fmtMoney(c.cost), '#fffaf0', '#2a3440');
 }
 function drawTollBooth(r, end) {
-  const L = r._cum[r._cum.length - 1], n = end ? r.b : r.a, d = isTownNode(n) ? clamp(townR(S.towns[n]) + 0.4, 0.3, L * 0.3) : clamp(0.35, 0.1, L * 0.3);
+  const L = r._cum[r._cum.length - 1], n = end ? r.b : r.a, d = isTownNode(n) ? clamp((cam.z >= 5 ? townMeet(r, end) + Math.max(0.5, 16 / cam.z) : townR(S.towns[n]) + 0.4), 0.3, L * 0.42) :   // 6.9: outside the bypass
+     clamp(0.35, 0.1, L * 0.3);
   const p = pointAt(r._pts, r._cum, end ? L - d : d), s = w2s(p[0], p[1]), nx = -Math.sin(p[2]), ny = Math.cos(p[2]), w = roadWidth(r);
   if (cam.z >= 8 && (tollEra() > 0 || r.std >= 3)) return drawPlaza(s, nx, ny, w, tollEra(), cam.z);   // 6.4: plazas and gantries
   ctx.strokeStyle = '#c0392b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(s[0], s[1]); ctx.lineTo(s[0] + nx * (w / 2 + 3), s[1] + ny * (w / 2 + 3)); ctx.stroke();   // the bar, from the toll house to mid-road
@@ -8383,9 +8765,9 @@ function drawVehicles(r) {
   if (!r._dots.length || !r._pts || r._pts.length < 2) return;
   const view = mapView(); if (view === 'traffic' || roadFaded(r)) return;
   const thin = view !== 'all' && cam.z < 1.2;   // zoomed out: a few dots per road
-  const w = roadWidth(r), off = Math.max(1.2, w * 0.27), sprites = cam.z >= 2.5, k = clamp(cam.z / 10, 0.75, 1.5), links = dotLinks(r), tr = trimEnds(r);
+  const w = roadWidth(r), off = Math.max(1.2, w * 0.27), sprites = true, k = clamp(cam.z / 13, 0.55, 1.45), links = dotLinks(r), tr = trimEnds(r), every = thinDots(r, links), seen = [];   // 6.9
   for (let di = 0; di < r._dots.length; di++) {
-    const d = r._dots[di]; if (thin && di % 4) continue;
+    const d = r._dots[di]; { const c = seen[d.k] = (seen[d.k] || 0) + 1; if (c % every[d.k]) continue; }
     const Lk = links[d.k] || links[0], sAt = Lk.s0 + d.t * (Lk.s1 - Lk.s0); if (sAt < tr[0] || sAt > tr[1]) continue;
     const p = pointAt(r._pts, r._cum, sAt), s = w2s(p[0], p[1]);
     if (s[0] < -10 || s[0] > W + 10 || s[1] < -10 || s[1] > H + 10) continue;
@@ -9078,6 +9460,7 @@ function renderPanel(keepScroll) {
   body.innerHTML = h;
   if (keepScroll) { for (const k of open) { const d = body.querySelector(`details[data-k="${k}"]`); if (d) d.open = true; } body.scrollTop = st; } else body.scrollTop = 0;
   if (P.type === 'finances') drawChart();
+  paintBridgePics();   // 6.9
 }
 const row = (k, v, cls = '') => `<div class="row"><span class="k">${k}</span><span class="v ${cls}">${v}</span></div>`;
 const stepper = (act, id, k, val) => `<div class="stepper"><button data-act="${act}" data-id="${id}" data-k="${k}" data-d="-1">−</button><b>${val}</b><button data-act="${act}" data-id="${id}" data-k="${k}" data-d="1">+</button></div>`;
@@ -9141,10 +9524,12 @@ function choiceBlock(an, B) {
   const opt = (k, v, on, title, cost, note) => `<button class="${on ? 'on' : ''}" data-act="choice" data-k="${k}" data-v="${v}"><b>${title}</b><br>${cost}<br><small>${note}</small></button>`;
   const E = UI.edit; if (E && E.kind === 'build') { const straight = polyLen(E.pts), land = alignOn(B.choices) ? an.len : null;
     h += `<div class="chq">Line of the road</div><div class="seg">` + opt('align', 'land', alignOn(B.choices), 'Follow the land', land != null ? land.toFixed(1) + ' km' : 'Longer', 'Gentle gradients round hills and towns') + opt('align', 'straight', !alignOn(B.choices), 'Straight', straight.toFixed(1) + ' km', 'Shortest; more cuttings, bridges and tunnels') + `</div>`; }
-  if (nRail) h += `<div class="chq">${nRail} main-line railway crossing${nRail > 1 ? 's' : ''}</div><div class="seg">` +
+  if (nRail && B.std >= NO_LEVEL) h += `<div class="note">${nRail === 1 ? 'One railway is' : nRail + ' railways are'} crossed on ${nRail === 1 ? 'an overbridge' : 'overbridges'} (${money(C.overbridge)} each): no level crossings at this standard.</div>`;
+  else if (nRail) h += `<div class="chq">${nRail} main-line railway crossing${nRail > 1 ? 's' : ''}</div><div class="seg">` +
     opt('rail', 'level', an.choices.rail === 'level', 'Level crossing', money(C.levelCrossing) + ' each', `+${CONFIG.delays.levelCrossing} min, more accidents`) +
     opt('rail', 'over', an.choices.rail === 'over', 'Overbridge', money(C.overbridge) + ' each', 'No delay') + `</div>`;
-  if (nNav) h += `<div class="chq">${nNav} navigable river or canal crossing${nNav > 1 ? 's' : ''}</div><div class="seg">` +
+  if (nNav && B.std >= NO_OPENING) h += `<div class="note">${nNav === 1 ? 'One river or canal' : nNav + ' rivers and canals'} with shipping crossed high up (${money(C.highLevel)} each): no opening bridges on a motorway.</div>`;
+  else if (nNav) h += `<div class="chq">${nNav} navigable river or canal crossing${nNav > 1 ? 's' : ''}</div><div class="seg">` +
     opt('nav', 'opening', an.choices.nav === 'opening', 'Opening bridge', money(C.opening) + ' each', `+${CONFIG.delays.opening} min when ships pass`) +
     opt('nav', 'high', an.choices.nav === 'high', 'High-level bridge', money(C.highLevel) + ' each', 'No delay') + `</div>`;
   const nJ = an.roadX ? an.roadX.filter((x) => x.joinable).length : 0;
@@ -9238,6 +9623,7 @@ function panelRoad(r) {
   if (r._an && (r._an.delay > 0 || r._an.riskMult > 1.001)) h += `<div class="note">Its crossings add ${r._an.delay} minutes to each journey${r._an.riskMult > 1.001 ? ' and raise accident risk' : ''}.</div>`;
   h += `</div>`;
   if (r.bill && r.bill.bill) { try { h += `<div class="sec"><details data-k="asbuilt"><summary><h4 style="display:inline">As built · ${fmtMoney(r.bill.total || r.cost)}</h4></summary>${billHTML(r.bill)}</details></div>`; } catch (e) { console.warn(e); } }
+  h += bridgeHTML(r);   // 6.9: its big bridge, in elevation
   if (r.status === 'act' || r.status === 'build') return h;
   const cc = r.cond > 60 ? 'var(--good)' : r.cond > 35 ? 'var(--warn)' : 'var(--bad)';
   h += `<div class="sec"><h4>Condition</h4>` + row('Surface', Math.round(r.cond) + '%') + `<div class="bar"><i style="width:${r.cond}%;background:${cc}"></i></div>`;
@@ -9256,7 +9642,7 @@ function panelRoad(r) {
   h += btn(r.barriers ? 'Barriers ✓' : `Barriers <small>${fmtMoney(cb)}</small>`, 'upBarrier', { id: r.id }, '', r.barriers);
   if (r._an && r._an.floodKm > 0.5) h += btn(r.causeway ? 'Causeway ✓' : `Raised causeway <small>${fmtMoney(costCauseway(r))}</small>`, 'upCauseway', { id: r.id }, '', r.causeway);
   if (!byp) h += btn('Realign route', 'realign', { id: r.id }, '', busy);
-  h += `</div>` + progRoadHTML(r) + `<div class="note">New standards and extra lanes close the road to 15 mph for ${CONFIG.worksMonths} months of works.${r._an && r._an.floodKm > 0.5 ? ' A raised causeway stops floods closing the road.' : ''}</div></div>`;
+  h += `</div>` + swapHTML(r) + progRoadHTML(r) + `<div class="note">Prices include widening or replacing the bridges.${r._an && r._an.floodKm > 0.5 ? ' A raised causeway stops floods closing the road.' : ''}</div></div>`;
   if (!byp) {
     h += `<div class="sec" id="secServices"><h4>Services</h4>`;
     for (const k in SERVICES) {
@@ -9279,8 +9665,6 @@ function panelRoad(r) {
   return h;
 }
 function svcCost(k) { return Math.round(SERVICES[k].cost * costIdx() / 10) * 10; }
-function costStd(r) { if (r.std >= STANDARDS.length - 1 || !stdAvail(r.std + 1)) return null; return Math.round(r.len * bcpk() * r._an.avgT * (STANDARDS[r.std + 1].costMult - STANDARDS[r.std].costMult) * (0.5 + 0.5 * r.lanes) * CONFIG.stdUpgradeFactor * (r.kind === 'bypass' ? CONFIG.bypassCostFactor : 1) / 50) * 50; }
-function costLanes(r) { if (r.lanes >= maxLanes(r)) return null; return Math.round(r.len * bcpk() * r._an.avgT * STANDARDS[r.std].costMult * CONFIG.laneUpgradeFactor * (r.kind === 'bypass' ? CONFIG.bypassCostFactor : 1) / 50) * 50; }
 function costResurface(r, cond = r.cond) { return Math.round(r.len * bcpk() * CONFIG.resurfaceFactor * STANDARDS[r.std].costMult * (0.5 + 0.5 * r.lanes) * (1 - cond / 100) * 1.5 / 10) * 10 + 50; }
 function costCauseway(r) { return Math.round(r._an.floodKm * CONFIG.causewayPerKm * costIdx() * STANDARDS[r.std].costMult * (0.5 + 0.5 * r.lanes) / 50) * 50; }
 
@@ -9443,7 +9827,7 @@ function panelGoals() {
   return h;
 }
 function panelMenu() {
-  return `<div class="ph">Menu</div><div class="sub">${esc(myName())} · Toll Order version 6.8 · ${DIF().name}</div>
+  return `<div class="ph">Menu</div><div class="sub">${esc(myName())} · Toll Order version 6.9 · ${DIF().name}</div>
   <div class="btns" style="flex-direction:column">${btn('Standing: opinion and government', 'standing', {}, 'full')}${standalone() ? '' : btn('Play full screen', 'full', {}, 'full')}${btn(`Sound: ${SND.on ? 'on' : 'off'}`, 'soundToggle', {}, 'full')}${btn(`Contract notices: ${noticesPopUp() ? 'pop up and pause' : 'telegram only'}`, 'noticesToggle', {}, 'full')}${btn(`Telegrams: ${allWires() ? 'everything' : 'only what matters'}`, 'wiresToggle', {}, 'full')}${btn('Rename company', 'rename', {}, 'full')}${btn('Building costs', 'help', {}, 'full')}${btn('Jump to region', 'regions', {}, 'full')}${btn('Save game', 'saveNow', {}, 'full')}${btn('How to play', 'tutorial', {}, 'full')}${btn('New game', 'askNewGame', {}, 'full bad')}</div>
   <div class="sec"><h4>Tips</h4><div class="note">Hold a finger on the map to survey the ground. The £ map button shades the whole country by build cost. Long routes between big towns earn the most, but town land, bog, hills and estuaries are expensive and risky. Start a road on one of your own roads to make a branch. Tap a town on the way and choose Carry on past it to make it a stop: a junction and link road serve the town while through traffic keeps out of its centre. Each journey pays a share of the time it saves, split between the roads it uses, so roads that join up through junctions, towns and bypasses earn from the traffic they carry together. New roads follow the land unless you choose a straight line: longer, but often cheaper in the hills. Industry lifts its town while it works and hurts it when it closes; landmarks draw visitors. Towns grow with the roads that serve them, and bigger, busier towns send more traffic, so serving them well pays twice over. Tax takes a share of profit each January; building earns allowances against it. Keep your bridges in order: a cheap structures policy saves money now and costs far more later. Keep cash back for overruns. Watch the rivals in Companies: an aggressive rival will undercut a road that competes with theirs. Fair tolls and safe roads win public opinion, and the government listens to the public, especially before an election. The game saves every January and when you leave.</div></div><div class="sec"><h4>Map</h4><div class="note">Coast and lakes © OpenStreetMap contributors (ODbL), via geo-maps. Rivers and canals: contains OS data © Crown copyright and database right (OS Open Rivers, Open Government Licence). Railways and some lochs: Natural Earth. Woods, moors and hills drawn by hand for the game.</div></div>`;
 }
@@ -9627,8 +10011,8 @@ const ACTIONS = {
   limit: (d) => { const r = findRoad(d.id); if (!r) return; r.limit = clamp(r.limit + 5 * d.d, 10, 70); if (isOpen(r)) forecast(r); renderPanel(true); },
   maint: (d) => { const r = findRoad(d.id); if (r) { r.maint = d.v === '1'; r.maintOwn = !!S.tariff && r.maint !== S.tariff.maint; renderPanel(true); } },
   resurface: (d) => { const r = findRoad(d.id); if (!r) return; const c = costResurface(r); if (spend(c)) { r.cond = 100; toast(`The ${roadName(r)} has been resurfaced.`, 'good'); renderPanel(true); } },
-  upStd: (d) => { const r = findRoad(d.id), c = costStd(r); if (c == null || !spend(c)) return; const wasDesign = r.limit === designSpeed(r); r.std++; if (STANDARDS[r.std].minLanes) r.lanes = Math.max(r.lanes, STANDARDS[r.std].minLanes); r.cost += c; r.status = 'works'; r.sm = CONFIG.worksMonths; prepRoad(r); if (wasDesign) r.limit = designSpeed(r); toast(`Upgrading the ${roadName(r)} to ${STANDARDS[r.std].name}.`, 'good'); renderPanel(true); },
-  upLanes: (d) => { const r = findRoad(d.id), c = costLanes(r); if (c == null || !spend(c)) return; r.lanes++; r.cost += c; r.status = 'works'; r.sm = CONFIG.worksMonths; toast(`Widening the ${roadName(r)} to ${r.lanes * 2} lanes.`, 'good'); renderPanel(true); },
+  upStd: (d) => worksAsk(d.id, 'std'),   // 6.9: the road and its structures, before the work starts
+  upLanes: (d) => worksAsk(d.id, 'lanes'),
   upLight: (d) => { const r = findRoad(d.id), c = Math.round(r.len * CONFIG.lightingPerKm * costIdx()); if (!spend(c)) return; r.lighting = true; r.cost += c; renderPanel(true); },
   upBarrier: (d) => { const r = findRoad(d.id), c = Math.round(r.len * CONFIG.barriersPerKm * costIdx()); if (!spend(c)) return; r.barriers = true; r.cost += c; renderPanel(true); },
   upCauseway: (d) => { const r = findRoad(d.id), c = costCauseway(r); if (!spend(c)) return; r.causeway = true; r.cost += c; toast(`The ${roadName(r)} now runs on a raised causeway over the floodplain.`, 'good'); renderPanel(true); },
@@ -9686,7 +10070,7 @@ document.addEventListener('click', (e) => {
   const f = ACTIONS[el.dataset.act]; if (f) { e.preventDefault(); if (!el.disabled) sfx(OWN_SOUND.has(el.dataset.act) ? 'none' : 'tap'); f(el.dataset, el); }
 });
 // actions that make their own sound
-Object.assign(ACTIONS, STANDING_ACTIONS, REGISTER_ACTIONS, CREDIT_ACTIONS, TARIFF_ACTIONS, OFFICE_ACTIONS, KIT_ACTIONS, WEIGHT_ACTIONS, STOCK_ACTIONS, PROG_ACTIONS, STR_ACTIONS, VIEW_ACTIONS, CHAPTER_ACTIONS, V68_ACTIONS, { full: () => goFull() });
+Object.assign(ACTIONS, STANDING_ACTIONS, REGISTER_ACTIONS, CREDIT_ACTIONS, TARIFF_ACTIONS, OFFICE_ACTIONS, KIT_ACTIONS, WEIGHT_ACTIONS, STOCK_ACTIONS, PROG_ACTIONS, STR_ACTIONS, VIEW_ACTIONS, CHAPTER_ACTIONS, V68_ACTIONS, V69_ACTIONS, { full: () => goFull() });
 const OWN_SOUND = new Set(['inviteYes', 'confirmBuild', 'confirmBypass', 'submitBid', 'coBuy', 'coTakeoverYes', 'coMergeYes', 'roadBuyYes', 'aucBid', 'offerYes', 'coDD', 'soundToggle']);
 function updateSpeedUI() { document.querySelectorAll('#speeds button').forEach((b) => b.classList.toggle('on', +b.dataset.v === UI.speed)); }
 

@@ -475,6 +475,53 @@ between the roads used, short costly crossings earning more per km, bypasses as 
   1 to 4): fair giant ends at opinion 62 to 63 and Calm; that 1950 nationalisation is the only one in 8 runs. Later
   starts: 3 to 5 rivals, no years over 70%, opinion 68 to 82.
 
+### Version 6.9: the map from far off, real bridges, and structures on upgrades, 22 Dec 2026
+
+The second of the three releases agreed on 22 Dec. The drawing does not touch the simulation; the structures do, so
+this phase had the full test run (results below).
+
+- **Upgrades now pay for the bridges** (p31.js). Raising a road's standard or adding lanes used to charge for the
+  surface alone. Now:
+  - Motor roads (standard 3 up) may not have level crossings, motorways (standard 4) may not have opening bridges, and
+    arterial roads (standard 2 up) may not have transporters. New roads are designed that way; old ones have theirs
+    replaced as part of the upgrade.
+  - The other bridges on the road are widened. Work on a live road costs 25% more than on a new one.
+  - Each crossing swapped shuts the road for half a month, two months at most. Working at night keeps it open and
+    makes the structures 25% dearer. The page asks which (worksAsk), with the bill, the time saved and the length of
+    the works.
+  - "Replace crossings" on the road page does the swap alone, for a road you do not want to raise.
+  - Structures add about 2% to an upgrade in 1912, 8% to 13% from 1935 to 1978, and far more on estuary roads.
+  - The upgrade programme, rivals and the bots all pay the same bill (raiseStd, addLane, stdPlan, lanePlan).
+  - Saves from before 6.9 have old motorways' crossings replaced free of charge when loaded.
+- **The map from far off** (p32.js). Below zoom 3.2 a road is one line: width for its traffic, colour for its owner
+  (yours is deep red). Pale dashes drift along it in place of the carpet of vehicles. Between 3.2 and 4.6 the two
+  styles blend. A 2026 map at zoom 1.6 now takes 20 ms a frame against 322 ms in 6.8.
+- **Real bridges** (p33.js). Great crossings are drawn as the type their year and span call for: truss, steel arch,
+  girder, cantilever, suspension, cable-stayed, swing or transporter (bridgeType). The road page has a picture of the
+  bridge from the side. Service areas keep off bridges.
+- **Close up**: carriageways are narrower and lane lines appear only when there is room. Two fast roads meet with
+  slip roads; a fast road and a slower one meet at a roundabout with slips. Roads end at the bypass where a town has one. Toll
+  plazas are smaller, and short links have one or none.
+- **Fixes**: bypass shapes were worked out again every frame and could flicker as broken arcs (two pieces of code
+  shared a key); a plan that crossed another road could show a price of "£NaN".
+
+**Test run** (dev/suite.py, new: one file per game, so a stopped run picks up where it left off). 50 games, five
+ready-made companies, later starts, sweep, hands-off and uicheck. No errors. 30 years on Normal: every target met.
+Four small misses elsewhere, accepted by David on 22 Dec:
+- Return on capital in the 1960s: 1.9% on Normal and just under 2.0% on Hard, one seed in each set, against 2% (6.7: 1.3%).
+- Hard, fair bot worth 1.4 times the top rival against 1.5 (6.7: 1.2).
+- Hard, income 3.25 times running costs and interest in the 1910s against 3 (6.7: 3.04).
+- Nationalisation in 2 of 8 games (Normal to 2030) and 2 of 6 (Hard) against one in six; 6 of 50 over all games,
+  1 of 50 in 6.7. It is always Caledonian, the penny-pinching rival, at public opinion 8 to 20: it shuts its roads by day
+  for bridge works, and closures count against a company. Never the player.
+
+What it did to the economy, against 6.7 and 6.8:
+- Fair bot: yearly profit much the same in every decade, on more capital. Return on capital is about half a point lower
+  up to the 1970s (1960s average 2.6% against 2.8%) and about two points lower from the 1980s on Normal (4.4% against 6.2% in
+  the 1990s), one to two points on Hard.
+- Left alone for 30 years from 1960: one company earned about the same as in 6.8, the other about half (it was already
+  poorer in 1960). Both stayed AAA with opinion above 70 and nothing worn out.
+
 ### Version 6.8: a better start and a calmer desk, 22 Dec 2026
 
 From David's request to assess the game (22 Dec). The assessment played the opening at phone size, looked at later
@@ -778,9 +825,7 @@ by bridge.
 ## Next
 
 Agreed with David, 22 Dec 2026, after the assessment:
-- **6.9**: the zoomed-out map (line width for traffic, colour for owner, no carpet of dots); big bridges drawn as real
-  suspension, cantilever and cable-stayed bridges; narrower motorways close up, with interchanges; upgrades that
-  replace level crossings, opening bridges and transporters, with cost and closures. Needs the full test run.
+- **6.9**: done, see above.
 - **7.0**: the late game (big late projects, concessions that end, price reviews, rivals bidding) and goals for each
   era. From 1980 to 2029 the fair bot added 21 roads, met no goals after the 1960s and ended with £26.5bn idle.
 - **After that**: villages, lanes and hedges close up.

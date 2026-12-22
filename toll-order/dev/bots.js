@@ -152,16 +152,16 @@ window.runBot = function (strategy, seed, diff, months, opts) {
     if (r.status !== 'open' && r.status !== 'works') return;
     if (P.maint === 'min') { r.maint = false; if (r.cond < 15) { const c = costResurface(r); if (S.cash > c) { S.cash -= c; r.cond = 100; } } }
     else { r.maint = true; }
-    if (m % 12 === 2 && P.maint !== 'min' && r.status === 'open' && r.std < expStd() && (r.vol || 0) > 800) { const c = costStd(r); if (c != null && S.cash > c * 2) { S.cash -= c; r.std++; if (STANDARDS[r.std].minLanes) r.lanes = Math.max(r.lanes, STANDARDS[r.std].minLanes); r.cost += c; prepRoad(r); r.limit = designSpeed(r); } }
+    if (m % 12 === 2 && P.maint !== 'min' && r.status === 'open' && r.std < expStd() && (r.vol || 0) > 800) { const c = costStd(r); if (c != null && S.cash > c * 2) { S.cash -= c; r.cost += c; raiseStd(r, stdPlan(r)); r.limit = designSpeed(r); stats.works = (stats.works || 0) + 1; } }
     if (P.review && m % 12 === 2 && r.status === 'open' && r.lanes >= maxLanes(r) && (r.vol || 0) / roadCap(r) > 1 && r.std < STANDARDS.length - 1) {   // full and still jammed: a higher standard (a good player's congestion relief)
-      const c = costStd(r); if (c != null && S.cash + Math.max(0, limit() - S.loan) * 0.5 > c * 1.2) { while (S.cash < c * 1.1 && S.loan + 10000 * K() <= limit()) { S.loan += 10000 * K(); S.cash += 10000 * K(); } if (S.cash > c) { S.cash -= c; r.std++; if (STANDARDS[r.std].minLanes) r.lanes = Math.max(r.lanes, STANDARDS[r.std].minLanes); r.cost += c; prepRoad(r); r.limit = BT.designSpeed(r); stats.relief = (stats.relief || 0) + 1; } } }
-    if (P.review && m % P.review === 0 && r.lanes < maxLanes(r) && r.vol / roadCap(r) > 0.95 && S.cash > costLanes(r) * 1.5) { S.cash -= costLanes(r); r.lanes++; r.cost += costLanes(r); }
+      const c = costStd(r); if (c != null && S.cash + Math.max(0, limit() - S.loan) * 0.5 > c * 1.2) { while (S.cash < c * 1.1 && S.loan + 10000 * K() <= limit()) { S.loan += 10000 * K(); S.cash += 10000 * K(); } if (S.cash > c) { S.cash -= c; r.cost += c; raiseStd(r, stdPlan(r)); r.limit = BT.designSpeed(r); stats.relief = (stats.relief || 0) + 1; } } }
+    if (P.review && m % P.review === 0 && r.status === 'open' && r.lanes < maxLanes(r) && r.vol / roadCap(r) > 0.95 && S.cash > costLanes(r) * 1.5) { const p = lanePlan(r); S.cash -= p.total; r.cost += p.total; addLane(r, p); }
     if (m % 12 === 0 && P.safety !== 'none') {
       const k = BT.riskOf(r);
       if (P.safety === 'all' && !r.lighting && S.cash > r.len * 150 * K()) { S.cash -= Math.round(r.len * CONFIG.lightingPerKm * costIdx()); r.lighting = true; }
       else if (k > (P.safety === 'all' ? 1.1 : 1.5) && !r.barriers && S.cash > r.len * 200 * K()) { S.cash -= Math.round(r.len * CONFIG.barriersPerKm * costIdx()); r.barriers = true; }
       else if (k > 1.5 && !r.lighting && S.cash > r.len * 200 * K()) { S.cash -= Math.round(r.len * CONFIG.lightingPerKm * costIdx()); r.lighting = true; }
-      else if (r.lanes < maxLanes(r) && r.vol / roadCap(r) > 0.9 && S.cash > costLanes(r) * 2) { S.cash -= costLanes(r); r.lanes++; }
+      else if (r.lanes < maxLanes(r) && r.vol / roadCap(r) > 0.9 && S.cash > costLanes(r) * 2) { const p = lanePlan(r); S.cash -= p.total; r.cost += p.total; addLane(r, p); }
     }
     if ((P.review ? m % P.review === 0 : m % 12 === 6) && r.kind === 'road' && !(r.contract && r.contract.type === 'shadow')) {
       // tolls follow the tariff; answer a rival road between the same towns by matching its toll (the gouger does not bother)
