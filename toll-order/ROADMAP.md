@@ -475,6 +475,53 @@ between the roads used, short costly crossings earning more per km, bypasses as 
   1 to 4): fair giant ends at opinion 62 to 63 and Calm; that 1950 nationalisation is the only one in 8 runs. Later
   starts: 3 to 5 rivals, no years over 70%, opinion 68 to 82.
 
+### Version 6.8: a better start and a calmer desk, 22 Dec 2026
+
+From David's request to assess the game (22 Dec). The assessment played the opening at phone size, looked at later
+starts and ran one instrumented game from 1905 to 2030. 6.8 is the first of three releases agreed from it (see Next).
+The simulation is unchanged: the bots give the same results as 6.7.
+
+- **6.7.1, a fix made the same morning.** The Build button on a bypass plan did nothing in 6.7 (confirmBypass used `E`
+  from the road plan). The bots build bypasses without the button, so no test saw it. **dev/uicheck.py** now presses
+  one button of every kind on every page, from a new company and two later starts, and checks that a road, a bypass, a
+  branch and a road with a call are really built. Run it every phase, after the bots.
+- **The first road** (p30.js coach*). A new company gets one short welcome, then builds a real road step by step, with
+  a pulsing marker on what to tap. Each step is worked out from the state of the game, so wandering off, undoing or
+  reloading does not break it. The clock waits until the road is under way, and contracts wait until it is open.
+  firstRoadPick chooses a road that pays, near home if there is one, using a small loan if need be. The eight
+  text cards are still there under How to play.
+- **Regions say how hard they are.** In 1905 the best first roads near the Midlands pay back in one to three years; near
+  the West Country, South Wales, Central Scotland and Northern Ireland none pays within twelve. The region list now says so, and the
+  coach starts those companies where the traffic is. Evening the regions out is a balance job for later.
+- **One What's new letter at most** (NEWS, newsOnce), listing what changed since the player last played. A first-time
+  player gets none (6.7 showed four). Add a line to NEWS for each version.
+- **The plan opens with the money** (planTop, planFoot): cost, earnings after upkeep, payback with a verdict, opening
+  date; Build always in reach at the foot; Borrow asks for what the plan needs, overruns included. The bill of
+  quantities folds away. The map moves in to the route and back out again.
+- **The forecast counts the road's own queues** (settledFlow). It used to give what an empty road would draw: 5,944
+  vehicles a day for Leicester to Northampton in 1905 when 3,600 fit. It is now within about 30% of the second
+  year's result for most early roads (it was up to 65% high); in a crowded late map it can still be two or three times
+  out either way, and the plan says so when the road will be full. Bots and rivals still use the single pass.
+- **Quieter telegrams** (routine(), p30.js). Accidents, price wars, weather, resurfacing, kit, Acts, council works, tax
+  and repricing go to a log for the year. They still come as telegrams while the company has under six open roads, or
+  when the road concerned brings in 8% of the income. From about 64 telegrams a year in 1995 to 4; 1935, 41 to 10.
+  Menu setting: Telegrams, everything or only what matters.
+- **The review of the year** arrives each January: profit, tax, traffic, opinion, what happened, the three roads to
+  look at first, and the year's telegrams.
+- **Look at these first** on the Roads page lists the worst five (attScore: money lost, then jams on busy roads), with
+  the rest behind a button (it listed 103 of 115 roads in a 1975 start). The register shows twelve roads, then all.
+- **Top bar and money.** Short figures (£21.2bn); four figures from ten million up everywhere else; the company name
+  keeps two lines. The map is lettered in the game's own typeface, not the phone's.
+- **Drawing.** Rival roads in Your roads view were wide grey bars; they are now slim lines in the rival's colour.
+  Government trunk roads follow the land and are green. Level crossings are gates, not red crosses, and small marks
+  wait until the map is close enough. Closed roads have thin red dashes and barriers.
+- **Later starts** open with two months' running costs in hand (the 1975 Midlands start opened £9,581 overdrawn).
+- **Tests**: 30 years (none, fair, gouger, splurge; seeds 1 to 3) and 70 years (fair, aggressive; seed 1): identical to
+  6.7. dev/uicheck.py: no errors. Opening played by touch at 667, 844 and 932 wide.
+- **Found on the way, not fixed:** by 2026, 121 of 265 motorways still have a level crossing, 83 opening bridges carry
+  motorways and one motorway uses a transporter bridge, because an upgrade does not touch the structures (6.9).
+  About 60% of toll roads are dead straight, because in flat country the straight line is cheapest (6.5).
+
 ### Version 6.7: roads that call at a town, 18 Dec 2026
 
 The gameplay half of David's 6.6 requests: build London to Oxford as one road calling at Reading.
@@ -729,6 +776,16 @@ by bridge.
   phase (price reviews and concessions).
 
 ## Next
+
+Agreed with David, 22 Dec 2026, after the assessment:
+- **6.9**: the zoomed-out map (line width for traffic, colour for owner, no carpet of dots); big bridges drawn as real
+  suspension, cantilever and cable-stayed bridges; narrower motorways close up, with interchanges; upgrades that
+  replace level crossings, opening bridges and transporters, with cost and closures. Needs the full test run.
+- **7.0**: the late game (big late projects, concessions that end, price reviews, rivals bidding) and goals for each
+  era. From 1980 to 2029 the fair bot added 21 roads, met no goals after the 1960s and ended with £26.5bn idle.
+- **After that**: villages, lanes and hedges close up.
+
+Earlier notes:
 
 Version 6: phases 6A to 6C are live (v6.0), the finer map (v6.1), networks with tolls by time saved (v6.2), and
 towns, tax and ageing structures (v6.3), roads and towns drawn properly (v6.4), and roads that follow the land with industry and landmarks (v6.5).
