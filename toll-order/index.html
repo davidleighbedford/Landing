@@ -8626,7 +8626,7 @@ function confirmBypass() {
   const B = UI.build, an = B.an;
   if (!an.valid) return toast('There is no room for a bypass here.', 'bad');
   const rk = riskAssess(an, B.contract, B.gi, { std: B.std, mine: true });
-  if (!spend(rk.upfront + spursCost(E.spurs))) return;
+  if (!spend(rk.upfront)) return;
   sfx('stamp');
   const r = makeRoad({ kind: 'bypass', a: B.bypass, b: B.bypass, R: an.R, len: an.len, std: B.std, status: 'act', sm: rk.actM, smTotal: rk.actM,
     buildMonths: an.months, cost: rk.upfront, tollCar: B.est.car, tollLorry: B.est.lorry, bill: billSnapshot(an, rk) });
