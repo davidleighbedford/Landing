@@ -417,6 +417,16 @@ body.coaching #banner,body.coaching #goalChip{display:none}
 #tbView{font-family:var(--serif)!important}
 .regions .btn span{display:block;line-height:1.15}.regions .btn small{display:block;font:italic 400 10.5px var(--serif);opacity:.75}
 canvas.brpic{display:block;width:100%;height:auto;aspect-ratio:300/95;border:1px solid var(--ink);margin-top:4px}
+
+/* 7.0 */
+.tag.minetag{background:#a3291f;color:#fff8e8;border-color:#7d1d15}
+.seg.bids button{padding:6px 2px;line-height:1.25}
+.seg.bids button small{font-weight:500;opacity:.85}
+details{margin-top:6px}details summary{cursor:pointer;font-weight:700;padding:8px 0}
+.prow{display:flex;align-items:center;gap:10px;padding:5px 0;border-bottom:1px dotted rgba(60,45,30,.3)}
+.prow .pic{width:56px;object-fit:contain;flex:none}.prow b{display:block;line-height:1.15}.prow small{opacity:.8}
+.townhd{display:flex;align-items:flex-end;gap:10px}.townhd .pic{flex:none}
+.nowr td:last-child{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -468,7 +478,7 @@ canvas.brpic{display:block;width:100%;height:auto;aspect-ratio:300/95;border:1px
     <div id="startBtns"></div>
     <div id="startRes"></div>
     <div id="startNote" class="startnote"></div>
-    <div class="ver">Version 6.9</div>
+    <div class="ver">Version 7.0</div>
     <div class="rose" id="rose"></div>
   </div>
 </div>
@@ -689,6 +699,9 @@ const STYLE = {
   cheapskate: { name: 'Cheapskate', desc: 'High tolls, little maintenance, and the books may flatter.', toll: 1.25, payback: 9, resurfaceAt: 25, maint: false, dividend: 0.6, premium: 0.2, condBias: [12, 25], hidden: [0.15, 0.35], seeds: 1 },
 };
 const FIRMS = COMPANIES;
+// 7.0: arrives in 1993 on Normal and Hard
+const FUND_CO = { id: 'mf', name: 'Meridian Infrastructure Fund', short: 'MIF', col: '#2f3640', home: 'London', region: 4, style: 'fund', rep: 50 };
+STYLE.fund = { name: 'Investment fund', desc: 'Pension money. Buys the right to run roads and prices for return.', toll: 1.05, payback: 12, resurfaceAt: 50, maint: true, dividend: 0.4, premium: 0.5, condBias: [0, 5], hidden: [0, 0], seeds: 0 };
 // Difficulty scales the rivals and how readily the government turns against a company in poor standing.
 const DIFFICULTY = [
   { name: 'Easy',   desc: 'Slower, poorer rivals. The government gives you the benefit of the doubt.', rivalCash: 0.85, costs: 0.6,  build: 0.22, picks: 1, war: 0.85, raise: 0.085, attack: 0.1,  calm: 40, watch: 28, hostile: 18, govBias: 5,  refuse: 0.1, comOp: 0, outcryOp: 6, ramp: 0 },   // Easy: a friendly government, but a public outcry still forces a committee
@@ -719,6 +732,19 @@ const GOALS = [
   { id: 'motorways',  text: 'Run ten roads of motorway standard',                 reward: 6000, scale: true },
   { id: 'champion',   text: 'Be named the national champion of the roads',        reward: 4000, scale: true },
   { id: 'aaa',        text: 'Hold a AAA credit grade',                            reward: 4000, scale: true },
+  // 7.0: goals for the later eras
+  { id: 'motorway1',  text: 'Open your first motorway',                           reward: 3000, scale: true },
+  { id: 'greatspan',  text: 'Run a bridge or tunnel over a kilometre long',       reward: 3000, scale: true },
+  { id: 'sixareas',   text: 'Run toll roads in six of the nine areas',            reward: 4000, scale: true },
+  { id: 'tenservices', text: 'Put petrol stations or cafés on ten roads',         reward: 2000, scale: true },
+  { id: 'keeparea',   text: 'Keep your roads when an area comes up',              reward: 10000, scale: true },
+  { id: 'wonlot',     text: "Win another company's roads in an area round",       reward: 10000, scale: true },
+  { id: 'dream',      text: 'Build a scheme that was only ever dreamed of',       reward: 20000, scale: true },
+  { id: 'planned',    text: 'Build one of the big projects of this century',      reward: 20000, scale: true },
+  { id: 'goodreview', text: 'Win an appeal against the regulator',                reward: 6000, scale: true },
+  { id: 'promise',    text: 'Keep a promise to invest',                           reward: 8000, scale: true },
+  { id: 'rep80',      text: 'Reach public opinion of 80 after 2000',              reward: 8000, scale: true },
+  { id: 'chargers',   text: 'Put electric chargers on twenty roads',              reward: 8000, scale: true },
 ];
 
 const TUTORIAL = [
@@ -1027,7 +1053,7 @@ function analyseLines(lines, std = 0, choices = {}, opt = {}) {
       const n = Math.max(1, Math.ceil(L / step)), parts = [], ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
       let cur = null, start = 0;
       for (let k = 0; k < n; k++) {
-        const t = (k + 0.5) / n, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, g = groundAt(x, y, skip), d = L / n;
+        const t = (k + 0.5) / n, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, g0 = groundAt(x, y, skip), g = choices.sea && g0.k === 'sea' ? { k: 'water', name: choices.sea } : g0, d = L / n;
         if (terrain) { if (!prof.length || prof[prof.length - 1].li !== li) prof.push({ x: a[0], y: a[1], h: heightAt(a[0], a[1]), d: 0, li, s: sAlong, water: false }); sAlong += d; prof.push({ x, y, h: heightAt(x, y), d, li, s: sAlong - d / 2, water: g.k === 'water' || g.k === 'sea' }); }
         if (g.k === 'sea') res.seaKm += d; else if (g.k === 'foreign') res.foreignKm += d;
         else if (g.k === 'water') {
@@ -1274,6 +1300,7 @@ function prepRoad(r) {
     const an = analyseBypass(r.a, r.std, r.R);
     r._an = an; r.len = r.len || an.len; r._pts = an.longest.length > 1 ? an.longest : [[S.towns[r.a].x, S.towns[r.a].y], [S.towns[r.a].x + 0.1, S.towns[r.a].y]]; r._cum = cumLen(r._pts);
   }
+  if (r.big) bigPrep(r);
   r._dots = r._dots || []; r._bb = null;
   prepLinks(r);
 }
@@ -1293,6 +1320,7 @@ function prepLinks(r) {
 }
 function refreshLinks() { for (const r of S.roads) prepLinks(r); }
 function roadName(r) {
+  if (r.big) { const P = projOf(r.big); if (P) return P.name.replace(/^The /, ''); }   // 7.0
   if (r.kind === 'bypass') return S.towns[r.a].name + ' Bypass';
   if (r.link && r.b < S.towns.length) return S.towns[r.b].name + ' Link';   // 6.7: the link into a town a road calls at
   return nodeName(r.a) + '–' + nodeName(r.b) + ' Road';
@@ -1535,7 +1563,7 @@ function assign(extra) {
 }
 function applyAssign(A, w = 0.5) {
   for (const r of S.roads) {
-    const v = A.road[r.id], cars = v ? v.cars : 0, lor = v ? v.lorries : 0;
+    const v = bigFlow(r, A.road[r.id]), cars = v ? v.cars : 0, lor = v ? v.lorries : 0, loc = r.big ? bigLocal(r) : null;   // 7.0: big projects carry local journeys too
     r.cars = r.cars * (1 - w) + cars * w; r.lorries = r.lorries * (1 - w) + lor * w;
     if (SAVE_PRICING()) {
       const [ic, il] = flowInc(r, v); r.incC = r.incC == null || w === 1 ? ic : r.incC * (1 - w) + ic * w; r.incL = r.incL == null || w === 1 ? il : r.incL * (1 - w) + il * w;
@@ -1544,7 +1572,7 @@ function applyAssign(A, w = 0.5) {
     if (r.kind === 'road' && r._links && r._links.length) {
       const nl = r._links.length, lv = A.lv[r.id];
       if (!r.lv || r.lv.length !== nl) r.lv = new Array(nl).fill(nl === 1 ? r.vol || 0 : 0);
-      for (let k = 0; k < nl; k++) r.lv[k] = r.lv[k] * (1 - w) + (lv ? lv[k] : 0) * w;
+      for (let k = 0; k < nl; k++) r.lv[k] = r.lv[k] * (1 - w) + ((lv ? lv[k] : 0) + (loc ? 0.4 * (loc.cars + 2 * loc.lorries) : 0)) * w;
       r.vol = Math.max(...r.lv);
     } else r.vol = r.vol * (1 - w) + (cars + 2 * lor) * (r.kind === 'bypass' ? bypassShare(r) : 1) * w;
   }
@@ -1618,6 +1646,7 @@ function roadMonthly(r) {
     if (r.contract && r.contract.type === 'shadow') inc = (r.cars + r.lorries) * rateNow(r.contract) / 240 * days;
     else if (SAVE_PRICING() && r.incC != null) inc = (r.incC * carIncomeFactor(r) + r.incL) / 240 * days;   // what journeys actually paid
     else inc = (r.cars * r.tollCar * carIncomeFactor(r) + r.lorries * r.tollLorry) / 240 * days;
+    if (r.big) inc += availNow(r) / 12;   // 7.0: the government's yearly payment for a big project
     const veh = r.cars + r.lorries;
     for (const k in r.services) {
       const s = SERVICES[k];
@@ -1639,6 +1668,7 @@ function roadMonthly(r) {
     run *= runIdx() * costCreep();
     run += r.strSpend || 0; inc *= 1 - (r.strLost || 0);   // structures: renewal work, and lanes shut for it
   }
+  if (r.share != null && r.share < 1) { inc *= r.share; svc *= r.share; run *= r.share; }   // 7.0: a big project part owned by partners
   return { inc, svc, run };
 }
 function closeRoad(r, months, why) { if ((r.closed || 0) < months) { r.closed = months; r.closedWhy = why; } }
@@ -1769,7 +1799,7 @@ function monthTick() {
   }
 
   // 9. the company tariff, new technology, rival companies and Parliament
-  tariffTick(); techTick(); wtTick(); stockTick(); divestCheck(); progTick(); chapterTick();
+  tariffTick(); techTick(); wtTick(); stockTick(); divestCheck(); progTick(); chapterTick(); lateTick();
   companiesTick();
   parliamentTick();
   creditTick();
@@ -2014,6 +2044,18 @@ const GOAL_TEST = {
   motorways: () => S.roads.filter((r) => isMine(r) && r.kind === 'road' && r.std === 4 && isOpen(r)).length >= 10,
   champion: () => !!S.champion,
   aaa: () => notchOf(null) >= 6,
+  motorway1: () => openRoads().some((r) => r.std === 4),
+  greatspan: () => openRoads().some((r) => r._an.runs.some((x) => x.km > 1 && x.kind !== 'transporter')),
+  sixareas: () => new Set(openRoads().map(areaOf)).size >= 6,
+  tenservices: () => openRoads().filter((r) => r.services.petrol || r.services.cafe).length >= 10,
+  keeparea: () => !!S.flags.keptArea,
+  wonlot: () => !!S.flags.wonLot,
+  dream: () => !!S.flags.builtDream,
+  planned: () => !!S.flags.builtPlanned,
+  goodreview: () => !!S.flags.goodReview,
+  promise: () => !!S.flags.keptPromise,
+  rep80: () => S.rep >= 80 && yearOf(S.m) >= 2000,
+  chargers: () => openRoads().filter((r) => r.services.charge).length >= 20,
   halfroads: () => { const all = S.roads.filter((r) => r.kind === 'road' && (r.status === 'open' || r.status === 'works')); return all.length >= 10 && openRoads().length * 2 >= all.length; },
 };
 function checkGoals() {
@@ -2253,7 +2295,7 @@ function registerHTML(r) {
 // Five rival companies build roads, bid for tenders, set tolls, maintain (or neglect) their roads
 // and can go bust. The player can buy shares, single roads, or whole companies.
 const coById = (id) => (S && S.companies ? S.companies.find((c) => c.id === id) : null);
-const coInfo = (co) => COMPANIES.find((c) => c.id === co.id);
+const coInfo = (co) => COMPANIES.find((c) => c.id === co.id) || FUND_CO;
 const styleOf = (co) => STYLE[coInfo(co).style];
 const roadsOf = (co) => S.roads.filter((r) => r.owner === co.id);
 const activeCos = () => (S.companies || []).filter((c) => !c.gone && !c.bust);
@@ -2396,6 +2438,7 @@ function rivalTolls(co, r, quiet) {
   }
   if (info.style === 'cautious' && co.rep < 45) car = Math.max(1, niceToll(car * 0.9));   // careful firms mind what people think
   if (r.comCap) car = Math.min(car, r.comCap);
+  { const g = regCap(r, false); if (g != null) car = Math.min(car, g); }
   r.tollCar = clamp(car, 1, cap); r.tollLorry = clamp(niceToll(r.tollCar * 1.8), 1, tollCapOf(r, true));
 }
 // Bigger companies can run more roads and build more at once.
@@ -2543,10 +2586,12 @@ function rivalConsiderBuild(co, challenge) {
 }
 // Profitable rivals with little debt raise new share capital every few years.
 function raiseCapital(co, L) {
+  if (coInfo(co).style === 'fund') return;   // 7.0: it has its own savers (fundTick)
   const chal = L && L.press > 0 && L.id !== co.id;   // investors back challengers to a dominant firm
   if ((co.raisedAt != null && co.raisedAt > S.m - (chal ? 18 : 48)) || co.pm <= 0 || co.debt > 0.4 * debtLimit(co)) return;
   let amt = Math.max(0, coValue(co).value) * DIF().raise * (chal ? 1 + L.press : 1);
   if (chal) amt = Math.max(amt, leaderValue(L) * CONFIG.challengeFund * L.press);   // the bigger the leader, the more money backs a challenger
+  if (yearOf(S.m) >= 1980) amt *= 0.5;   // 7.0: a right to run roads that ends draws less money than one that lasts for ever
   amt = Math.round(amt / 500) * 500;
   if (amt < 5000) return;
   co.cash += amt; co.raisedAt = S.m; co.raised = (co.raised || 0) + amt;
@@ -2583,7 +2628,7 @@ function mergersTick() {
 }
 // ---- concessions re-let by tender ----
 function openRelet(r) {
-  const fair = Math.max(1000, Math.round(Math.max(0, r.pm || 0) * 12 * 4 / 250) * 250);
+  const fair = Math.max(1000, Math.round(Math.max(0, r.pa != null ? r.pa : r.pm || 0) * 12 * 4 / 250) * 250);
   S.tenders.push({ id: 't' + S.nextId++, type: 'relet', road: r.id, a: r.a, b: r.b, pts: r.pts, std: r.std, len: r.len, vol: Math.round(r.cars + r.lorries), cap: r.contract.cap,
     term: 20, fair, bid: fair, step: 250, expires: r.contract.end, cost: 0, months: 0 });
   r.reletOpen = true;
@@ -2789,6 +2834,7 @@ function roadValue(r, trueView, mult = ownerMult(r)) {
   if (r.status === 'act' || r.status === 'build') return { value: Math.round(r.cost * 0.8), building: true, spent: r.cost, prof: 0, mult, conc: 0, catchUp: 0, book: 0 };
   const cond = viewCond(r, trueView), prof = Math.max(0, (r.pm || 0) * 12);
   let years = Infinity; if (r.contract && r.contract.type !== 'dandb') years = Math.max(0, (r.contract.end - S.m) / 12);
+  const rl = rightsLeft(r); if (rl != null) years = Math.max(rl, 0.45 * mult);   // 7.0: the right to run it comes up for bids, but may well be won again
   const conc = years < mult ? prof * (mult - years) : 0;
   const catchUp = costResurface(r, cond) - 50;
   const book = Math.round(r.cost * cond / 100 * 0.4);
@@ -2961,7 +3007,7 @@ function panelCompany(id) {
 function panelRivalRoad(r) {
   const co = coById(r.owner), rcv = r.owner === 'rcv', known = co && ddKnown(co), building = r.status === 'act' || r.status === 'build';
   const col = ownerCol(r);
-  let h = `<div class="ph">${roadName(r)}</div><div class="sub"><i class="cosw" style="background:${col}"></i>${esc(ownerName(r))}${r.contract ? ' · ' + CTYPE[r.contract.type] : ''}</div><div class="sub">${statusText(r)}</div>`;
+  let h = `<div class="ph">${roadName(r)}</div><div class="sub"><i class="cosw" style="background:${col}"></i>${esc(ownerName(r))}${r.contract ? ' · ' + CTYPE[r.contract.type] : ''}</div><div class="sub">${statusText(r)}</div>` + termLine(r);
   if (building) {
     const prog = r.status === 'build' ? clamp(1 - (r.sm - S.frac) / r.smTotal, 0, 1) : 0;
     h += `<div class="bar"><i style="width:${prog * 100}%;background:${col}"></i></div>` + row('Length', fmtKm(r.len)) + row('Opens', fmtDate(S.m + r.sm + (r.status === 'act' ? r.buildMonths : 0)));
@@ -3023,7 +3069,7 @@ function tollCapOf(r, lorry) {
   let cap = capNow(r.contract) || maxToll(true);
   const pc = parlCap(r); if (pc) cap = Math.min(cap, pc);
   if (r.comCap) cap = Math.min(cap, r.comCap);
-  return lorry ? Math.min(maxToll(true), cap * 2) : cap;
+  const v = lorry ? Math.min(maxToll(true), cap * 2) : cap, g = regCap(r, lorry); return g != null ? Math.min(v, g) : v;   // 7.0: the regulator
 }
 
 function news(t, onTap) { toast(t, 'news', onTap); }
@@ -3500,8 +3546,8 @@ function inviteNotice(t) {
 }
 function reletNotice(t, r) {
   const mine = isMine(r);
-  let html = `<p class="nsum">The concession on the <b>${esc(roadName(r))}</b>, held by ${esc(ownerName(r))}, ends in ${fmtDate(t.expires)}. It will be let for another ${t.term} years to whoever offers the biggest premium, adjusted for standing.${mine ? ' If you lose, the road goes to the winner.' : ''}</p><div class="ngrid">`;
-  html += ncell('Traffic', fmtNum(t.vol) + ' a day') + ncell('Profit', fmtMoney(Math.max(0, r.pm || 0) * 12) + ' a year') + ncell('Condition', Math.round(viewCond(r, mine)) + '%', mine ? '' : 'as reported');
+  let html = `<p class="nsum">The concession on the <b>${esc(roadName(r))}</b>, held by ${esc(ownerName(r))}, ends in ${fmtDate(t.expires)}. It will be let for another ${t.term} years to whoever offers the biggest premium, adjusted for standing.${mine ? ` <b>Your company runs this road now</b>, and has since ${yearOf(runSince(r))}. If you lose, it goes to the winner.` : r.exMe ? ` You ran it until ${yearOf(r.exMe.to)}.` : ''}</p><div class="ngrid">`;
+  html += ncell('Traffic', fmtNum(t.vol) + ' a day') + ncell('Profit', fmtMoney(Math.max(0, r.pa != null ? r.pa : r.pm || 0) * 12) + ' a year') + ncell('Condition', Math.round(viewCond(r, mine)) + '%', mine ? '' : 'as reported');
   html += ncell('Fair premium', 'about ' + fmtMoney(t.fair)) + ncell('Term', t.term + ' years') + (typeof minRatingCell === 'function' && t.minRating ? minRatingCell(t) : ncell('Bids opened', fmtDate(t.expires)));
   html += `</div>`;
   notice({ contract: true, kicker: `Notice of re-letting · ${CTYPE.relet}`, title: roadName(r), html, alive: tenderAlive(t), short: `The concession on the ${roadName(r)} is being re-let. Bids close ${fmtDate(t.expires)}.`, kind: mine ? 'bad' : 'info', onTap: () => openPanel('contracts'),
@@ -3551,6 +3597,7 @@ function panelStanding() {
   h += valuationRows([['Heading for', Math.round(o.target), 'tot']]);
   if (o.n) h += `<div class="note">Your tolls average ${Math.round(o.rho * 100)}% of what the time saved is worth to drivers. Under 50% feels fair, over 60% rankles, near 100% is resented. Average accident risk ${o.risk.toFixed(1)}× a road driven at its design speed.</div>`;
   h += `<div class="note">Opinion affects how readily drivers use your roads, services income, and the chance of landowner objections and strikes on new works.</div></div>`;
+  h += reviewHTML();   // 7.0
   h += `<div class="sec"><h4>Government stance</h4>` + row('In power', `${P.name}${g.maj ? '' : ' <small>no majority</small>'}`) + row('Attitude', `<small>${A.name}</small>`) + row('Next election', ne != null ? fmtDate(ne) : '–');
   h += partRows([['Party in power', s.party, '', true], ['Delivery record <small>contracts on time, roads handed back well</small>', s.record, '', true], ['Fair dealing <small>tolls and safety</small>', s.fair, '', true], ['Size with high tolls or poor safety', s.size], ['National champion', s.champion], [`Public opinion <small>counts ${monthsToElection() <= 12 ? 'more before an election' : monthsSinceElection() <= 12 ? 'less just after an election' : 'normally'}</small>`, s.opinion, '', true], ['Public outcry <small>opinion under 20</small>', s.outcry], ['Parliamentary agent', s.agent], [`${D.name} difficulty`, s.diff]]);
   h += valuationRows([['Heading for', Math.round(s.target), 'tot']]);
@@ -4065,7 +4112,7 @@ function officeTabOf(type) { return type === 'company' ? 'companies' : type; }
 function enterOffice() { if (UI.office) return; UI.office = true; document.body.classList.add('office'); document.getElementById('toasts').innerHTML = ''; holdGame(); }
 function leaveOffice() { if (!UI.office) return; UI.office = false; document.body.classList.remove('office'); releaseGame(); }
 function officeCounts() {
-  return { contracts: S ? S.tenders.filter((t) => t.type === 'relet' || !t.invite || t.invite === 'me').length : 0, companies: S ? (S.auctions || []).length + (S.offers || []).length : 0,
+  return { contracts: (S && S.late ? (S.late.round ? 1 : 0) + (S.late.tender ? 1 : 0) : 0) + (S ? S.tenders.filter((t) => t.type === 'relet' || !t.invite || t.invite === 'me').length : 0), companies: S ? (S.auctions || []).length + (S.offers || []).length : 0,
     roads: S ? Math.min(5, attList().filter((x) => x[2] >= 1).length) : 0 };   // 6.8
 }
 function updateOfficeBadge() {
@@ -5077,7 +5124,8 @@ const CHAPTERS = [
   { name: 'The Modern Network', from: 1975, to: 2030, reach: 0.7 },
 ];
 const GOAL_CH = { first: 0, petrol: 0, income: 0, contract: 0, bypass: 0, estuary: 0, lancsyorks: 0, branch: 0, buyroad: 0, rep75: 0,
-  londonbrum: 1, engscot: 1, forth: 1, history: 1, income100: 1, tenmillion: 1, takeover: 1, halfroads: 2, motorways: 2, champion: 2, aaa: 2 };
+  londonbrum: 1, engscot: 1, forth: 1, history: 1, income100: 1, tenmillion: 1, takeover: 1, halfroads: 2, motorways: 2, champion: 2, aaa: 2,
+  motorway1: 1, greatspan: 1, sixareas: 1, tenservices: 1, keeparea: 2, wonlot: 2, dream: 2, planned: 2, goodreview: 2, promise: 2, rep80: 2, chargers: 2 };
 function chapterOf(y) { return y < 1945 ? 0 : y < 1975 ? 1 : 2; }
 function chapterEndM(ch) { return (CHAPTERS[ch].to - 1905) * 12; }
 function chapterNow() { if (S.chapter == null) S.chapter = chapterOf(yearOf(S.m)); return S.chapter; }
@@ -6070,7 +6118,7 @@ const LANDMARKS = [
   ['Gloucester', 'Gloucester Cathedral', 'cathedral', 2, 1499], ['Carlisle', 'Carlisle Castle', 'castle', 2, 1100], ['Newcastle', 'The Tyne Bridge', 'arch', 2, 1928],
   ['Bristol', 'Clifton Suspension Bridge', 'suspension', 3, 1864], ['Glasgow', 'Kelvingrove', 'dome', 2, 1901], ['Belfast', 'Belfast City Hall', 'dome', 2, 1906],
   ['Dover', 'Dover Castle and the white cliffs', 'castle', 3, 1100], ['Portsmouth', 'HMS Victory', 'ship', 3, 1922], ['Plymouth', "Smeaton's Tower on the Hoe", 'lighthouse', 2, 1884],
-  ['Coventry', 'Coventry Cathedral', 'cathedral', 2, 1962], ['Inverness', 'Loch Ness and Urquhart Castle', 'castle', 3, 1100, -9, 8], ['Douglas', 'The TT races', 'flag', 3, 1907],
+  ['Coventry', 'Coventry Cathedral', 'newcathedral', 2, 1962], ['Inverness', 'Loch Ness and Urquhart Castle', 'loch', 3, 1100, -9, 8], ['Douglas', 'The TT races', 'flag', 3, 1907],
   ['Ryde', 'Osborne House', 'palace', 2, 1904, 3, 1], ['Derry', 'The city walls', 'walls', 2, 1619], ['Manchester', 'Manchester Town Hall', 'clock', 1, 1877], ['Leeds', 'Leeds Town Hall', 'clock', 1, 1858],
   ['Dunfermline', 'The Forth Bridge', 'cantilever', 3, 1890, 6, 2],
 ];
@@ -6201,11 +6249,11 @@ function townThingsHTML(i) {
   const L = LMK.filter((l) => l.ti === i && y >= l.from);
   if (!list.length && !L.length) return '';
   let h = '';
-  for (const l of L) h += row('Landmark', esc(l.name), 'goodt');
+  for (const l of L) h += `<div class="prow">${picImg(l.look, 42)}<div><b>${esc(l.name)}</b><small>Landmark, draws visitors</small></div></div>`;
   for (const x of list) {
     const st = indState(x, y), closed = x.to && y >= x.to;
     const word = closed ? `closed ${x.to}` : x.dec && y >= x.dec ? 'in decline' : st < 1 ? 'opening' : 'working';
-    h += row(IND_KIND[x.kind].name, `${esc(x.name)} <small>(${word})</small>`, closed ? 'badt' : x.dec && y >= x.dec ? 'warnt' : '');
+    h += `<div class="prow">${picImg(x.kind, 42, closed)}<div><b>${esc(x.name)}</b><small class="${closed ? 'badt' : x.dec && y >= x.dec ? 'warnt' : ''}">${IND_KIND[x.kind].name}, ${word}</small></div></div>`;
   }
   return h;
 }
@@ -7231,6 +7279,7 @@ const NEWS = [
   [67, '6.7', 'A road can call at a town on the way: tap the town, then <b>Carry on past it</b>.'],
   [68, '6.8', 'The plan for a road opens with what it earns and when it pays back. Routine telegrams wait for a review of the year each January, and the Office lists the five roads that need you most.'],
   [69, '6.9', 'From far off, a road\'s width shows its traffic and its colour shows whose it is. Big bridges are drawn as the real thing. Upgrades now widen or replace the bridges on a road: no level crossings on motor roads, no swing bridges on motorways. Old motorways have had theirs replaced for you.'],
+  [70, '7.0', 'Towns, industry and landmarks have new pictures. From 1980 the right to run roads ends: each area comes up for bids, yours included, and you are told which roads you run. Big schemes go out to tender, from the London Ringways to the Lower Thames Crossing. A regulator reviews tolls every five years, and each era has its own goals.'],
 ];
 function newsOnce(fresh) {
   let un = [], played = false;
@@ -7583,6 +7632,7 @@ function startWorks(r, p, change) {
     r.sh = clamp((r.sh == null ? 100 : r.sh) * (1 - fresh) + 100 * fresh, 0, 100);
     r.sv0 = Math.max(v0, v1) / costIdx(); r.svMix = strMix(items);
   }
+  delete r.regC; delete r.regL;   // 7.0: improved roads are priced afresh
   if (p.P.repl.some((x) => x.from === 'transporter')) r.wb = S.m;   // the year of the new bridge, for its looks (p33.js)
   refreshLinks();
 }
@@ -7724,9 +7774,9 @@ function bridgeType(km, y) {
   if (km < 0.9) return y < 1930 ? 'truss' : y < 1965 ? 'arch' : y < 1990 ? 'girder' : 'cable';
   return y < 1932 ? 'cantilever' : y < 1988 ? 'suspension' : 'cable';
 }
-const BR_NAME = { truss: 'Steel truss bridge', arch: 'Steel arch bridge', girder: 'Steel girder bridge', cantilever: 'Cantilever bridge', suspension: 'Suspension bridge', cable: 'Cable-stayed bridge', transporter: 'Transporter bridge', tunnel: 'Tunnel' };
+const BR_NAME = { dam: 'Tidal barrage', truss: 'Steel truss bridge', arch: 'Steel arch bridge', girder: 'Steel girder bridge', cantilever: 'Cantilever bridge', suspension: 'Suspension bridge', cable: 'Cable-stayed bridge', transporter: 'Transporter bridge', tunnel: 'Tunnel' };
 // length of the great spans, in km; the rest of a long crossing is approach viaduct
-const BR_MAIN = { truss: 0.5, arch: 0.6, girder: 0.6, cantilever: 1.6, suspension: 2.2, cable: 1.6 };
+const BR_MAIN = { dam: 1, truss: 0.5, arch: 0.6, girder: 0.6, cantilever: 1.6, suspension: 2.2, cable: 1.6 };
 // the longest single span, in metres
 function mainSpan(type, km, y) {
   const M = Math.min(km, BR_MAIN[type] || 1), s = { truss: 0.28, arch: 0.75, girder: 0.3, cantilever: 0.34, suspension: 0.6, cable: 0.5 }[type] || 0.5;
@@ -7783,7 +7833,7 @@ function brTowers(g, type, PL, PR, H, dn, lw) {
 // where the great spans lie on a crossing, in screen pixels: the middle, never too small to see
 function brPlace(run, r) {
   const a = w2s(run.p0[0], run.p0[1]), b = w2s(run.p1[0], run.p1[1]), dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); if (L < 9) return null;
-  const y = bridgeYear(r), type = run.kind === 'transporter' ? 'transporter' : bridgeType(run.km, y), want = type === 'transporter' ? L : Math.max(BR_MAIN[type] * cam.z, Math.min(L * (type === 'truss' || type === 'arch' || type === 'girder' ? 0.7 : 0.94), 34 + cam.z * 6)), f = Math.min(1, want / L), px = L * f;
+  const y = bridgeYear(r), type = run.kind === 'transporter' ? 'transporter' : run.btype || bridgeType(run.km, y), want = type === 'transporter' ? L : Math.max(BR_MAIN[type] * cam.z, Math.min(L * (type === 'truss' || type === 'arch' || type === 'girder' ? 0.7 : 0.94), 34 + cam.z * 6)), f = Math.min(1, want / L), px = L * f;
   const t0 = (1 - f) / 2, A = [a[0] + dx * t0, a[1] + dy * t0], ux = dx / L, uy = dy / L, k = { suspension: 0.25, cantilever: 0.21, cable: 0.34, arch: 0.3, truss: 0.14, transporter: 0.55 }[type] || 0;
   const H = clamp(px * k, type === 'truss' ? 4 : 7, type === 'truss' ? 13 : type === 'transporter' ? 28 : 64);
   // the side nearer the viewer is lower on the screen
@@ -7809,11 +7859,18 @@ function drawBridgeUnder(run, w, r) {
 }
 // over the traffic: the near side and the towers
 function drawBridgeOver(run, w, r) {
-  const G = brPlace(run, r); if (!G || G.type === 'girder') return; const hw = brHw(w), dn = clamp(cam.z * 0.4, 1.5, 9), lw = brLw(), PL = G.P(-1, hw), PR = G.P(1, hw);
+  const G = brPlace(run, r); if (!G || G.type === 'girder') return; if (G.type === 'dam') return drawDam(G, w);
+  const hw = brHw(w), dn = clamp(cam.z * 0.4, 1.5, 9), lw = brLw(), PL = G.P(-1, hw), PR = G.P(1, hw);
   ctx.save();
   if (G.type === 'transporter') return void (drawTransporter(G, w, hw, dn, lw, r), ctx.restore());
   brTowers(ctx, G.type, PL, PR, G.H, dn, clamp(cam.z * 0.16, 1.2, 4));
   brSide(ctx, G.type, PR, G.px, G.H, lw);
+  ctx.restore();
+}
+// 7.0: a tidal barrage: a wall across the estuary with turbine houses along it and a line of white water below
+function drawDam(G, w) {
+  const hw = brHw(w), n = Math.max(3, Math.floor(G.L / 16)); ctx.save(); ctx.lineCap = 'butt'; ctx.strokeStyle = '#8d9499'; ctx.lineWidth = 3; for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(G.a[0] + G.near[0] * hw * s, G.a[1] + G.near[1] * hw * s); ctx.lineTo(G.b[0] + G.near[0] * hw * s, G.b[1] + G.near[1] * hw * s); ctx.stroke(); }
+  for (let i = 1; i < n; i++) { const s = i * G.L / n, x = G.a[0] + G.ux * s + G.near[0] * (hw + 3), y = G.a[1] + G.uy * s + G.near[1] * (hw + 3); ctx.fillStyle = i % 3 ? '#c9c6bd' : '#c1583f'; ctx.strokeStyle = '#3b2e24'; ctx.lineWidth = 0.8; ctx.fillRect(x - 3, y - 3.4, 6, 5.6); ctx.strokeRect(x - 3, y - 3.4, 6, 5.6); ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.beginPath(); ctx.moveTo(x - 2, y + 4.4); ctx.lineTo(x - 2, y + 7.6); ctx.moveTo(x + 2, y + 4.4); ctx.lineTo(x + 2, y + 7.6); ctx.stroke(); }
   ctx.restore();
 }
 function drawTransporter(G, w, hw, dn, lw, r) {
@@ -7846,7 +7903,7 @@ BR_COL.swing = '#4a5a52';
 // ---- on the road's page: the bridge in elevation ----
 function mainCrossing(r) {
   if (r.kind !== 'road' || !r._an) return null; const big = (r._an.runs || []).slice().sort((a, b) => b.km - a.km)[0]; if (!big) return null;
-  const y = bridgeYear(r), type = big.kind === 'bridge' ? bridgeType(big.km, y) : big.kind; return { run: big, y, type, span: big.kind === 'bridge' ? mainSpan(type, big.km, y) : 0 };
+  const y = bridgeYear(r), type = big.kind === 'bridge' ? big.btype || bridgeType(big.km, y) : big.kind; return { run: big, y, type, span: big.kind === 'bridge' ? mainSpan(type, big.km, y) : 0 };
 }
 function bridgeHTML(r) {
   const m = mainCrossing(r); if (!m) return ''; const km = m.run.km < 1 ? `${Math.round(m.run.km * 1000 / 50) * 50} m` : `${m.run.km.toFixed(1)} km`, live = r.status === 'open' || r.status === 'works';
@@ -7861,6 +7918,11 @@ function bridgeElevation(c, type, km, y) {
   for (let k = 0; k < 16; k++) { const x = rnd() * W2, yy = water + rnd() * 16; g.beginPath(); g.moveTo(x, yy); g.lineTo(x + 10 + rnd() * 16, yy); g.stroke(); }
   g.fillStyle = '#d9cfa8'; g.strokeStyle = '#8b7d55'; g.lineWidth = 0.8;
   for (const sd of [0, 1]) { const X = (v) => (sd ? W2 - v : v); g.beginPath(); g.moveTo(X(0), deck); g.lineTo(X(20), deck); g.quadraticCurveTo(X(30), water, X(44), water + 4); g.lineTo(X(0), H2); g.closePath(); g.fill(); g.stroke(); }
+  if (type === 'dam') {
+    g.fillStyle = '#c9c6bd'; g.strokeStyle = '#3b2e24'; g.lineWidth = 0.9; g.fillRect(24, deck - 2, 252, 22); g.strokeRect(24, deck - 2, 252, 22);
+    for (let i = 0; i < 12; i++) { const x = 32 + i * 20.4; g.fillStyle = '#4a4038'; g.beginPath(); g.arc(x + 6, deck + 12, 5, Math.PI, 0); g.lineTo(x + 11, deck + 19); g.lineTo(x + 1, deck + 19); g.closePath(); g.fill(); if (i % 3 === 1) { g.fillStyle = '#c1583f'; g.fillRect(x, deck - 13, 12, 9); g.strokeRect(x, deck - 13, 12, 9); } g.strokeStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.moveTo(x + 2, deck + 22); g.lineTo(x + 10, deck + 22); g.stroke(); g.strokeStyle = '#3b2e24'; }
+    g.fillStyle = '#4b5258'; g.fillRect(0, deck - 4, W2, 4); return;
+  }
   if (type === 'tunnel') { g.strokeStyle = '#2a3440'; g.lineWidth = 6; g.beginPath(); g.moveTo(10, deck); g.quadraticCurveTo(60, 90, 150, 90); g.quadraticCurveTo(240, 90, 290, deck); g.stroke(); g.strokeStyle = '#f4ecd8'; g.lineWidth = 3; g.setLineDash([6, 4]); g.stroke(); g.setLineDash([]); return; }
   const main = BR_MAIN[type] || 1, f = type === 'transporter' ? 0.8 : clamp(main / Math.max(km, 0.01), 0.52, 0.86), px = W2 * f, x0 = (W2 - px) / 2, P = (o) => (t, h) => [x0 + px * t + o, deck - h - o * 0.35], H = { suspension: 45, cantilever: 38, cable: 50, arch: 36, truss: 15, transporter: 44 }[type] || 0;
   if (type !== 'transporter') {
@@ -7879,6 +7941,624 @@ function bridgeElevation(c, type, km, y) {
 function svcAt(r, L, f) {
   for (let k = 0; k < 14; k++) { const u = f + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.05; if (u < 0.08 || u > 0.92) continue; const p = pointAt(r._pts, r._cum, L * u); if (r.kind !== 'road' || !(r._an.runs || []).some((q) => distToSeg(p[0], p[1], q.p0[0], q.p0[1], q.p1[0], q.p1[1]) < 0.4)) return p; }
   return pointAt(r._pts, r._cum, L * f);
+}
+/* ================= VERSION 7.0: THE MAP'S PICTURES ================= */
+// Towns, industries and places of interest drawn as small pictures that can be read on a phone. Each picture is a
+// list of simple solids lit from the left, drawn once to a sprite at the size needed and then stamped on the map.
+// Units: about 40 wide and 36 tall, standing on (0, 0). Styles: 'colour' pictures, 'badge' (enamel signs), 'ink' (engraved).
+let PIC_STYLE = 'colour';
+const PIC_INK = '#3b2e24', PIC_PAPER = '#fbf5e4';
+const PIC_COL = {   // [lit face, shaded face]
+  brick: ['#c67f5c', '#97573e'], stone: ['#efdfb6', '#c7ae7c'], white: ['#f7f1e2', '#cfc6b2'], grey: ['#c9c6bd', '#99958b'], slate: ['#77838d', '#556069'],
+  tile: ['#c1583f', '#8f3d2c'], lead: ['#9fb0b2', '#74878b'], copper: ['#7fb39c', '#5b8b77'], gold: ['#e9bd52', '#b88a2c'], iron: ['#6d747b', '#474d54'],
+  red: ['#c8412f', '#8e2b1f'], navy: ['#34506e', '#23374d'], coal: ['#57514b', '#35312d'], glass: ['#a9cbd8', '#7197a8'], sea: ['#8fbdd0', '#6a9db3'],
+  grass: ['#9fb97a', '#7a9659'], wood: ['#a87a4a', '#7a5530'], ochre: ['#dba94e', '#ab7d2d'], sail: ['#f4ead0', '#d5c69f'], dark: ['#4a3b30', '#33281f'], fire: ['#f59b2f', '#e2661f'],
+};
+const BADGE = { town: '#7a2d1f', work: '#8a5a22', port: '#2b5a7d', place: '#5b4a86', tech: '#3c7a62', coal: '#3a3a40' };
+class Pic {
+  constructor(g, k, x, y, style, badge) { Object.assign(this, { g, k, x, y, style, badge, dim: false }); g.lineJoin = 'round'; g.lineCap = 'round'; g.lineWidth = Math.max(0.55, 0.85 * k); }
+  c(tok, side = 0) {
+    const [a, b] = PIC_COL[tok] || [tok, tok];
+    if (this.style === 'badge') return side ? 'rgba(255,255,255,.62)' : tok === 'dark' || tok === 'coal' ? 'rgba(255,255,255,.4)' : '#fff';
+    if (this.style === 'ink') { const v = tok === 'dark' || tok === 'coal' || tok === 'iron' || tok === 'navy' ? [0.72, 0.9] : tok === 'slate' || tok === 'tile' || tok === 'lead' || tok === 'red' ? [0.42, 0.6] : [0.02, 0.3]; const f = v[side ? 1 : 0], m = (p, q) => Math.round(p + (q - p) * f); return `rgb(${m(250, 43)},${m(243, 33)},${m(224, 24)})`; }
+    if (this.dim) return side ? '#aaa397' : '#cdc6b8';
+    return side ? b : a;
+  }
+  ink() { return this.style === 'badge' ? this.badge : this.dim ? '#857c70' : PIC_INK; }
+  poly(P, tok, side = 0, line = true) { const g = this.g; g.beginPath(); P.forEach(([a, b], i) => (i ? g.lineTo(this.x + a * this.k, this.y + b * this.k) : g.moveTo(this.x + a * this.k, this.y + b * this.k))); g.closePath(); g.fillStyle = this.c(tok, side); g.fill(); if (line) { g.strokeStyle = this.ink(); g.stroke(); } }
+  line(P, w = 1, tok = null) { const g = this.g; g.save(); g.lineWidth = Math.max(0.6, w * this.k); g.strokeStyle = tok ? (this.style === 'badge' ? '#fff' : this.c(tok)) : this.style === 'badge' ? '#fff' : this.ink(); g.beginPath(); P.forEach(([a, b], i) => (i ? g.lineTo(this.x + a * this.k, this.y + b * this.k) : g.moveTo(this.x + a * this.k, this.y + b * this.k))); g.stroke(); g.restore(); }
+  curve(P, tok, side = 0, line = true) { const g = this.g, X = (a) => this.x + a * this.k, Y = (b) => this.y + b * this.k; g.beginPath(); g.moveTo(X(P[0][0]), Y(P[0][1])); for (const s of P.slice(1)) s.length === 4 ? g.quadraticCurveTo(X(s[0]), Y(s[1]), X(s[2]), Y(s[3])) : g.lineTo(X(s[0]), Y(s[1])); if (tok) { g.closePath(); g.fillStyle = this.c(tok, side); g.fill(); } if (line) { g.strokeStyle = tok || this.style !== 'badge' ? this.ink() : '#fff'; g.stroke(); } }
+  disc(a, b, r, tok, side = 0, line = true) { const g = this.g; g.beginPath(); g.arc(this.x + a * this.k, this.y + b * this.k, r * this.k, 0, 6.3); g.fillStyle = this.c(tok, side); g.fill(); if (line) { g.strokeStyle = this.ink(); g.stroke(); } }
+  ring(a, b, r, w = 1) { const g = this.g; g.save(); g.lineWidth = Math.max(0.6, w * this.k); g.strokeStyle = this.style === 'badge' ? '#fff' : this.ink(); g.beginPath(); g.arc(this.x + a * this.k, this.y + b * this.k, r * this.k, 0, 6.3); g.stroke(); g.restore(); }
+  // a block with a flat top, d deep to the right
+  box(a, b, w, h, d, tok, top = null) { const dx = d * 0.8, dy = -d * 0.42; if (d) { this.poly([[a + w, b], [a + w + dx, b + dy], [a + w + dx, b - h + dy], [a + w, b - h]], tok, 1); this.poly([[a, b - h], [a + dx, b - h + dy], [a + w + dx, b - h + dy], [a + w, b - h]], top || tok, 0); } this.poly([[a, b], [a + w, b], [a + w, b - h], [a, b - h]], tok, 0); }
+  // gable end to the front, the long side running back to the right
+  house(a, b, w, h, rh, d, tok = 'brick', roof = 'slate') { const dx = d * 0.8, dy = -d * 0.42, m = a + w / 2; this.poly([[a + w, b], [a + w + dx, b + dy], [a + w + dx, b - h + dy], [a + w, b - h]], tok, 1); this.poly([[m, b - h - rh], [m + dx, b - h - rh + dy], [a + w + dx, b - h + dy], [a + w, b - h]], roof, 0); this.poly([[a, b], [a + w, b], [a + w, b - h], [m, b - h - rh], [a, b - h]], tok, 0); }
+  // long side to the front, ridge along it
+  row(a, b, w, h, rh, tok = 'brick', roof = 'slate') { this.poly([[a, b], [a + w, b], [a + w, b - h], [a, b - h]], tok, 0); this.poly([[a - 0.6, b - h], [a + 1.2, b - h - rh], [a + w - 1.2, b - h - rh], [a + w + 0.6, b - h]], roof, 0); }
+  spire(a, b, w, h, tok = 'slate') { this.poly([[a, b - h], [a + w / 2, b], [a - w / 2, b]], tok, 0); this.poly([[a, b - h], [a + w / 2, b], [a + w * 0.08, b]], tok, 1, false); this.poly2([[a, b - h], [a + w / 2, b], [a - w / 2, b]]); }
+  poly2(P) { const g = this.g; g.beginPath(); P.forEach(([a, b], i) => (i ? g.lineTo(this.x + a * this.k, this.y + b * this.k) : g.moveTo(this.x + a * this.k, this.y + b * this.k))); g.closePath(); g.strokeStyle = this.ink(); g.stroke(); }
+  tower(a, b, w, h, tok) { this.poly([[a, b], [a + w, b], [a + w, b - h], [a, b - h]], tok, 0); this.poly([[a + w * 0.62, b], [a + w, b], [a + w, b - h], [a + w * 0.62, b - h]], tok, 1, false); this.poly2([[a, b], [a + w, b], [a + w, b - h], [a, b - h]]); }
+  stack(a, b, h, w = 2.2, tok = 'brick') { this.poly([[a - w / 2, b], [a + w / 2, b], [a + w * 0.36, b - h], [a - w * 0.36, b - h]], tok, 0); this.poly([[a + w * 0.12, b], [a + w / 2, b], [a + w * 0.36, b - h], [a + w * 0.1, b - h]], tok, 1, false); this.poly2([[a - w / 2, b], [a + w / 2, b], [a + w * 0.36, b - h], [a - w * 0.36, b - h]]); }
+  wins(a, b, nx, ny, dx, dy, w = 1, h = 1.4, tok = 'dark') { const g = this.g; g.fillStyle = this.style === 'badge' ? this.badge : this.dim ? '#8b8377' : this.c(tok); for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) g.fillRect(this.x + (a + i * dx) * this.k, this.y + (b + j * dy) * this.k, Math.max(0.7, w * this.k), Math.max(0.7, h * this.k)); }
+  crenel(a, b, w, tok, n) { const s = w / (2 * n - 1); for (let i = 0; i < n; i++) this.poly([[a + 2 * i * s, b], [a + (2 * i + 1) * s, b], [a + (2 * i + 1) * s, b - 1.8], [a + 2 * i * s, b - 1.8]], tok, 0); }
+  dome(a, b, r, tok = 'lead', q = 1) { this.curve([[a - r, b], [a - r, b - r * 1.25 * q, a, b - r * 1.25 * q], [a + r, b - r * 1.25 * q, a + r, b]], tok, 0); this.curve([[a + r * 0.25, b], [a + r * 0.5, b - r * q, a, b - r * 1.25 * q], [a + r, b - r * 1.25 * q, a + r, b]], tok, 1, false); this.curve([[a - r, b], [a - r, b - r * 1.25 * q, a, b - r * 1.25 * q], [a + r, b - r * 1.25 * q, a + r, b]], null); }
+  tree(a, b, r) { this.line([[a, b], [a, b - r]], 0.8); this.disc(a, b - r * 1.6, r, 'grass'); }
+  water(a, b, w, h = 3) { if (this.style === 'badge') return this.line([[a, b + h / 2], [a + w, b + h / 2]], 1); this.poly([[a, b], [a + w, b], [a + w - 1.5, b + h], [a + 1.5, b + h]], 'sea', 0, false); this.line([[a + 3, b + h * 0.55], [a + 8, b + h * 0.55]], 0.6, 'white'); this.line([[a + w - 9, b + h * 0.4], [a + w - 4, b + h * 0.4]], 0.6, 'white'); }
+}
+// ---- the pictures. p is a Pic, y the year ----
+const PICS = {
+  village: { b: 'town', d(p) { p.house(5, 0, 7, 5, 4, 7, 'white', 'tile'); p.house(-15, 0, 7, 5, 4, 5, 'stone', 'slate'); p.house(-7, 1, 6, 6, 3, 9, 'stone', 'slate'); p.tower(-7.5, 1, 7, 13, 'stone'); p.spire(-4, -12, 7, 13); p.wins(-5, -9, 1, 1, 0, 0, 2, 2.6); } },
+  town: { b: 'town', d(p) { p.house(-19, -1, 6, 5, 4, 7, 'brick', 'slate'); p.house(9, -2, 7, 6, 4, 7, 'brick', 'slate'); p.house(-4, -2, 7, 7, 4, 9, 'stone', 'slate'); p.tower(-5, -2, 7, 17, 'stone'); p.crenel(-5, -19, 7, 'stone', 3); p.wins(-2.6, -15, 1, 1, 0, 0, 2.2, 3); p.house(-13, 1, 7, 5, 4, 6, 'white', 'tile'); p.house(3, 1, 7, 5, 4, 7, 'brick', 'tile'); p.wins(-11, -3, 2, 1, 2.6, 0, 1.3, 1.6); p.wins(5, -3, 2, 1, 2.6, 0, 1.3, 1.6); } },
+  city: { b: 'town', d(p, y) {
+    if (y >= 1965) { p.box(-19, -2, 6, 20, 4, 'grey'); p.wins(-18, -20, 2, 6, 2.6, 3, 1.5, 1.6); p.box(13, -2, 5, 16, 4, 'grey'); p.wins(14, -16, 2, 5, 2.2, 3, 1.3, 1.6); } else { p.stack(-16, -2, 22); p.house(12, -2, 6, 7, 4, 6, 'brick', 'slate'); }
+    p.box(-10, 0, 20, 10, 6, 'stone', 'slate'); p.wins(-8.5, -8, 7, 2, 2.7, 3.6, 1.4, 2); p.tower(-3.5, 0, 7, 21, 'stone'); p.disc(0, -17, 2.2, 'white'); p.line([[0, -17], [0, -18.4]], 0.6); p.line([[0, -17], [1, -16.6]], 0.6); p.spire(0, -21, 8, 9, 'copper'); p.house(-18, 1, 6, 5, 4, 5, 'brick', 'tile'); p.house(10, 1, 6, 5, 4, 5, 'brick', 'tile'); } },
+  metro: { b: 'town', d(p, y) {
+    if (y >= 1990) { p.box(-20, -1, 5, 27, 4, 'glass'); p.poly([[12, -1], [19, -1], [16, -34], [15, -34]], 'glass'); } else if (y >= 1965) { p.box(-20, -1, 6, 24, 4, 'grey'); p.wins(-19, -23, 2, 7, 2.6, 3, 1.5, 1.6); p.box(13, -1, 5, 19, 4, 'grey'); p.wins(14, -18, 2, 6, 2.2, 3, 1.3, 1.6); } else { p.tower(-19, -1, 5, 20, 'stone'); p.spire(-16.5, -21, 6, 8); p.house(12, -1, 7, 8, 4, 6, 'brick', 'slate'); }
+    p.box(-11, 0, 22, 9, 6, 'stone', 'lead'); p.tower(-11, 0, 4, 16, 'stone'); p.spire(-9, -16, 5, 5, 'lead'); p.tower(7, 0, 4, 16, 'stone'); p.spire(9, -16, 5, 5, 'lead'); p.tower(-5, -8, 10, 7, 'stone'); p.dome(0, -15, 6.5, 'lead'); p.tower(-1, -22.6, 2, 3, 'gold'); p.line([[0, -25], [0, -29]], 0.9); p.poly([[-6, -9], [0, -12.5], [6, -9]], 'stone', 0); for (const a of [-5, -2, 1, 4]) p.line([[a, 0], [a, -8.5]], 0.9); } },
+  // ---- industry ----
+  pit: { b: 'coal', smoke: [[-15, -21]], d(p) { p.poly([[4, 0], [14, -11], [21, 0]], 'coal'); p.poly([[14, -11], [21, 0], [15, 0]], 'coal', 1, false); p.house(-19, 0, 7, 7, 4, 7, 'brick', 'slate'); p.stack(-15, -8, 13, 2); p.line([[-5, 0], [-1, -23]], 1.7); p.line([[6, 0], [1, -23]], 1.7); p.line([[-4, -6], [4.6, -6]], 1); p.line([[-3, -13], [3.2, -13]], 1); p.line([[-4, -6], [3.2, -13]], 0.8); p.line([[4.6, -6], [-3, -13]], 0.8); p.line([[-10, -9], [0, -25]], 0.8); p.disc(0, -24, 5, 'red'); p.disc(0, -24, 3.2, 'white'); p.line([[-3.2, -24], [3.2, -24]], 0.8); p.line([[0, -27.2], [0, -20.8]], 0.8); } },
+  mill: { b: 'work', smoke: [[15, -31]], d(p) { p.stack(15, 0, 31, 3.4); p.box(-19, 0, 22, 18, 7, 'brick', 'slate'); p.wins(-17.6, -16.4, 7, 4, 3, 4.2, 1.7, 2.3, 'sail'); p.tower(-20, 0, 5, 23, 'brick'); p.poly([[-20.6, -23], [-17.5, -27], [-14.4, -23]], 'copper'); p.house(6, 1, 7, 6, 3, 5, 'brick', 'slate'); } },
+  steel: { b: 'work', fire: [2, -28], smoke: [[17, -29]], d(p) { p.stack(17, 0, 29, 2.8, 'iron'); for (const a of [-9, -5]) { p.tower(a, 0, 3.4, 20, 'iron'); p.dome(a + 1.7, -20, 1.7, 'iron'); } p.line([[-12, -4], [2, -25]], 2, 'coal'); p.poly([[-2.5, 0], [6.5, 0], [5, -13], [4, -25], [0, -25], [-1, -13]], 'red'); p.poly([[3, 0], [6.5, 0], [5, -13], [4, -25], [2.4, -25]], 'red', 1, false); p.box(-20, 0, 12, 8, 5, 'grey', 'slate'); p.poly([[-18, 0], [-12, 0], [-12, -5], [-18, -5]], 'fire'); p.box(8, 1, 6, 6, 4, 'grey', 'slate'); } },
+  docks: { b: 'port', d(p) { p.house(-20, -2, 8, 9, 5, 8, 'brick', 'slate'); p.wins(-18, -9, 2, 2, 3, 3.6, 1.6, 2); p.line([[-1, -2], [1, -16], [3, -2]], 1.6); p.line([[1, -14], [13, -29]], 1.7); p.line([[1, -16], [-4, -20], [13, -29]], 0.8); p.line([[13, -29], [13, -13]], 0.7); p.box(11, -10, 4, 3, 0, 'ochre'); p.water(-20, 1, 41, 5); p.poly([[-8, -4], [20, -4], [16.5, 3], [-5, 3]], 'navy'); p.poly([[-7, -1], [18.6, -1], [16.5, 3], [-5, 3]], 'red', 0, false); p.poly2([[-8, -4], [20, -4], [16.5, 3], [-5, 3]]); p.box(-4, -4, 10, 4, 0, 'white'); p.box(-1, -8, 5, 3, 0, 'white'); p.tower(7, -4, 3, 7, 'red'); } },
+  kilns: { b: 'work', smoke: [[-6, -25], [5, -21]], d(p) { p.box(-20, 0, 9, 9, 6, 'brick', 'slate'); p.wins(-18.6, -7, 3, 2, 2.7, 3.2, 1.4, 1.7); for (const [a, s] of [[-6, 1.15], [5, 1], [15, 0.85]]) { p.curve([[a - 6 * s, 0], [a - 7.4 * s, -9 * s, a - 2.6 * s, -16 * s], [a - 1.9 * s, -21 * s], [a + 1.9 * s, -21 * s], [a + 2.6 * s, -16 * s], [a + 7.4 * s, -9 * s, a + 6 * s, 0]], 'brick'); p.curve([[a + 1.5 * s, 0], [a + 3.6 * s, -9 * s, a + 0.6 * s, -16 * s], [a + 0.6 * s, -21 * s], [a + 1.9 * s, -21 * s], [a + 2.6 * s, -16 * s], [a + 7.4 * s, -9 * s, a + 6 * s, 0]], 'brick', 1, false); p.curve([[a - 1.6 * s, 0], [a - 1.6 * s, -4.4 * s, a, -4.4 * s], [a + 1.6 * s, -4.4 * s, a + 1.6 * s, 0]], 'dark'); } } },
+  // ---- places ----
+  minster: { b: 'place', d(p) { p.box(-4, -1, 14, 11, 9, 'stone', 'slate'); p.tower(1, -11, 8, 11, 'stone'); p.crenel(1, -22, 8, 'stone', 4); for (const a of [-15, -2]) { p.tower(a, 0, 7, 25, 'stone'); p.crenel(a, -25, 7, 'stone', 3); p.curve([[a + 2, -13], [a + 2, -20, a + 3.5, -21], [a + 5, -20, a + 5, -13]], 'dark'); } p.poly([[-8, 0], [-2, 0], [-2, -14], [-5, -18], [-8, -14]], 'stone'); p.curve([[-7, -5], [-7, -12, -5, -14], [-3, -12, -3, -5]], 'glass'); p.curve([[-6.2, 0], [-6.2, -3.6, -5, -4], [-3.8, -3.6, -3.8, 0]], 'dark'); } },
+  castle: { b: 'place', d(p) { p.poly([[-20, 2], [-14, -5], [12, -6], [20, 2]], 'grass'); p.tower(-3, -8, 11, 19, 'stone'); p.crenel(-3, -27, 11, 'stone', 4); p.wins(1, -23, 1, 2, 0, 6, 1.6, 3); p.tower(-14, -4, 26, 9, 'stone'); p.crenel(-14, -13, 26, 'stone', 7); p.tower(-17, -3, 7, 15, 'stone'); p.crenel(-17, -18, 7, 'stone', 3); p.tower(9, -4, 7, 15, 'stone'); p.crenel(9, -19, 7, 'stone', 3); p.curve([[-3, -4], [-3, -9.5, -0.5, -9.5], [2, -9.5, 2, -4]], 'dark'); p.line([[2.5, -28], [2.5, -34]], 0.8); p.poly([[2.5, -34], [8, -32.6], [2.5, -31]], 'red'); } },
+  liver: { b: 'place', d(p) { p.box(-15, 0, 24, 15, 7, 'stone', 'lead'); p.wins(-13.5, -13.4, 8, 3, 2.9, 4.4, 1.5, 2.6); for (const a of [-14, 2]) { p.tower(a, -15, 7, 8, 'stone'); p.disc(a + 3.5, -19, 2, 'white'); p.tower(a + 1.2, -23, 4.6, 4, 'stone'); p.dome(a + 3.5, -27, 2.3, 'copper'); p.line([[a + 3.5, -30], [a + 3.5, -33]], 0.9, 'copper'); p.line([[a + 1.2, -34], [a + 3.5, -32.4], [a + 5.8, -34.4]], 1, 'copper'); } } },
+  lattice: { b: 'place', d(p) { p.box(-12, 0, 20, 7, 5, 'brick', 'slate'); p.wins(-10.6, -5.4, 6, 1, 3, 0, 1.6, 2.4, 'sail'); p.poly([[-6, -7], [6, -7], [1.4, -30], [-1.4, -30]], 'red'); p.poly([[2.6, -7], [6, -7], [1.4, -30], [0.4, -30]], 'red', 1, false); for (const [b, w] of [[-12, 5], [-18, 3.8], [-24, 2.6]]) p.line([[-w, b], [w, b]], 0.7); p.line([[-5.6, -8], [3.8, -18]], 0.6); p.line([[5.6, -8], [-3.8, -18]], 0.6); p.box(-2.6, -29, 5.2, 2.4, 0, 'white'); p.line([[0, -31], [0, -37]], 0.9); } },
+  // ---- the rest of the industries ----
+  yard: { b: 'port', d(p) { p.line([[-19, 0], [-19, -21], [6, -21], [6, 0]], 1.8, 'iron'); for (let a = -19; a < 6; a += 6.2) p.line([[a, -21], [a + 3.1, -18.6], [a + 6.2, -21]], 0.8); p.line([[-6, -21], [-6, -14]], 0.8); p.poly([[-17, -9], [4, -9], [1, -1], [-14, -1]], 'red'); p.poly([[-17, -9], [4, -9], [3.2, -6.5], [-16.2, -6.5]], 'grey', 0, false); p.poly2([[-17, -9], [4, -9], [1, -1], [-14, -1]]); p.box(-11, -9, 9, 3.5, 0, 'ochre'); p.line([[-12, 0], [-12, -2]], 1); p.line([[-2, 0], [-2, -2]], 1); p.tower(12, 0, 3.4, 24, 'iron'); p.box(5, -24, 16, 3, 0, 'red'); p.line([[19, -24], [19, -15]], 0.8); p.line([[-20, 0.4], [20, 0.4]], 1); } },
+  cars: { b: 'work', d(p, y) { p.box(-19, -3, 27, 8, 6, 'grey', 'glass'); for (let i = 0; i < 4; i++) { const a = -19 + i * 6.75; p.poly([[a, -11], [a + 6.75, -11], [a + 6.75, -15.5]], 'brick'); p.poly([[a + 6.75, -11], [a + 6.75, -15.5], [a + 8.6, -12]], 'brick', 1); } p.wins(-17, -9, 8, 1, 3.1, 0, 1.8, 3, 'glass'); p.tower(14, -3, 2, 14, 'iron'); p.box(11.5, -17, 7, 5, 0, 'red'); const car = (a, b, c) => { p.poly([[a, b], [a, b - 2.2], [a + 1.8, b - 2.6], [a + 3, b - 4.6], [a + 6, b - 4.6], [a + 7.2, b - 2.4], [a + 8.6, b - 2], [a + 8.6, b]], c); p.disc(a + 2, b, 1.2, 'dark', 0, false); p.disc(a + 6.6, b, 1.2, 'dark', 0, false); }; car(-18, 2.4, 'red'); car(-6, 2.4, 'navy'); car(6, 2.4, y < 1950 ? 'coal' : 'gold'); } },
+  power: { b: 'work', steam: [[-13, -27], [-2, -24]], d(p, y) { p.box(5, 0, 11, 11, 5, 'grey', 'slate'); p.wins(6.4, -9, 4, 2, 2.4, 4, 1.2, 2.4, 'glass'); p.stack(10, -11, 20, 2.6, 'white'); p.stack(16.4, -9, 20, 2.4, 'white'); for (const [a, s] of [[-13, 1.05], [-2, 0.92]]) { const P = [[a - 6.4 * s, 0], [a - 2.4 * s, -10 * s, a - 3.7 * s, -24 * s], [a + 3.7 * s, -24 * s], [a + 2.4 * s, -10 * s, a + 6.4 * s, 0]]; p.curve(P, 'white'); p.curve([[a + 1.6 * s, 0], [a + 0.6 * s, -10 * s, a + 1 * s, -24 * s], [a + 3.7 * s, -24 * s], [a + 2.4 * s, -10 * s, a + 6.4 * s, 0]], 'white', 1, false); p.curve(P, null); } } },
+  refinery: { b: 'work', fire: [15.6, -34], d(p) { p.line([[15.6, 0], [15.6, -31]], 1.3, 'iron'); for (const [a, h, c] of [[1, 25, 'grey'], [5.4, 19, 'white'], [9.4, 28, 'grey']]) { p.tower(a, 0, 3, h, c); for (let b = -6; b > -h; b -= 6) p.line([[a, b], [a + 3, b]], 0.7); } p.line([[2.5, -12], [11, -12]], 0.9); p.line([[2.5, -18], [11, -18]], 0.9); for (const [a, b, r, h] of [[-13, 0, 6, 8], [-4, 1.5, 4.6, 6]]) { p.poly([[a - r, b], [a + r, b], [a + r, b - h], [a - r, b - h]], 'white'); p.poly([[a + r * 0.35, b], [a + r, b], [a + r, b - h], [a + r * 0.35, b - h]], 'white', 1, false); p.curve([[a - r, b - h], [a, b - h - r * 0.75, a + r, b - h]], 'grey'); p.poly2([[a - r, b], [a + r, b], [a + r, b - h], [a - r, b - h]]); } p.disc(13.4, 0, 3.2, 'white'); } },
+  chem: { b: 'work', smoke: [[14.8, -28]], d(p) { p.box(-19, 0, 14, 10, 6, 'brick', 'slate'); p.wins(-17.6, -8, 4, 2, 3.1, 4, 1.6, 2, 'sail'); p.stack(14.8, 0, 28, 2.6, 'white'); p.line([[13.6, -22], [16, -22]], 1.4, 'red'); p.disc(3.4, -8.6, 5.4, 'white'); p.line([[0, 0], [0.8, -4.4]], 1); p.line([[6.8, 0], [6, -4.4]], 1); p.line([[-2, -8.6], [8.8, -8.6]], 0.7); p.tower(9.4, 0, 3, 18, 'copper'); p.line([[-5, -7], [-2, -7]], 1.4); p.line([[8.6, -11], [10, -11]], 1.2); } },
+  air: { b: 'tech', d(p, y) { p.box(-19, -3, 17, 6, 6, 'white', 'slate'); p.wins(-17.6, -7.6, 5, 1, 3.2, 0, 2.2, 2.4, 'glass'); p.tower(-2, -3, 4, 15, 'white'); p.poly([[-4, -18], [4, -18], [5, -23], [-5, -23]], 'glass'); p.box(-4.6, -23, 9.2, 1.6, 0, 'red'); if (y < 1950) { p.line([[4, -5], [18, -7]], 2.4, 'grey'); p.poly([[6, -2], [15, -5], [16, -6.6], [6, -8]], 'grey'); p.line([[2, -11], [19, -13]], 1.4, 'grey'); p.line([[7, -5], [7, -11.6]], 0.7); p.line([[14, -6], [14, -12.4]], 0.7); p.disc(8, -0.6, 1.4, 'dark'); } else { p.poly([[13, -17], [17.4, -17], [14, -9], [10, -9]], 'red'); p.curve([[-1, -2], [-1, -8, 5, -8.4], [15.6, -9.4], [16.6, -6, 13, -5], [2, -1.4]], 'white'); p.poly([[5, -5], [10, -5.6], [15, 2.6], [11, 2.6]], 'grey'); p.wins(3, -6.6, 5, 1, 2.1, 0, 1, 1); } } },
+  finance: { b: 'tech', d(p) { p.box(-19, 0, 7, 19, 4, 'stone', 'lead'); p.wins(-17.8, -17.4, 2, 6, 3, 2.9, 1.7, 1.7); p.box(10, 0, 7, 17, 4, 'glass'); p.box(-9, 0, 8, 31, 5, 'glass'); for (let b = -4; b > -30; b -= 4) p.line([[-9, b], [-1, b]], 0.6); p.curve([[1.6, 0], [0.6, -18, 5.4, -27], [10, -18, 9.2, 0]], 'glass'); p.curve([[5.8, 0], [6.4, -18, 5.4, -27], [10, -18, 9.2, 0]], 'glass', 1, false); p.line([[1.8, -6], [9, -10]], 0.6); p.line([[1.6, -12], [9, -17]], 0.6); p.curve([[1.6, 0], [0.6, -18, 5.4, -27], [10, -18, 9.2, 0]], null); } },
+  science: { b: 'tech', d(p) { p.box(-19, 0, 17, 8, 7, 'white', 'glass'); p.wins(-17.6, -6, 5, 1, 3.1, 0, 2.3, 3.4, 'glass'); p.box(3, 0, 6, 5, 4, 'white', 'slate'); p.line([[10, -4], [12, -13]], 1.8); p.curve([[4, -21], [7, -8, 19, -11]], 'white'); p.curve([[4, -21], [10, -18, 19, -11]], 'grey'); p.line([[11.5, -16], [15.5, -22]], 0.9); p.disc(15.5, -22, 1.2, 'red'); p.tree(17, 0, 3.6); } },
+  oil: { b: 'port', fire: [16.8, -31], d(p) { p.water(-20, 1, 40, 5); for (const a of [-12, -4, 6, 13]) p.line([[a, 3], [a + (a < 0 ? 1 : -1), -9]], 2, 'ochre'); p.line([[-11, -1], [5, -7]], 0.8); p.line([[-3, -7], [12, -1]], 0.8); p.box(-15, -9, 29, 4, 3, 'ochre'); p.box(-13, -13, 9, 6, 3, 'white'); p.wins(-12, -17.6, 3, 1, 2.6, 0, 1.4, 1.8); p.poly([[0, -13], [7, -13], [4.6, -31], [2.4, -31]], 'red'); p.line([[0.6, -18], [6.2, -18]], 0.8); p.line([[1.2, -24], [5.6, -24]], 0.8); p.line([[0.4, -14], [5.8, -23]], 0.7); p.line([[12, -13], [16.8, -28]], 1.2); } },
+  naval: { b: 'port', d(p, y) { p.water(-20, 0, 40, 6); p.poly([[-19, -5], [19.5, -6], [15, 2.6], [-16, 2.6]], 'slate'); p.poly([[-18, -1.4], [17.4, -1.4], [15, 2.6], [-16, 2.6]], 'slate', 1, false); p.poly2([[-19, -5], [19.5, -6], [15, 2.6], [-16, 2.6]]); p.box(-9, -5, 15, 5, 0, 'grey'); p.box(-4, -10, 7, 5, 0, 'grey'); p.wins(-7.6, -8.6, 5, 1, 2.6, 0, 1.2, 1.4); if (y < 1955) { p.tower(-8, -10, 3.4, 8, 'grey'); p.tower(3.6, -10, 3.4, 8, 'grey'); } p.line([[-0.4, -15], [-0.4, -28]], 1.2); p.line([[-4, -22], [3.2, -22]], 0.8); p.box(9, -6, 5, 3, 0, 'grey'); p.line([[14, -8], [19, -10]], 1.3); p.box(-15.5, -5, 4.6, 3, 0, 'grey'); p.poly([[-0.4, -28], [5, -26.6], [-0.4, -25]], 'white'); } },
+  ferry: { b: 'port', d(p, y) { p.water(-20, 1, 40, 5); p.poly([[-18, -5], [17, -5], [19, -8], [15.6, 3], [-15.6, 3]], y < 1960 ? 'coal' : 'navy'); p.box(-16, -5, 29, 5, 0, 'white'); p.box(-13, -10, 22, 4, 0, 'white'); p.wins(-14.4, -8.6, 9, 1, 3, 0, 1.6, 1.6); p.wins(-11.6, -12.8, 7, 1, 2.9, 0, 1.6, 1.4); p.poly([[-4, -14], [2, -14], [1, -22], [-5, -22]], 'red'); p.line([[-4.7, -19.6], [1.2, -19.6]], 1.6, 'white'); p.line([[10, -14], [10, -23]], 0.9); } },
+  fishing: { b: 'port', d(p) { p.water(-20, 1, 40, 5); const boat = (a, b, s, c) => { p.poly([[a - 9 * s, b - 6 * s], [a + 10 * s, b - 4.6 * s], [a + 7 * s, b + 1.6 * s], [a - 7 * s, b + 1.6 * s]], c); p.line([[a - 1 * s, b - 5 * s], [a - 1 * s, b - 24 * s]], 1.2); p.box(a + 2 * s, b - 5 * s, 5 * s, 6 * s, 0, 'white'); p.wins(a + 3.4 * s, b - 9.6 * s, 1, 1, 0, 0, 2.2 * s, 2 * s); }; boat(8, 0, 0.8, 'copper'); p.poly([[7.2, -19], [7.2, -6], [-0.4, -6]], 'red'); boat(-7, 2.6, 1, 'navy'); p.poly([[-8, -20], [-8, -4.4], [-17.4, -4.4]], 'tile'); } },
+  aero: { b: 'tech', d(p, y) { p.curve([[-20, -2], [-20, -17, -9, -17], [2, -17, 2, -2]], 'grey'); p.curve([[2, -2], [2, -17, -9, -17], [-4, -19, -2, -19], [9, -19, 9, -4]], 'grey', 1); p.poly([[-16, -2], [-2, -2], [-2, -10], [-16, -10]], 'dark'); p.line([[-9, -2], [-9, -10]], 0.8); if (y < 1950) { p.poly([[-6, -1], [12, -5], [18, -9], [16, -3], [-2, 2.4]], 'copper'); p.poly([[-2, -1], [5, -3], [2, 5], [-3, 5]], 'copper', 1); p.disc(-5, 0.8, 2, 'red'); p.line([[-5.6, -4.6], [-4.6, 5.6]], 0.8); } else { p.poly([[14, -14], [18, -14], [15, -5], [10, -5]], 'navy'); p.curve([[-4, 1], [-3, -4, 4, -4.6], [16, -6], [17, -3, 13, -2], [2, 2.4]], 'white'); p.poly([[3, -1.4], [9, -2.4], [14, 5], [10, 5]], 'grey'); } } },
+  crossing: { b: 'port', d(p) { p.water(-20, 0, 40, 6); p.curve([[-19, -9], [-15, -20, -10, -25]], null); p.curve([[19, -9], [15, -20, 10, -25]], null); p.curve([[-10, -25], [0, -5, 10, -25]], null); for (const a of [-5, 0, 5]) p.line([[a, -9], [a, -15 - Math.abs(a) * 0.9]], 0.7); p.box(-20, -8, 40, 2.8, 0, 'red'); for (const a of [-12, 8]) p.tower(a, 2, 4, 28, 'stone'); } },
+  // ---- the rest of the places ----
+  towerbridge: { b: 'place', d(p) { p.water(-20, 1, 40, 5); p.line([[-20, -9], [-9.5, -21]], 1.4, 'navy'); p.line([[20, -9], [9.5, -21]], 1.4, 'navy'); p.box(-20, -4, 40, 2.6, 0, 'navy'); p.box(-6, -19, 12, 2.4, 0, 'navy'); for (const a of [-12.5, 5.5]) { p.tower(a, 2, 7, 25, 'stone'); p.spire(a + 3.5, -23, 7.6, 8, 'slate'); for (const q of [a, a + 7]) p.spire(q, -21, 2, 6, 'slate'); p.curve([[a + 1.8, -2], [a + 1.8, -8, a + 3.5, -8.6], [a + 5.2, -8, a + 5.2, -2]], 'dark'); p.wins(a + 2, -18, 2, 1, 2.1, 0, 1, 3); } p.line([[-5.5, -6.6], [0, -9]], 1.6); p.line([[5.5, -6.6], [0, -9]], 1.6); } },
+  cathedral: { b: 'place', d(p) { p.box(-15, 0, 20, 10, 8, 'stone', 'slate'); p.poly([[-15, -10], [5, -10], [7, -16], [-11, -16]], 'slate'); for (let a = -13; a < 4; a += 4) p.curve([[a, -3], [a, -7, a + 1, -8], [a + 2, -7, a + 2, -3]], 'glass'); p.tower(5, 0, 9, 21, 'stone'); p.crenel(5, -21, 9, 'stone', 4); p.spire(9.5, -21, 6.6, 15, 'lead'); p.curve([[7.6, -9], [7.6, -15, 9.5, -16.6], [11.4, -15, 11.4, -9]], 'dark'); p.curve([[7.8, 0], [7.8, -4.6, 9.5, -5.6], [11.2, -4.6, 11.2, 0]], 'dark'); } },
+  newcathedral: { b: 'place', d(p) { p.box(-3, 0, 19, 13, 6, 'tile', 'copper'); for (let a = -1; a < 15; a += 4) p.poly([[a, -1.6], [a + 2, -1.6], [a + 2, -11.4], [a, -11.4]], 'glass'); p.line([[6, -17], [6, -34]], 1); p.line([[4, -31], [8, -31]], 0.8); p.poly([[-18, 0], [-5, 0], [-5, -6], [-8, -4], [-11, -8], [-14, -5], [-18, -7]], 'stone'); p.tower(-18, 0, 6, 19, 'stone'); p.spire(-15, -19, 5, 14, 'stone'); p.curve([[-10, 0], [-10, -3.4, -8.6, -4], [-7.2, -3.4, -7.2, 0]], 'dark'); } },
+  chapel: { b: 'place', d(p) { p.box(-13, 0, 11, 17, 12, 'stone', 'lead'); for (const a of [-13, -2.4]) { p.tower(a - 1, 0, 3, 21, 'stone'); p.spire(a + 0.5, -21, 3.4, 7, 'stone'); } for (const [a, b] of [[4, -23], [8, -25.2]]) p.spire(a, b + 3, 2.4, 6, 'stone'); p.curve([[-10.6, -4.6], [-10.6, -12, -7.4, -15], [-4.4, -12, -4.4, -4.6]], 'glass'); p.line([[-7.5, -4.6], [-7.5, -14.6]], 0.6); p.line([[-9, -4.6], [-9, -12.6]], 0.6); p.line([[-6, -4.6], [-6, -12.6]], 0.6); p.curve([[-8.8, 0], [-8.8, -3, -7.5, -3.4], [-6.2, -3, -6.2, 0]], 'dark'); for (let i = 0; i < 3; i++) p.poly([[1.4 + i * 2.7, -4.6 - i * 1.4], [3 + i * 2.7, -5.4 - i * 1.4], [3 + i * 2.7, -13 - i * 1.4], [1.4 + i * 2.7, -12.2 - i * 1.4]], 'glass'); p.poly([[-20, 1], [18, 1], [20, 3], [-20, 3]], 'grass', 0, false); } },
+  suspension: { b: 'place', d(p) { p.poly([[-20, 3], [-20, -8], [-11, -8], [-8, 3]], 'grass'); p.poly([[20, 3], [20, -8], [11, -8], [8, 3]], 'grass'); p.line([[-20, -12], [-12, -26]], 1); p.line([[20, -12], [12, -26]], 1); p.curve([[-12, -26], [0, -5, 12, -26]], null); for (let a = -9; a <= 9; a += 3) p.line([[a, -10], [a, -26 + (1 - (a / 12) ** 2) * 10.5]], 0.6); p.box(-20, -8.6, 40, 2, 0, 'wood'); for (const a of [-14, 9.6]) { p.tower(a, -8, 4.4, 19, 'stone'); p.box(a - 0.8, -27, 6, 2, 0, 'stone'); p.curve([[a + 1.2, -10.4], [a + 1.2, -15, a + 2.2, -15.6], [a + 3.2, -15, a + 3.2, -10.4]], 'dark'); } p.poly([[-8, 1.6], [8, 1.6], [8, 4], [-8, 4]], 'sea', 0, false); } },
+  arch: { b: 'place', d(p) { p.water(-20, 1, 40, 5); const q = (a) => -29 + (a / 14) ** 2 * 24; for (let a = -12; a <= 12; a += 3) p.line([[a, -9], [a, q(a)]], 0.7); p.curve([[-15, -2], [0, -58, 15, -2]], null); p.curve([[-13, -2], [0, -51, 13, -2]], null); p.box(-20, -8, 40, 2.4, 0, 'copper'); for (const a of [-19, 14]) { p.tower(a, 1, 5, 20, 'stone'); p.box(a - 0.6, -19, 6.2, 1.8, 0, 'stone'); } } },
+  cantilever: { b: 'place', d(p) { p.water(-20, 1, 40, 5); for (const a of [-13, 0, 13]) { p.poly([[a - 6.4, -8], [a, -24], [a + 6.4, -8], [a, -1.4]], 'red'); p.line([[a, -24], [a, 2]], 1.4); p.line([[a - 6.4, -8], [a + 3, -16]], 0.7); p.line([[a + 6.4, -8], [a - 3, -16]], 0.7); p.box(a - 1.8, 2, 3.6, 3, 0, 'stone'); } p.box(-20, -7, 40, 1.6, 0, 'red'); p.box(-9, -8.6, 4, 2.2, 0, 'coal'); for (const a of [-4.6, -0.4, 3.8]) p.box(a, -8.6, 3.6, 2, 0, 'ochre'); } },
+  dome: { b: 'place', d(p) { p.box(-16, 0, 26, 9, 7, 'stone', 'lead'); p.wins(-14.4, -7, 8, 1, 3.1, 0, 1.6, 3.4); for (const a of [-16, 6]) { p.tower(a, 0, 4, 14, 'stone'); p.dome(a + 2, -14, 2.4, 'copper'); } p.tower(-9, -9, 12, 6, 'stone'); for (let a = -7.6; a < 3; a += 2.6) p.line([[a, -9.6], [a, -14.4]], 0.9); p.dome(-3, -15, 6.6, 'copper'); p.tower(-4, -23, 2, 3, 'stone'); p.line([[-3, -26], [-3, -30]], 0.9); p.poly([[-9, -9], [-3, -12], [3, -9]], 'stone'); p.curve([[-4.6, 0], [-4.6, -4, -3, -4.6], [-1.4, -4, -1.4, 0]], 'dark'); } },
+  temple: { b: 'place', d(p) { p.poly([[-17, 3.4], [13, 3.4], [18, -1], [-12, -1]], 'copper'); p.line([[-12, 1.6], [-6, 1.6]], 0.7, 'white'); p.line([[2, 0.6], [8, 0.6]], 0.7, 'white'); p.box(-15, -1, 26, 2, 6, 'stone'); for (let a = -14; a < 11; a += 4.7) p.tower(a, -3, 2.6, 13, 'stone'); p.box(-15, -16, 26, 2.6, 6, 'stone'); p.poly([[-16, -18.6], [-2, -26], [12, -18.6]], 'stone'); p.poly([[-2, -26], [12, -18.6], [17, -21], [3, -28.4]], 'slate'); p.disc(-2, -21, 1.6, 'gold'); } },
+  pavilion: { b: 'place', d(p) { p.box(-18, 0, 32, 9, 5, 'white', 'stone'); for (let a = -16; a < 13; a += 4.4) p.curve([[a, -1], [a, -5.4, a + 1.2, -7], [a + 2.4, -5.4, a + 2.4, -1]], 'dark'); const onion = (a, b, r) => { p.curve([[a - r * 0.8, b], [a - r * 1.5, b - r * 1.1, a - r * 0.5, b - r * 1.7], [a, b - r * 2.7], [a + r * 0.5, b - r * 1.7], [a + r * 1.5, b - r * 1.1, a + r * 0.8, b]], 'lead'); p.line([[a, b - r * 2.7], [a, b - r * 3.4]], 0.8, 'gold'); }; onion(-13.4, -9, 3.6); onion(9.4, -9, 3.6); p.tower(-7, -9, 10, 4, 'white'); onion(-2, -13, 5.4); for (const a of [-18, 13]) { p.tower(a - 0.4, 0, 2, 20, 'white'); onion(a + 0.6, -20, 1.6); } } },
+  walls: { b: 'place', d(p) { p.poly([[-20, 0], [20, 0], [20, 2.6], [-20, 2.6]], 'grass', 0, false); p.tower(-19, 0, 38, 11, 'stone'); p.crenel(-19, -11, 38, 'stone', 9); p.tower(-8, 0, 16, 18, 'tile'); p.crenel(-8, -18, 16, 'stone', 5); p.curve([[-4, 0], [-4, -8.6, 0, -9.4], [4, -8.6, 4, 0]], 'dark'); p.disc(0, -13.6, 2.4, 'white'); p.line([[0, -13.6], [0, -15.2]], 0.6); p.line([[0, -13.6], [1.2, -13]], 0.6); p.spire(0, -20, 5, 8, 'copper'); p.house(-18, 0, 7, 6, 4, 4, 'white', 'slate'); p.line([[-17, -1], [-14.6, -6], [-12, -1]], 0.8); p.line([[-18, -3.4], [-11, -3.4]], 0.8); } },
+  ship: { b: 'port', d(p) { p.water(-20, 1, 40, 5); p.poly([[-17, -8], [-12, -6], [12, -6], [18, -9], [13, 3], [-14, 3]], 'ochre'); p.line([[-14.6, -3.4], [15.4, -3.4]], 2, 'coal'); p.line([[-14, -0.4], [14.4, -0.4]], 1.6, 'coal'); p.wins(-11, -4.2, 7, 1, 3.6, 0, 1.4, 1.5, 'white'); for (const [a, h] of [[-9, 25], [0, 29], [9, 24]]) { p.line([[a, -6], [a, -h]], 1.3, 'wood'); for (const [b, w] of [[-h * 0.42, 4.6], [-h * 0.66, 3.8], [-h * 0.86, 2.6]]) p.curve([[a - w, b], [a, b + 1.4, a + w, b], [a + w * 0.84, b - h * 0.17], [a - w * 0.84, b - h * 0.17]], 'sail'); } p.line([[16, -9], [20, -14]], 1.2, 'wood'); p.poly([[0, -29], [5, -31], [0, -33]], 'red'); } },
+  lighthouse: { b: 'place', d(p) { p.poly([[-16, 3], [-11, -3], [9, -4], [16, 3]], 'grass'); for (const [b0, b1, w0, w1, c] of [[-2, -9, 5, 4.4, 'red'], [-9, -16, 4.4, 3.9, 'white'], [-16, -23, 3.9, 3.3, 'red']]) { p.poly([[-w0, b0], [w0, b0], [w1, b1], [-w1, b1]], c); p.poly([[w0 * 0.3, b0], [w0, b0], [w1, b1], [w1 * 0.3, b1]], c, 1, false); p.poly2([[-w0, b0], [w0, b0], [w1, b1], [-w1, b1]]); } p.box(-4.4, -23, 8.8, 1.4, 0, 'white'); p.box(-2.6, -24.4, 5.2, 4.4, 0, 'gold'); p.dome(0, -28.8, 3, 'red'); p.curve([[-1.3, -2], [-1.3, -5, 0, -5.6], [1.3, -5, 1.3, -2]], 'dark'); p.line([[5, -26.6], [15, -30]], 0.9, 'gold'); p.line([[5, -26], [16, -26]], 0.9, 'gold'); p.line([[-5, -26.6], [-15, -30]], 0.9, 'gold'); p.line([[-5, -26], [-16, -26]], 0.9, 'gold'); } },
+  flag: { b: 'place', d(p) { p.line([[-14, 1], [-14, -30]], 1.4, 'wood'); const s = 4; for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) p.poly([[-14 + i * s, -30 + j * s + i * 0.5], [-10 + i * s, -30 + j * s + i * 0.5 + 0.5], [-10 + i * s, -26 + j * s + i * 0.5 + 0.5], [-14 + i * s, -26 + j * s + i * 0.5]], (i + j) % 2 ? 'white' : 'dark', 0, false); p.poly2([[-14, -30], [6, -27.5], [6, -11.5], [-14, -14]]); p.disc(-3, -1.6, 3.6, 'dark'); p.disc(-3, -1.6, 1.6, 'white', 0, false); p.disc(13, -1.6, 3.6, 'dark'); p.disc(13, -1.6, 1.6, 'white', 0, false); p.poly([[-2, -3], [2, -8.4], [10, -8], [13.4, -3], [8, -2], [2, -2]], 'red'); p.line([[10, -8], [12.4, -11]], 1.2); } },
+  palace: { b: 'place', d(p) { p.box(-9, 0, 18, 11, 6, 'ochre', 'slate'); p.wins(-7.4, -9, 5, 2, 3.4, 4.6, 1.6, 2.6); p.box(-10, -11, 20, 1.4, 6, 'white'); for (const [a, h] of [[-19, 27], [10, 23]]) { p.tower(a, 0, 8, h, 'ochre'); p.box(a - 0.8, -h, 9.6, 1.6, 0, 'white'); for (let i = 0; i < 3; i++) p.curve([[a + 0.9 + i * 2.3, -h + 7], [a + 0.9 + i * 2.3, -h + 3.4, a + 1.7 + i * 2.3, -h + 2.8], [a + 2.5 + i * 2.3, -h + 3.4, a + 2.5 + i * 2.3, -h + 7]], 'dark'); } p.line([[-15, -28.6], [-15, -35]], 0.9); p.poly([[-15, -35], [-9.6, -33.6], [-15, -32]], 'navy'); p.poly([[-20, 1], [20, 1], [20, 3], [-20, 3]], 'grass', 0, false); } },
+  clock: { b: 'place', d(p) { p.box(-17, 0, 28, 11, 7, 'stone', 'slate'); p.wins(-15.4, -9.4, 9, 2, 2.9, 4.6, 1.4, 2.8); p.poly([[-17, -11], [-13.5, -17], [-10, -11]], 'stone'); p.poly([[4, -11], [7.5, -17], [11, -11]], 'stone'); p.tower(-6.5, 0, 7, 25, 'stone'); p.disc(-3, -20, 2.4, 'white'); p.line([[-3, -20], [-3, -21.6]], 0.6); p.line([[-3, -20], [-1.8, -19.4]], 0.6); p.spire(-3, -25, 7.6, 10, 'slate'); for (const a of [-6.5, 0.5]) p.spire(a, -24, 1.8, 5, 'stone'); p.curve([[-4.8, 0], [-4.8, -4.6, -3, -5.4], [-1.2, -4.6, -1.2, 0]], 'dark'); } },
+  loch: { b: 'place', d(p) { p.poly([[-20, 1], [-16, -7], [-3, -8], [2, 1]], 'grass'); p.poly([[-14, -7], [-14, -19], [-11.6, -17], [-10, -22], [-6.4, -21], [-6.4, -7]], 'stone'); p.poly([[-9, -7], [-9, -21.4], [-6.4, -21], [-6.4, -7]], 'stone', 1, false); p.wins(-12, -14, 1, 1, 0, 0, 1.6, 3); p.tower(-5, -7, 5, 5, 'stone'); p.poly([[-20, 0], [20, 0], [18, 5], [-18, 5]], 'sea', 0, false); p.line([[-14, 3], [-8, 3]], 0.6, 'white'); for (const [a, r] of [[14.6, 2.6], [9.4, 3.4]]) p.curve([[a - r, 1], [a - r, -r * 1.5, a, -r * 1.5], [a + r, -r * 1.5, a + r, 1]], 'copper'); p.curve([[3, 1], [1.6, -7, 3, -10], [0, -10.6], [0, -13], [5, -13.6, 5.6, -10], [5.2, -5, 6.4, 1]], 'copper'); p.disc(2.8, -11.6, 0.6, 'dark', 0, false); } },
+};
+// ---- sprites ----
+const PIC_SPR = new Map();
+function picSprite(name, px, y, dim = false) {
+  const era = y >= 1990 ? 3 : y >= 1965 ? 2 : y >= 1940 ? 1 : 0, key = `${PIC_STYLE}|${name}|${Math.round(px)}|${era}|${dim ? 1 : 0}|${DPR}`; let s = PIC_SPR.get(key); if (s) return s;
+  const D = PICS[name] || PICS.town, badge = PIC_STYLE === 'badge', k = (badge ? px * 0.62 : px) / 40 * DPR, w = Math.ceil(px * 1.35 * DPR) + 8, h = Math.ceil(px * 1.3 * DPR) + 8, base = badge ? h / 2 + px * 0.2 * DPR : h - 6 * k - 4;
+  const mk = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  const a = mk(), g = a.getContext('2d'), col = BADGE[D.b] || BADGE.town; const p = new Pic(g, k, w / 2, base, PIC_STYLE, col); p.dim = dim; D.d(p, y);
+  const c = mk(), q = c.getContext('2d');
+  if (badge) { const r = px * 0.5 * DPR; q.beginPath(); q.arc(w / 2 + DPR, h / 2 + DPR * 1.4, r, 0, 6.3); q.fillStyle = 'rgba(40,28,16,.3)'; q.fill(); q.beginPath(); q.arc(w / 2, h / 2, r, 0, 6.3); q.fillStyle = dim ? '#8b8377' : col; q.fill(); q.lineWidth = 1.6 * DPR; q.strokeStyle = PIC_PAPER; q.stroke(); q.drawImage(a, 0, 0); }
+  else {   // a paper edge round the picture so it stands clear of the roads and streets
+    const t = mk(), u = t.getContext('2d'); u.drawImage(a, 0, 0); u.globalCompositeOperation = 'source-in'; u.fillStyle = PIC_PAPER; u.fillRect(0, 0, w, h);
+    const e = Math.max(1.3, px / 20) * DPR; q.globalAlpha = 0.95; for (let i = 0; i < 12; i++) { const f = i / 12 * 6.283; q.drawImage(t, Math.cos(f) * e, Math.sin(f) * e); } q.globalAlpha = 1; q.drawImage(a, 0, 0);
+  }
+  s = { c, w: w / DPR, h: h / DPR, base: base / DPR, D }; PIC_SPR.set(key, s); if (PIC_SPR.size > 700) PIC_SPR.delete(PIC_SPR.keys().next().value); return s;
+}
+function stampPic(name, x, y, px, yr, dim) { const s = picSprite(name, px, yr, dim); if (PIC_STYLE === 'badge') ctx.drawImage(s.c, x - s.w / 2, y - px * 0.5 - s.h / 2, s.w, s.h); else ctx.drawImage(s.c, x - s.w / 2, y - s.base, s.w, s.h); return s; }
+// ---- where the pictures go ----
+// Worked out once for each zoom step and year in screen pixels about each place, so nothing jumps as the map is moved.
+// Towns go first by size, each with room for its name to the right; then places outside towns; then industries, which
+// move out from the town a little when their own ground is taken, and wait for a closer view when there is no room.
+const TOWN_PIC = {};   // town index -> picture width on screen now, for the name labels
+let PIC_LAY = null, PIC_KEY = '';
+function townTier(t) { return t.pop >= 550 ? 'metro' : t.pop >= 160 ? 'city' : t.pop >= 45 ? 'town' : 'village'; }
+function picBase(z) { return clamp(19 + 6.6 * Math.log2(Math.max(1, z)), 19, 42); }
+function lmkLook(l) { return PICS[l.look] ? l.look : null; }
+function picLayout() {
+  if (!IND) indInit();
+  const z = cam.z, y = yNow(), step = Math.round(Math.log2(z) * 6), key = `${step}|${Math.floor(y)}|${PIC_STYLE}`; if (key === PIC_KEY && PIC_LAY) return PIC_LAY;
+  const zz = Math.pow(2, step / 6), B = [], out = [], base = picBase(zz), M2 = 260;
+  const hit = (b) => { for (const q of B) if (b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]) return true; return false; };
+  const boxAt = (x, yy, px) => [x - px * 0.52, yy - px * 0.86, x + px * 0.52, yy + 1];
+  for (const k in TOWN_PIC) delete TOWN_PIC[k];
+  const byT = {}; for (const l of LMK) if (y >= l.from && !l.ox && !l.oy && lmkLook(l) && !byT[l.ti]) byT[l.ti] = l;
+  const order = S.towns.map((t, i) => i).sort((a, b) => S.towns[b].pop + (byT[b] ? 90 : 0) - S.towns[a].pop - (byT[a] ? 90 : 0));
+  for (const i of order) {
+    const t = S.towns[i], X = t.x * zz, Y = t.y * zz, l = byT[i], tier = townTier(t), big = townR(t) * zz > 34;
+    const nameW = clamp(9 + Math.log2(Math.max(1, t.pop)) * 0.42 + zz * 0.14, 9.5, 14) * t.name.length * 0.52;
+    const min = zz < 1 ? 1e9 : zz < 1.35 ? 420 : zz < 2 ? 130 : zz < 2.6 ? 40 : 0;
+    const px = base * (l ? 1.06 : { metro: 1.16, city: 1, town: 0.9, village: 0.78 }[tier]);
+    const show = (l && t.pop + 200 >= min || t.pop >= min) && !(big && !l), b = boxAt(X, Y - 5, px);
+    if (show && !hit(b)) { B.push(b); TOWN_PIC[i] = px; out.push({ n: l ? l.look : tier, x: t.x, y: t.y, dx: 0, dy: -5, px, ti: i, l }); B.push([X + px * 0.5, Y - 14, X + px * 0.5 + 6 + nameW, Y + 14]); }
+    else if (t.pop >= (zz < 1.1 ? 60 : zz < 2 ? 25 : 0)) B.push([X - 6, Y - 9, X + 10 + nameW, Y + 14]);
+  }
+  if (zz >= 1.6) for (const l of LMK) if ((l.ox || l.oy) && y >= l.from && lmkLook(l)) { const q = lmkPos(l), px = base * 0.95, b = boxAt(q[0] * zz, q[1] * zz, px); if (!hit(b)) { B.push(b); out.push({ n: l.look, x: q[0], y: q[1], dx: 0, dy: 0, px, l }); } }
+  if (zz >= 2.2) {
+    const list = IND.map((x) => ({ x, life: indLife(x, y) })).filter((q) => q.life && q.life !== 'gone' && PICS[q.x.kind]).sort((a, b) => (a.life === 'open' ? 0 : 1) - (b.life === 'open' ? 0 : 1) || S.towns[b.x.ti].pop * IND_KIND[b.x.kind].econ - S.towns[a.x.ti].pop * IND_KIND[a.x.kind].econ);
+    for (const { x, life } of list) {
+      const sites = indSites(x), s0 = sites.reduce((a, b) => (b.l * b.w > a.l * a.w ? b : a), sites[0]), t = S.towns[x.ti], px = base * 0.92; let ux = s0.c[0] - t.x, uy = s0.c[1] - t.y; const L = Math.hypot(ux, uy) || 1; ux /= L; uy /= L;
+      const lift = Math.min(s0.w * siteEx(s0) * zz * 0.4, 14);
+      for (const [f, tw] of [[0, 0], [0.35, 0], [0.7, 0], [0.5, 0.7], [0.5, -0.7], [1.05, 0], [0.9, 0.8], [0.9, -0.8]]) {
+        const c = Math.cos(tw), s = Math.sin(tw), dx = (ux * c - uy * s) * f * px * 1.1, dy = (ux * s + uy * c) * f * px * 1.1 - lift, b = boxAt(s0.c[0] * zz + dx, s0.c[1] * zz + dy, px);
+        if (hit(b)) continue; B.push(b); out.push({ n: x.kind, x: s0.c[0], y: s0.c[1], dx, dy, px, dim: life !== 'open', ind: x, st: indState(x, y) }); break;
+      }
+    }
+  }
+  out.sort((a, b) => a.y * zz + a.dy - b.y * zz - b.dy); PIC_KEY = key; return (PIC_LAY = out);
+}
+function drawPics() {
+  if (cam.z < 1) { for (const k in TOWN_PIC) delete TOWN_PIC[k]; PIC_KEY = ''; return; }
+  const yr = yNow();
+  for (const q of picLayout()) {
+    const s = w2s(q.x, q.y), x = s[0] + q.dx, y = s[1] + q.dy; if (x < -60 || x > W + 60 || y < -10 || y > H + 70) continue;
+    stampPic(q.n, x, y, q.px, yr, q.dim);
+    if (PIC_STYLE !== 'badge' && !q.dim && q.px >= 26) { const D = PICS[q.n], k = q.px / 40; if (D.smoke && (q.st == null || q.st > 0.05)) for (const [a, b] of D.smoke) smoke(x + a * k, y + b * k, k * 0.95); if (D.fire && q.st > 0.05) { ctx.fillStyle = `rgba(245,150,40,${0.55 + 0.3 * Math.sin(performance.now() / 260)})`; ctx.beginPath(); ctx.arc(x + D.fire[0] * k, y + D.fire[1] * k, 2 * k, 0, 6.3); ctx.fill(); }
+      if (D.steam && (q.st == null || q.st > 0.05)) { const t = performance.now() / 1500; ctx.fillStyle = 'rgba(250,250,246,.8)'; for (const [a, b] of D.steam) for (let i = 0; i < 3; i++) { const f = (((t + i / 3 + a) % 1) + 1) % 1; ctx.beginPath(); ctx.arc(x + (a + f * 5) * k, y + (b - f * 8) * k, (2 + f * 3) * k, 0, 6.3); ctx.fill(); } } }
+  }
+}
+// names of works and places once there is room for them; free() keeps them off everything already written
+function drawPicNames(free) {
+  if (cam.z < 1 || !PIC_LAY) return; const z = cam.z;
+  for (const q of PIC_LAY) {
+    const s = w2s(q.x, q.y), x = s[0] + q.dx, y = s[1] + q.dy; if (x < -60 || x > W + 60 || y < VT - 10 || y > H + 60) continue;
+    const name = q.l ? (q.ti == null ? (z >= 3.4 ? q.l.name : '') : z >= 9 ? q.l.name : '') : q.ind ? (z >= 11 ? q.ind.name : '') : ''; if (!name) { free(x - q.px * 0.45, y - q.px * 0.8, x + q.px * 0.45, y); continue; }
+    const fs = clamp(9 + z * 0.12, 9.5, 11.5), font = `italic 600 ${fs}px Caslon,Georgia,serif`, tw = measure(font, name);
+    for (const [cx, cy] of [[x, y + fs * 0.7 + 1], [x, y - q.px * 0.95 - 3]]) {
+      if (q.ti != null && cy > y) continue;   // under a town's picture is its own dot and name
+      if (!free(cx - tw / 2 - 2, cy - fs / 2 - 1, cx + tw / 2 + 2, cy + fs / 2 + 1)) continue;
+      ctx.font = font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(250,245,230,.92)'; ctx.strokeText(name, cx, cy); ctx.fillStyle = q.ind ? '#6b4a2b' : '#5a4520'; ctx.fillText(name, cx, cy); break;
+    }
+    free(x - q.px * 0.45, y - q.px * 0.8, x + q.px * 0.45, y);
+  }
+}
+// the same pictures for the pages
+const PIC_URL = new Map();
+function picURL(name, px, dim) { const y = yNow(), era = y >= 1990 ? 3 : y >= 1965 ? 2 : y >= 1940 ? 1 : 0, key = `${name}|${px}|${era}|${dim ? 1 : 0}`; let u = PIC_URL.get(key); if (!u) { u = picSprite(name, px, y, dim).c.toDataURL(); PIC_URL.set(key, u); } return u; }
+function picImg(name, px, dim) { return PICS[name] ? `<img class="pic" src="${picURL(name, px, dim)}" style="height:${Math.round(px * 1.1)}px" alt="">` : ''; }
+function townPicName(i) { if (!LMK) indInit(); const l = LMK.find((q) => q.ti === i && yNow() >= q.from && !q.ox && !q.oy); return l && lmkLook(l) ? l.look : townTier(S.towns[i]); }
+/* ================= VERSION 7.0: THE LATE GAME ================= */
+// From 1980 the right to run a toll road is no longer for ever. Every five years the roads of one area come up and
+// companies bid for them, the ones who run them now included. Between rounds a regulator reviews tolls against the
+// return each company makes. In the 1990s an investment fund joins in; on Hard a rival may bid for your whole company.
+const LATE = [   // Easy, Normal, Hard: what rivals bid as a multiple of a fair price, how many bid, and so on
+  { bids: [0.5, 0.95], n: 1, years: 6, comp: 3, allow: 0.06, fund: 0, whole: false },
+  { bids: [0.65, 1.3], n: 3, years: 7, comp: 2, allow: 0.045, fund: 0.12, whole: false },
+  { bids: [0.7, 1.35], n: 3, years: 7, comp: 2, allow: 0.04, fund: 0.2, whole: true },
+];
+const LT = () => LATE[S.diff == null ? 1 : S.diff];
+const ACT80 = 1980, ROUND0 = 1985, ROUND_GAP = 5, ROUND_NOTICE = 6, REV0 = 1987, REV_GAP = 5, ROUND_NEW = 120;
+const BID_X = [0, 1, 1.2, 1.45], BID_WORD = ['Let go', 'Fair', 'Strong', 'High'];
+const mAt = (y, mo = 0) => (y - CONFIG.startYear) * 12 + mo;
+function lateState() { return S.late || (S.late = { order: null, round: null, log: [], promise: null, tender: null, proj: {} }); }
+function roundMonth(k) { return mAt(ROUND0 + ROUND_GAP * k, 9); }
+function revMonth(k) { return mAt(REV0 + REV_GAP * k, 6); }
+function areaOf(r) {
+  if (r._area != null) return r._area; if (!r._pts || !r._pts.length) return 0;
+  const p = roadMid(r); let b = 0, bd = Infinity; M.regions.forEach((g, i) => { const d = Math.hypot(g.x - p[0], g.y - p[1]); if (d < bd) { bd = d; b = i; } }); return (r._area = b);
+}
+function areaName(i) { const n = M.regions[i].name; return n === 'Midlands' || n === 'North West' || n === 'North East' || n === 'West Country' ? 'the ' + n : n; }
+const capFirst = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+// The timetable: groups of areas with a fair share of the toll roads each, smallest first, so the stakes rise with the years.
+function roundOrder() {
+  const L = lateState(); if (L.order) return L.order;
+  const sum = M.regions.map(() => 0); let tot = 0; for (const r of S.roads) if ((r.kind === 'road' || r.kind === 'bypass') && !r.link) { sum[areaOf(r)]++; tot++; }
+  const out = []; let cur = [], n = 0; for (const [v, i] of sum.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0])) { cur.push(i); n += v; if (n >= tot / 14 && n >= 4) { out.push(cur); cur = []; n = 0; } }
+  if (cur.length) { if (out.length) out[out.length - 1].push(...cur); else out.push(cur); }
+  return (L.order = out);
+}
+const nGroups = () => roundOrder().length;
+const groupOf = (area) => Math.max(0, roundOrder().findIndex((g) => g.includes(area)));
+function groupName(g) { const N = g.map(areaName); return N.length < 2 ? N[0] : N.slice(0, -1).join(', ') + ' and ' + N[N.length - 1]; }
+function nextRoundK() { let k = 0; while (roundMonth(k) <= S.m) k++; return k; }
+function roundOfArea(area) { const n = nGroups(); let k = groupOf(area); while (roundMonth(k) <= S.m) k += n; return k; }
+const lateOn = () => S.m >= mAt(ACT80, 3);
+function hasTerm(r) { return (r.kind === 'road' || r.kind === 'bypass') && !r.contract && r.owner !== 'rcv'; }
+// years left on the right to run a road, or null where it has its own contract or the Act has not been passed
+function rightsLeft(r) { if (!lateOn() || !hasTerm(r)) return null; return (roundMonth(roundOfArea(areaOf(r))) - S.m) / 12; }
+function runSince(r) { return r.mineFrom != null ? r.mineFrom : r.opened != null ? r.opened : r.built || 0; }
+// ---- a round: one lot for each company with roads in the area ----
+function openRound(k) {
+  const L = lateState(), n = nGroups(), area = roundOrder()[k % n], lots = [];
+  const own = (id) => S.roads.filter((r) => hasTerm(r) && (r.owner || null) === id && (r.status === 'open' || r.status === 'works') && area.includes(areaOf(r)) && S.m - (r.opened != null ? r.opened : r.built || 0) >= ROUND_NEW - 60);
+  for (const id of [null, ...activeCos().map((c) => c.id)]) {
+    const rs = own(id); if (!rs.length) continue;
+    const prof = rs.reduce((s, r) => s + (r.pa != null ? r.pa : r.pm || 0), 0) * 12, cap = rs.reduce((s, r) => s + (r.rc != null ? r.rc * costIdx() : r.cost || 0), 0);
+    const raw = Math.max(prof * LT().years, cap * 0.04), p = Math.pow(10, Math.max(3, Math.floor(Math.log10(raw)) - 2)), fair = Math.round(raw / p) * p;
+    lots.push({ co: id, roads: rs.map((r) => r.id), prof: Math.round(prof), fair, km: Math.round(rs.reduce((s, r) => s + (r.len || 0), 0)), x: id ? 0 : 1, since: Math.min(...rs.map(runSince)) });
+  }
+  if (!lots.length) return;
+  L.round = { k, area, n, at: S.m + ROUND_NOTICE, lots };
+  const mine = lots.find((l) => !l.co), others = lots.filter((l) => l.co), A = groupName(area);
+  const html = (mine ? `<p class="nsum"><b>Your company runs ${nRoads(mine.roads.length)} in ${A} now.</b> The right to run ${mine.roads.length === 1 ? 'it' : 'them'} is being let again, and you must bid to keep ${mine.roads.length === 1 ? 'it' : 'them'}.</p><div class="ngrid">` + ncell('You run now', nRoads(mine.roads.length), `since ${yearOf(mine.since)}`) + ncell('They earn you', fmtMoney(mine.prof) + ' a year') + ncell('Fair price', fmtMoney(mine.fair), `for the rights to ${yearOf(roundMonth(k + n))}`) + `</div><p class="note">${canRaise(null) < mine.fair ? `<b class="badt">You can only raise ${fmtMoney(canRaise(null))} now, so a fair bid would fail.</b> ` : 'A fair bid is in for you. '}Raise it, or bid for rivals' roads, in Contracts. Bids are opened in ${fmtDate(L.round.at)}. Lose, and you are paid ${fmtMoney(lotComp(mine))}.</p>`
+    : `<p class="nsum">The right to run the toll roads in ${A} is being let again. You run none of them now, but you can bid for any of the lots.</p><p class="note">Bids are opened in ${fmtDate(L.round.at)}.</p>`);
+  notice({ contract: true, kicker: 'Area round', title: mine ? `Your ${nRoads(mine.roads.length)} come up for bids` : 'Roads come up for bids', html, alive: () => S.late.round && S.late.round.k === k, short: mine ? `Your ${nRoads(mine.roads.length)} in ${A} come up in ${fmtDate(L.round.at)}. You must bid to keep them.` : `The roads of ${A} come up for bids. ${others.length} ${others.length === 1 ? 'lot' : 'lots'} to bid for.`, kind: mine ? 'bad' : 'info', onTap: () => openPanel('contracts'),
+    btns: [{ label: mine ? 'Leave it at fair' : 'Not interested', act: 'closeModal' }, { label: 'Show on map', act: 'roundMap', v: mine ? 'me' : others[0].co }, { label: 'Set my bids', act: 'roundBids', pri: true }] });
+  updateBadge();
+}
+const nRoads = (n) => `${n} road${n === 1 ? '' : 's'}`;
+function lotComp(lot) { return Math.round(Math.max(0, lot.prof) * LT().comp / 100) * 100; }
+function lotRoads(lot) { return lot.roads.map((id) => S.roads.find((r) => r.id === id)).filter((r) => r && (r.owner || null) === lot.co && (r.status === 'open' || r.status === 'works')); }
+// standing and upkeep count as well as money
+function bidWeight(id, lot) {
+  const e = entOf(id), sh = trafficShares()[id || 'me'] || 0; let w = (1 + ((e.gov == null ? 50 : e.gov) - 60) / 160) * (1 + clamp((e.rep - 60) / 400, -0.1, 0.1)) / (1 + CONFIG.spreadWork * Math.max(0, sh - 0.5));
+  if ((lot.co || null) === (id || null)) { const rs = lotRoads(lot), c = rs.length ? rs.reduce((s, r) => s + viewCond(r, true), 0) / rs.length : 70; w *= c < 55 ? 0.92 : 1.04; }
+  return w;
+}
+function canRaise(id) { if (!id) return Math.max(0, S.cash) + Math.max(0, loanLimit() - S.loan); const co = coById(id); return Math.max(0, co.cash) + creditRoom(co) * (coInfo(co).style === 'fund' ? 0.8 : 0.45); }
+// nobody may bid for more while it carries a quarter of all toll traffic (the player answers to the Monopolies Commission instead)
+function lotRivals(lot) { const sh = trafficShares(); return activeCos().filter((c) => c.id !== lot.co && (sh[c.id] || 0) < 0.25 && notchOf(c.id) >= 2 && canRaise(c.id) > lot.fair * LT().bids[0]); }
+function bidEdge(c) { const s = coInfo(c).style; return s === 'fund' ? 1.08 : s === 'aggressive' ? 1.05 : s === 'cheapskate' ? 0.9 : 1; }
+function winChance(lot, x) {
+  if (!x) return 0; const w = x * bidWeight(null, lot), [lo, hi] = LT().bids;
+  const P = lotRivals(lot).map((c) => { const f = bidWeight(c.id, lot) * bidEdge(c), top = Math.min(hi, canRaise(c.id) * 0.8 / lot.fair); return clamp((w / f - lo) / Math.max(0.01, hi - lo), 0, 1) * (top < hi ? 0.5 : 1) + (top < hi ? 0.5 * clamp((w / f - lo) / Math.max(0.01, top - lo), 0, 1) : 0); }).sort((a, b) => a - b);
+  let p = 1; const n = Math.min(LT().n, P.length); if (P.length) { const g = P.reduce((s, v) => s + Math.log(Math.max(0.02, v)), 0) / P.length; p = Math.exp(g * n); }
+  if (lot.co) { const c = coById(lot.co); if (c && canRaise(c.id) > lot.fair * lo) p *= clamp((w / (bidWeight(c.id, lot) * bidEdge(c)) - lo) / (hi - lo), 0, 1); }
+  return p;
+}
+const chanceWord = (p) => (p >= 0.9 ? 'Very likely' : p >= 0.65 ? 'Likely' : p >= 0.35 ? 'Could go either way' : 'Long shot');
+function moveRoad(r, id) {
+  if (r.owner == null && id) r.exMe = { from: runSince(r), to: S.m };
+  r.owner = id || null; r.own = false; r.changed = S.m; r.mineFrom = S.m; S.offers = (S.offers || []).filter((o) => o.road !== r.id);
+  if (id) { const co = coById(id); r.cb = Math.round(between(...styleOf(co).condBias)); r.maint = styleOf(co).maint; }
+  else { r.cb = 0; r.maint = S.tariff ? S.tariff.maint : true; r.maintOwn = false; if (S.tariff) applyTariff(r, false); }
+}
+function payBid(id, bid) {   // three months' running costs are kept in the bank
+  if (!id) { const H = S.history[S.history.length - 1], keep = Math.min(H ? H.exp * 3 : 0, Math.max(0, loanLimit() - S.loan - Math.max(0, bid - S.cash))), short = bid + keep - Math.max(0, S.cash); if (short > 0) { S.loan += Math.ceil(short); S.cash += Math.ceil(short); } S.cash -= bid; S.capex += bid; lateState().premium = (lateState().premium || 0) + bid; return; }
+  const co = coById(id), short = bid - Math.max(0, co.cash); if (short > 0) { co.debt += short; co.cash += short; } co.cash -= bid;
+}
+function resolveRound() {
+  const L = lateState(), R = L.round; if (!R) return; L.round = null;
+  const res = [], [lo, hi] = LT().bids, A = groupName(R.area);
+  for (const lot of R.lots.slice().sort((a, b) => (a.co ? 1 : 0) - (b.co ? 1 : 0))) {
+    const roads = lotRoads(lot); if (!roads.length) continue;
+    const bids = [], add = (id, v) => bids.push({ id, bid: v, score: v * bidWeight(id, lot) });
+    let mineBid = lot.x ? Math.round(lot.fair * lot.x) : 0, failed = false; if (mineBid && canRaise(null) < mineBid) { failed = true; mineBid = 0; }
+    if (mineBid) add(null, mineBid);
+    const riv = lotRivals(lot).sort(() => rand() - 0.5).slice(0, LT().n); if (lot.co) { const c = coById(lot.co); if (c && !c.gone && !c.bust) riv.push(c); }
+    for (const c of riv) { const v = Math.min(canRaise(c.id) * 0.8, lot.fair * between(lo, hi) * bidEdge(c)); if (v >= lot.fair * lo * 0.9) add(c.id, Math.round(v / 100) * 100); }
+    if (!bids.length) {   // nobody can pay: the richest rival takes your roads on easy terms, or the company stays on
+      const c = lot.co ? null : activeCos().sort((a, b) => canRaise(b.id) - canRaise(a.id))[0]; if (c) add(c.id, Math.round(Math.min(canRaise(c.id) * 0.8, lot.fair * lo))); else { res.push({ lot, n: roads.length, stay: true }); continue; }
+    }
+    bids.sort((a, b) => b.score - a.score); const w = bids[0]; payBid(w.id, w.bid);
+    if ((w.id || null) !== (lot.co || null)) {
+      const comp = lotComp(lot); if (lot.co) { const c = coById(lot.co); if (c) c.cash += comp; } else S.cash += comp;
+      for (const r of roads) moveRoad(r, w.id);
+    }
+    res.push({ lot, n: roads.length, w, mineBid, failed, second: bids[1] });
+  }
+  refreshLinks(); S.roads.forEach((r) => { r._reg = null; });
+  const own = res.find((q) => !q.lot.co), won = res.filter((q) => q.lot.co && q.w && !q.w.id), kept = own && (own.stay || (own.w && !own.w.id));
+  if (own && kept) S.flags.keptArea = true; if (won.length) S.flags.wonLot = true;
+  L.log.push({ y: yearOf(S.m), area: R.area, kept: own ? !!kept : null, n: own ? own.n : 0, bid: own && own.w ? own.w.bid : 0, won: won.length, to: own && own.w && own.w.id ? own.w.id : null }); if (L.log.length > 14) L.log.shift();
+  const nm = (id) => (id ? esc(coInfo(coById(id)).name) : 'Your company');
+  const rows = res.map((q) => `<tr class="${!q.lot.co ? 'me' : ''}"><td>${nRoads(q.n)}, run by ${q.lot.co ? nm(q.lot.co) : '<b>you</b>'} until now</td><td>${q.stay ? 'No bids' : `${nm(q.w.id)}<br><small>${fmtMoney(q.w.bid)}</small>`}</td></tr>`).join('');
+  const title = own ? (kept ? `You keep your ${nRoads(own.n)}` : `You lose your ${nRoads(own.n)}`) : won.length ? `You win ${nRoads(won.reduce((s, q) => s + q.n, 0))}` : 'The bids are opened';
+  let p = '';
+  if (own) p += kept ? `<p class="goodt">Your company goes on running its ${nRoads(own.n)} in ${A}${own.w ? `, for ${fmtMoney(own.w.bid)}` : ''}.</p>` : `<p class="badt">The ${nRoads(own.n)} your company ran in ${A} now belong to ${nm(own.w.id)}, which bid ${fmtMoney(own.w.bid)}${own.mineBid ? ` against your ${fmtMoney(own.mineBid)}` : ''}. You are paid ${fmtMoney(lotComp(own.lot))} for the work you put into them.</p>${own.failed ? '<p class="note">Your own bid failed because you could not raise the money.</p>' : ''}`;
+  if (won.length) p += `<p class="goodt">You take over ${won.map((q) => `${nRoads(q.n)} from ${nm(q.lot.co)} for ${fmtMoney(q.w.bid)}`).join(' and ')}.</p>`;
+  const next = roundOrder()[(R.k + 1) % nGroups()];
+  if (own || won.length || res.some((q) => q.lot.x)) notice({ kicker: 'Area round', title, short: own ? (kept ? `You keep your ${nRoads(own.n)} in ${A}.` : `You have lost your ${nRoads(own.n)} in ${A} to ${coInfo(coById(own.w.id)).name}.`) : won.length ? `You have won roads in ${A}.` : `The ${A} round is over.`, kind: own && !kept ? 'bad' : 'good', html: p + `<table>${rows}</table><p class="note">Next: ${groupName(next)}, ${yearOf(roundMonth(R.k + 1))}.</p>`, btns: [{ label: 'OK', act: 'closeModal', pri: true }] });
+  else wire(`${capFirst(A)} round: ${res.map((q) => `${nRoads(q.n)} to ${q.stay ? 'their present company' : nm(q.w.id)}`).join(', ')}.`);
+  if (typeof checkGoals === 'function') checkGoals(); updateBadge();
+}
+// ---- the page in Contracts ----
+function roundHTML() {
+  if (!lateOn()) return '';
+  const L = lateState(), R = L.round, n = nGroups(); let h = '';
+  if (R) {
+    const A = groupName(R.area), can = canRaise(null), tot = R.lots.reduce((s, l) => s + (l.x ? l.fair * l.x : 0), 0);
+    h += `<div class="sec"><h4>Area round: ${esc(A)}</h4><div class="note">Bids are opened in ${fmtDate(R.at)}. The winners run the roads until ${yearOf(roundMonth(R.k + n))}. Money counts most; public opinion, your standing with the government and the state of the roads help.</div>`;
+    R.lots.forEach((l, i) => {
+      const me = !l.co, rs = lotRoads(l); if (!rs.length) return; const was = me ? 0 : rs.filter((r) => r.exMe).length, riv = lotRivals(l).length;
+      h += `<div class="card ${me ? 'hl' : ''}"><div class="row"><b>${me ? `Your ${nRoads(rs.length)}` : `${coSwatch(coById(l.co))}${nRoads(rs.length)}`}</b><span class="tag ${me ? 'minetag' : ''}">${me ? 'You run these now' : `Run by ${esc(coInfo(coById(l.co)).name)}`}</span></div>`;
+      h += (me ? row('Run by your company since', yearOf(l.since)) : was ? row('Run by you in the past', nRoads(was), 'warnt') : '') + row('Length', fmtKm(l.km)) + row('Profit', fmtMoney(l.prof) + ' a year', l.prof >= 0 ? '' : 'badt') + row('Rivals able to bid', riv || 'none');
+      h += `<div class="chq">Your bid</div><div class="seg bids">${BID_X.map((x, j) => `<button class="${l.x === x ? 'on' : ''}" data-act="lotBid" data-i="${i}" data-v="${x}">${j ? `${BID_WORD[j]}<br><small>${fmtMoney(l.fair * x)}</small>` : me ? 'Let go' : 'No bid'}</button>`).join('')}</div>`;
+      const c = winChance(l, l.x); h += l.x ? row('Chance of winning', chanceWord(c), c >= 0.65 ? 'goodt' : c >= 0.35 ? 'warnt' : 'badt') : me ? `<div class="note badt">You will lose these roads and be paid ${fmtMoney(lotComp(l))}.</div>` : '';
+      h += `<div class="btns">${btn('Show on map', 'roundMap', { v: me ? 'me' : l.co })}</div><details><summary>${me ? 'The roads you run here' : 'The roads'}</summary><div class="note">${rs.map((r) => esc(roadName(r)) + (!me && r.exMe ? ' <b>(yours until ' + yearOf(r.exMe.to) + ')</b>' : '')).join('<br>')}</div></details></div>`;
+    });
+    if (tot) h += row('Your bids come to', fmtMoney(tot), tot > can ? 'badt' : '') + row('You can raise', fmtMoney(can)) + (tot > can ? '<div class="note badt">Bids beyond what you can raise will fail. Bids for your own roads are paid first.</div>' : '');
+    h += `</div>`;
+  }
+  const k0 = R ? R.k + 1 : nextRoundK(); h += `<div class="sec"><h4>When your roads come up</h4>`;
+  for (let k = k0; k < k0 + 5; k++) { const a = roundOrder()[k % n], mine = S.roads.filter((r) => isMine(r) && hasTerm(r) && isOpen(r) && a.includes(areaOf(r))).length; h += row(`${yearOf(roundMonth(k))} <small>${capFirst(groupName(a))}</small>`, mine ? `You run ${nRoads(mine)}` : 'None of yours', mine ? '' : 'muted'); }
+  for (const q of L.log.slice(-3).reverse()) h += row(`${q.y} <small>${capFirst(groupName(q.area))}</small>`, q.kept == null ? (q.won ? 'Won a lot' : 'None of yours') : q.kept ? `Kept ${nRoads(q.n)}` : `Lost ${nRoads(q.n)}`, q.kept === false ? 'badt' : q.kept || q.won ? 'goodt' : 'muted');
+  return h + `</div>`;
+}
+function actLetter() {
+  const O = roundOrder(), rows = O.map((a, k) => { const c = S.roads.filter((r) => isMine(r) && hasTerm(r) && a.includes(areaOf(r))).length; return `<tr class="${c ? 'me' : ''}"><td>${yearOf(roundMonth(k))}</td><td>${capFirst(groupName(a))}</td><td>${c ? `you run ${c}` : ''}</td></tr>`; }).join('');
+  letter('Roads for a term, not for ever', `<p class="nsum">A new Highways Act: the right to run toll roads now comes up for bids, one part of the country every five years. You will always be told which roads you run before you bid.</p><table class="nowr">${rows}</table><p class="note">Government contracts keep their own dates. A regulator will also review tolls every five years from ${REV0}.</p>`, [{ label: 'OK', act: 'closeModal', pri: true }], `A new Highways Act: the right to run toll roads will come up for bids, one area every five years from ${ROUND0}.`);
+}
+
+// ---- price reviews ----
+// The regulator looks at five years' profit after tax against the network at today's prices, and sets how fast each
+// toll may move against prices. Roads raised to a new standard or widened since then are priced afresh.
+function fiveYears(id) {
+  const H = txOf(entOf(id)).hist.slice(-5), cap = capitalNow(id); if (!H.length || cap <= 0) return null;
+  const p = H.reduce((s, h) => s + (h.p - h.tax) * costIdx() / costIdx(mAt(h.y, 6)), 0) / H.length; return { p, cap, r: p / cap };
+}
+const halfPc = (g) => Math.round(g * 200) / 200;
+function reviewG(r) { return halfPc(clamp(0.015 - (r - LT().allow) * 0.8, -0.04, 0.04)); }
+function setReview(id, g, f) {
+  const e = entOf(id); e.rev = { at: S.m, g, ix: tollIdx(), r: f ? f.r : null };
+  for (const r of liveRoads(id)) if (!(r.contract && r.contract.type === 'shadow')) { const sg = suggestTolls(r); r.regC = Math.max(r.tollCar, sg.car * 0.8); r.regL = Math.max(r.tollLorry, sg.lorry * 0.8); }
+}
+function regCap(r, lorry) {
+  if (r.regC == null || r.owner === 'rcv') return null; const e = entOf(r.owner || null), v = e && e.rev; if (!v) return null;
+  return Math.max(1, (lorry ? r.regL : r.regC) * tollIdx() / v.ix * Math.pow(1 + v.g, Math.max(0, S.m - v.at) / 12));
+}
+const gWord = (g) => (Math.abs(g) < 0.0026 ? 'level with prices' : g > 0 ? `${pct1(g)} a year faster than prices` : `${pct1(-g)} a year slower than prices`);
+function enforceCaps() { for (const r of S.roads) { const c = regCap(r, false); if (c == null) continue; if (r.tollCar > c) r.tollCar = Math.max(1, niceToll(c)); const l = regCap(r, true); if (r.tollLorry > l) r.tollLorry = Math.max(1, niceToll(l)); } }
+function priceReview() {
+  const L = lateState();
+  for (const c of activeCos()) { const f = fiveYears(c.id); setReview(c.id, reviewG(f ? f.r : LT().allow), f); }
+  const P = L.promise; let extra = '';
+  if (P) { const need = P.amt * costIdx() / P.ci, ok = P.spent >= need * 0.97; L.promise = null; if (ok) { S.flags.keptPromise = true; record(null, 4); shock(null, 2); extra = `<p class="goodt">You kept your promise to invest ${fmtMoney(need)}.</p>`; } else { record(null, -6); shock(null, -4); L.broke = S.m; extra = `<p class="badt">You promised to invest ${fmtMoney(need)} and spent ${fmtMoney(P.spent)}. The regulator has taken that into account.</p>`; } }
+  const f = fiveYears(null); if (!f || !liveRoads(null).length) return;
+  const g = clamp(reviewG(f.r) - (L.broke === S.m ? 0.015 : 0), -0.05, 0.04), inv = Math.round(Math.max(0, f.p) * 5 * 0.4 / 1000) * 1000;
+  setReview(null, g, f);
+  L.ask = { m: S.m, g, inv, fee: Math.round(Math.max(0, f.p) * 0.02 / 100) * 100 };
+  const ch = appealChance(), html = extra + `<p class="nsum">The regulator finds that your company earned <b>${pct1(f.r)}</b> a year on its roads over five years, after tax. It thinks ${pct1(LT().allow)} is fair. Your tolls may move <b>${gWord(g)}</b> until ${yearOf(S.m) + REV_GAP}.</p><div class="ngrid">` + ncell('Accept', gWord(g)) + (inv > 0 ? ncell('Promise to invest', gWord(clamp(g + 0.015, -0.05, 0.05)), `if you spend ${fmtMoney(inv)} on your roads by ${yearOf(S.m) + REV_GAP}`) : '') + ncell('Appeal', `${Math.round(ch * 100)}% chance`, `1.5% better, or 1% worse. Fees ${fmtMoney(L.ask.fee)}`) + `</div><p class="note">New roads, widening and resurfacing count as investment. Roads you improve are priced afresh.</p>`;
+  notice({ kicker: 'Price review', title: g < -0.0026 ? 'The regulator holds your tolls down' : 'The regulator sets your tolls', html, short: `Price review: your tolls may move ${gWord(g)} until ${yearOf(S.m) + REV_GAP}.`, kind: g < -0.0026 ? 'bad' : 'info', onTap: () => openPanel('standing'),
+    btns: [{ label: 'Appeal', act: 'revAppeal' }, ...(inv > 0 ? [{ label: 'Promise to invest', act: 'revInvest' }] : []), { label: 'Accept', act: 'closeModal', pri: true }] });
+  enforceCaps();
+}
+function appealChance() { return clamp(0.4 + (S.rep - 55) / 100 + ((S.gov || 50) - 50) / 200, 0.1, 0.85); }
+function reviewInvest() { const L = lateState(), a = L.ask; if (!a || a.m < S.m - 1 || !a.inv) return; S.rev.g = clamp(S.rev.g + 0.015, -0.05, 0.05); L.promise = { amt: a.inv, ci: costIdx(), spent: 0, at: S.m, by: yearOf(S.m) + REV_GAP }; L.ask = null; toast(`You promised to invest ${fmtMoney(a.inv)} by ${L.promise.by}. Tolls may move ${gWord(S.rev.g)}.`, 'good', () => openPanel('standing')); }
+function reviewAppeal() {
+  const L = lateState(), a = L.ask; if (!a || a.m < S.m - 1) return; L.ask = null; S.cash -= a.fee; S.capex += a.fee;
+  if (rand() < appealChance()) { S.rev.g = clamp(S.rev.g + 0.015, -0.05, 0.05); S.flags.goodReview = true; toast(`You won your appeal. Tolls may move ${gWord(S.rev.g)}.`, 'good'); }
+  else { S.rev.g = clamp(S.rev.g - 0.01, -0.06, 0.05); toast(`Your appeal failed. Tolls may move ${gWord(S.rev.g)}.`, 'bad'); }
+}
+function reviewHTML() {
+  if (!lateOn()) return ''; const L = lateState(), v = S.rev; let k = 0; while (revMonth(k) <= S.m) k++;
+  let h = `<div class="sec"><h4>Price reviews</h4>`; const f = fiveYears(null);
+  if (v) h += row('Your tolls may move', gWord(v.g), v.g < 0 ? 'warnt' : 'goodt') + row(`Return found in ${yearOf(v.at)}`, v.r == null ? '–' : pct1(v.r));
+  if (f) h += row('Your return now', pct1(f.r), f.r > LT().allow + 0.02 ? 'warnt' : '') + row('The regulator thinks fair', pct1(LT().allow));
+  if (L.promise) { const need = L.promise.amt * costIdx() / L.promise.ci; h += row('Promised to invest', `${fmtMoney(L.promise.spent)} of ${fmtMoney(need)} <small>by ${L.promise.by}</small>`, L.promise.spent >= need ? 'goodt' : 'warnt'); }
+  return h + row('Next review', yearOf(revMonth(k))) + `</div>`;
+}
+
+// ---- the investment fund, and Hard's bids for the whole company ----
+function fundTick() {
+  if (!LT().fund || yearOf(S.m) < 1993 || S.m % 12 !== 2) return; const have = S.companies.find((c) => c.id === 'mf');
+  if (have) {   // savers' money keeps coming in: the fund pays its debts down and has something to bid with
+    if (S.m % 36 === 2 && !have.gone && !have.bust) { const v = Math.max(0, myValue()) * LT().fund * 0.1, pay = Math.min(have.debt, v * 0.5); have.debt -= pay; have.cash += v - pay; }
+    return;
+  }
+  const top = Math.max(myValue(), ...activeCos().map((c) => coValue(c, true).value), 50000 * costIdx()), cash = Math.round(top * LT().fund / 1000) * 1000;
+  S.companies.push({ id: 'mf', cash, debt: 0, hidden: 0, rep: 50, gov: 52, rec: 0, agent: false, blocks: 0, bust: false, gone: false, bustM: 0, pm: 0, dd: null, ddAt: null, wars: {}, home: TI.London, built: 0 });
+  standingInit(); creditInit(); updateCoBadge();
+  letter('A new kind of rival', `<p class="nsum">The <b>Meridian Infrastructure Fund</b> has opened in London with ${fmtMoney(cash)} from pension savers.</p><p>It does not start with roads of its own. It buys the right to run other people's, so expect it at the area rounds and in the bidding for big projects.</p>`, [{ label: 'OK', act: 'closeModal', pri: true }], `The Meridian Infrastructure Fund opens with ${fmtMoney(cash)} to spend on toll roads.`);
+}
+function wholeBidTick() {
+  if (S.bid && S.bid.whole && S.m - S.bid.at > 1) { if (S.bid.deal) wholeDeal(); else wholeBidResolve('fight'); }   // left unanswered
+  if (!LT().whole || S.bid || S.listed || S.m % 12 !== 7 || yearOf(S.m) < 1950 || (S.lastWhole != null && S.lastWhole > S.m - 120)) return;
+  const v = Math.max(0, myValue()); if (v <= 0 || liveRoads(null).length < 10) return;
+  const weak = (S.rep < 55 ? 0.15 : 0) + (notchOf(null) <= 3 ? 0.15 : 0), price = Math.round(v * 1.25 / 1000) * 1000;
+  const c = activeCos().filter((q) => !mergerBlocked(q.id) && notchOf(q.id) >= 3 && coValue(q).value > v * 0.45 || (coInfo(q).style === 'fund' && !q.bust && !q.gone)).sort((a, b) => coValue(b).value - coValue(a).value)[0];
+  if (!c || rand() > 0.01 + weak * 0.7 + clamp((coValue(c).value / v - 0.8) * 0.12, 0, 0.08)) return;   // they come when you look weak, or when they have outgrown you
+  S.lastWhole = S.m; S.bid = { co: c.id, at: S.m, whole: true, price };
+  notice({ kind: 'bad', kicker: 'Takeover bid', title: `${coInfo(c).name} wants your company`, short: `${coInfo(c).name} has bid ${fmtMoney(price)} for your whole company.`,
+    html: `<p class="nsum">${esc(coInfo(c).name)} offers <b>${fmtMoney(price)}</b> for ${esc(myName())}, a quarter more than it is worth today. Your shareholders are listening.</p><div class="ngrid">` + ncell('Fight it', `${Math.round(bidChance() * 100)}% chance`, `advisers cost ${fmtMoney(wholeFees())}`) + ncell('Pay a special dividend', `${Math.round(Math.min(1, bidChance() + 0.25) * 100)}% chance`, `costs ${fmtMoney(Math.round(v * 0.05 / 1000) * 1000)}`) + `</div><p class="note">Shareholders stay loyal to a company with a good name and a good credit grade. If you lose, you must sell up or give up part of the network.</p>`,
+    btns: [{ label: 'Accept', act: 'wholeBid', v: 'yes' }, { label: 'Special dividend', act: 'wholeBid', v: 'div' }, { label: 'Fight it', act: 'wholeBid', v: 'fight', pri: true }] });
+}
+function wholeFees() { return Math.round(Math.max(0, myValue()) * 0.015 / 1000) * 1000; }
+function wholeBidResolve(how) {
+  const b = S.bid; if (!b || !b.whole) return; S.bid = null; const co = coById(b.co), name = co ? coInfo(co).name : 'The bidder';
+  if (how !== 'yes') {
+    const cost = how === 'div' ? Math.round(Math.max(0, myValue()) * 0.05 / 1000) * 1000 : wholeFees(); S.cash -= cost; S.capex += cost;
+    if (rand() < Math.min(1, bidChance() + (how === 'div' ? 0.25 : 0))) { S.flags.beatBid = true; toast(`${name} has withdrawn its bid. Seeing it off cost ${fmtMoney(cost)}.`, 'good'); return; }
+  }
+  if (how === 'yes' || !co) return wholeSell(name);
+  const D = partDeal(co); S.bid = { co: co.id, at: S.m, whole: true, deal: true };
+  notice({ kind: 'bad', kicker: 'Takeover bid', title: 'The shareholders side with the bidder', short: `Your shareholders have sided with ${name}. You must give up part of your network.`,
+    html: `<p class="nsum">${esc(name)} has won over enough shareholders to take control. Its board will settle for part of your network: <b>${nRoads(D.roads.length)} your company runs now</b>, for ${fmtMoney(D.price)}, a tenth less than they are worth.</p><p class="note">Or sell the whole company, and your time in charge ends here.</p>`,
+    btns: [{ label: 'Sell the company', act: 'wholeBid', v: 'sell' }, { label: `Give up ${nRoads(D.roads.length)}`, act: 'wholeBid', v: 'deal', pri: true }] });
+}
+// about a fifth of the network, from the parts of the country where the bidder already runs most
+function partDeal(co) {
+  const near = M.regions.map((_, i) => roadsOf(co).filter((r) => areaOf(r) === i).length), mine = S.roads.filter((r) => isMine(r) && hasTerm(r) && (r.status === 'open' || r.status === 'works')).sort((a, b) => near[areaOf(b)] - near[areaOf(a)] || areaOf(a) - areaOf(b));
+  const val = (r) => Math.max(0, roadValue(r, true).value), tot = mine.reduce((s, r) => s + val(r), 0), roads = []; let v = 0; for (const r of mine) { if (v >= tot * 0.2 || roads.length >= mine.length - 1) break; roads.push(r); v += val(r); }
+  return { roads, price: Math.round(v * 0.9 / 1000) * 1000 };
+}
+function wholeDeal() { const b = S.bid; if (!b || !b.deal) return; S.bid = null; const co = coById(b.co); if (!co) return; const D = partDeal(co); for (const r of D.roads) moveRoad(r, co.id); payBid(co.id, D.price); S.cash += D.price; refreshLinks(); toast(`${coInfo(co).name} has taken over ${nRoads(D.roads.length)} and paid you ${fmtMoney(D.price)}. The company is still yours.`, 'info'); }
+function wholeSell(name) { S.bid = null; const c = cardScores(chapterNow()); S.cards = S.cards || []; S.cards.push(c); recordResult(c); takenOver(name); }
+// ---- each month ----
+function lateTick() {
+  const L = lateState();
+  if (L.promise) { const h = S.history[S.history.length - 1]; L.promise.spent += Math.max(0, (h ? h.cap : 0) - (L.premium || 0)); } L.premium = 0;
+  if (S.m === mAt(ACT80, 3)) { roundOrder(); actLetter(); }
+  if (S.m >= mAt(ACT80 - 2)) for (const r of S.roads) { const v = r.pm || 0; r.pa = r.pa == null ? v : r.pa * 11 / 12 + v / 12; }   // a year's average: one month can hold a resurfacing bill
+  if (lateOn()) {
+    if (L.round && S.m >= L.round.at) resolveRound();
+    const k = nextRoundK(); if (!L.round && S.m === roundMonth(k) - ROUND_NOTICE) openRound(k);
+    for (let i = 0; revMonth(i) <= S.m; i++) if (revMonth(i) === S.m) priceReview();
+    if (S.m % 12 === 0) enforceCaps();
+  }
+  fundTick(); wholeBidTick();
+  if (typeof projectsTick === 'function') projectsTick();
+}
+function lateLoad() { lateState(); if (lateOn()) roundOrder(); }
+const LATE_ACTIONS = {
+  lotBid: (d) => { const R = lateState().round; if (!R) return; const l = R.lots[+d.i]; if (l) { l.x = +d.v; l.set = 1; sfx('stamp'); renderPanel(true); } },
+  roundBids: () => { closeModal(); setMode(null); openPanel('contracts'); },
+  roundMap: (d) => { const R = lateState().round; if (!$('#modal').classList.contains('hidden')) closeModal(); if (!R) return; const l = R.lots.find((q) => (q.co || 'me') === d.v); if (!l) return; if (UI.office) closePanel(); UI.hiRoads = new Set(l.roads); UI.hiAt = performance.now(); const P = lotRoads(l).flatMap((r) => r._pts); fitPts(P); setBanner(l.co ? `${coInfo(coById(l.co)).name} runs these ${nRoads(l.roads.length)} now.` : `You run these ${nRoads(l.roads.length)} now.`, [{ label: 'Bids', act: 'roundBids', pri: true }, { label: 'Close', act: 'hiDone' }]); },
+  hiDone: () => { UI.hiRoads = null; UI.hiLine = null; setBanner(null); },
+  revInvest: () => { closeModal(); reviewInvest(); }, revAppeal: () => { closeModal(); reviewAppeal(); },
+  wholeBid: (d) => { const b = S.bid, n = b && coById(b.co) ? coInfo(coById(b.co)).name : 'The bidder'; closeModal(); if (d.v === 'deal') wholeDeal(); else if (d.v === 'sell') wholeSell(n); else wholeBidResolve(d.v); },
+};
+// the roads of a lot, lit up on the map
+function drawHiRoads() {
+  if (!UI.hiRoads) return; const a = 0.45 + 0.2 * Math.sin(performance.now() / 350);
+  ctx.save(); ctx.lineJoin = ctx.lineCap = 'round'; ctx.strokeStyle = `rgba(250,205,70,${a})`; for (const r of S.roads) if (UI.hiRoads.has(r.id) && r._pts) { linePath(r.kind === 'bypass' ? bypassDisplay(r).flat() : r._pts); ctx.lineWidth = roadWidth(r) + 9; ctx.stroke(); } ctx.restore();
+}
+// on a road's page: how long its company may go on running it, and whether it was once yours
+function termLine(r) {
+  const t = rightsLeft(r), was = r.exMe && !isMine(r) ? `<div class="sub warnt">Your company ran this road from ${yearOf(r.exMe.from)} to ${yearOf(r.exMe.to)}.</div>` : '', L = S.late;
+  if (r.big) { const P = projOf(r.big); return `<div class="sub">${esc(P.a)} to ${esc(P.b)}${P.dream ? ' · never built in real life' : ''}${r.contract && r.contract.avail ? ` · the government pays ${fmtMoney(availNow(r))} a year` : ''}${r.share < 1 ? ` · ${Math.round(r.share * 100)}% owned, the rest by partners` : ''}</div>` + was; }
+  if (t == null) return was; const now = L && L.round && lotOf(r);
+  return was + (now ? `<div class="sub warnt">${isMine(r) ? 'You run this now. It' : 'It'} comes up for bids in ${fmtDate(L.round.at)}.</div>` : `<div class="sub">${isMine(r) ? 'Yours to run' : 'Theirs to run'} until ${yearOf(S.m + Math.round(t * 12))}, when ${groupName(roundOrder()[groupOf(areaOf(r))])} ${roundOrder()[groupOf(areaOf(r))].length > 1 ? 'come' : 'comes'} up.</div>`);
+}
+function lotOf(r) { const R = S.late && S.late.round; return R ? R.lots.find((l) => l.roads.includes(r.id)) || null : null; }
+/* ================= VERSION 7.0: THE BIG LATE PROJECTS ================= */
+// One-off schemes that were planned or dreamed of, each let by tender once. The company puts up the money; the government
+// pays it a yearly sum on top of the tolls for sixty years, and whoever asks for least wins. [year of the tender, towns at each end, the way points between (lon, lat)]
+const PROJECTS = [
+  { id: 'ringway', cost: 62e6, veh: 45000, months: 60, y: 1967, dream: 1, name: 'The London Ringway', a: 'Reading', b: 'Chatham', via: [[-0.62, 51.60], [-0.30, 51.71], [0.02, 51.69], [0.24, 51.57], [0.27, 51.45]], calls: ['London'], anger: 8,
+    real: 'London planned four rings of motorway in the 1960s. The campaign "Homes before Roads" stopped them in 1973.' },
+  { id: 'pennine', cost: 190e6, veh: 30000, months: 54, y: 1974, dream: 1, name: 'The Pennine motorway', a: 'Manchester', b: 'Sheffield', via: [[-1.98, 53.46], [-1.83, 53.495], [-1.63, 53.48]], hill: [0.3, 0.62],
+    real: 'A motorway from Manchester to Sheffield was to run under the hills by the old Woodhead railway. Only five miles, the M67, were built.' },
+  { id: 'solent', cost: 230e6, veh: 14000, months: 48, y: 1981, dream: 1, name: 'The Solent tunnel', a: 'Portsmouth', b: 'Ryde', via: [], water: 'tunnel',
+    real: 'A tunnel to the Isle of Wight has been proposed since 1886. It has never been started.' },
+  { id: 'barrage', cost: 2.3e9, veh: 28000, months: 84, y: 1989, dream: 1, name: 'The Severn Barrage road', dam: 1, a: 'Cardiff', b: 'Exeter', via: [[-3.17, 51.405], [-3.03, 51.325], [-2.93, 51.22], [-3.05, 51.02], [-3.33, 50.86]], water: 'bridge',
+    real: 'A dam across the Severn, making power from the tide and carrying a road, was studied in 1981, 1989 and 2010, and turned down each time.' },
+  { id: 'irish', cost: 6.2e9, veh: 12000, months: 96, y: 1997, dream: 1, name: 'The North Channel link', a: 'Stranraer', b: 'Larne', via: [[-5.12, 54.845]], water: 'tunnel',
+    real: 'A fixed link between Scotland and Ireland has been drawn up since 1890. A study in 2021 put the cost at hundreds of billions.' },
+  { id: 'express', cost: 3.4e9, veh: 45000, months: 54, y: 2004, name: 'The Expressway', a: 'Birmingham', b: 'Manchester', via: [[-2.08, 52.72], [-2.25, 52.95], [-2.36, 53.22]],
+    real: 'In 2004 the government proposed a second, tolled motorway beside the M6. It was dropped in 2006.' },
+  { id: 'queens', cost: 1.4e9, veh: 60000, months: 60, y: 2007, name: 'The Queensferry Crossing', a: 'Edinburgh', b: 'Dunfermline', via: [[-3.40, 55.975], [-3.41, 56.02]], water: 'bridge',
+    real: 'The real bridge opened in 2017, free of tolls, beside the bridges of 1890 and 1964.' },
+  { id: 'gateway', cost: 0.95e9, veh: 50000, months: 42, y: 2010, name: 'The Mersey Gateway', a: 'Liverpool', b: 'Chester', via: [[-2.74, 53.385], [-2.715, 53.35], [-2.70, 53.30]], water: 'bridge',
+    real: 'The real bridge opened in 2017 between Widnes and Runcorn, and is tolled.' },
+  { id: 'stone', cost: 2.5e9, veh: 26000, months: 60, y: 2014, name: 'The Stonehenge tunnel and road', a: 'Reading', b: 'Exeter', via: [[-1.45, 51.21], [-1.826, 51.176], [-2.35, 51.09], [-2.75, 50.98], [-3.1, 50.87]], hill: [0.27, 0.31],
+    real: 'A tunnel past Stonehenge was announced in 2014 and cancelled in 2024.' },
+  { id: 'oxcam', cost: 3.6e9, veh: 38000, months: 54, y: 2017, name: 'The Oxford to Cambridge Expressway', a: 'Oxford', b: 'Cambridge', via: [[-0.95, 51.95], [-0.72, 52.03], [-0.42, 52.11]],
+    real: 'Announced in 2017 to join the two cities through Milton Keynes. It was cancelled in 2021.' },
+  { id: 'thames', cost: 8.4e9, veh: 70000, months: 72, y: 2020, name: 'The Lower Thames Crossing', a: 'Chatham', b: 'Colchester', via: [[0.43, 51.425], [0.40, 51.475], [0.33, 51.54], [0.55, 51.75]], water: 'tunnel',
+    real: 'A road tunnel under the Thames east of Gravesend. It was approved in 2025.' },
+];
+function projPts(P) { const A = S.towns[TI[P.a]], B = S.towns[TI[P.b]], mid = P.via.map(([lo, la]) => { const q = proj(lo, la); return [+q[0].toFixed(3), +q[1].toFixed(3)]; }); return alignRoute([[A.x, A.y], ...mid, [B.x, B.y]], 4); }
+
+const projOf = (id) => PROJECTS.find((p) => p.id === id);
+function projChoices(P) { return { water: P.water || 'bridge', sea: P.id === 'irish' ? 'North Channel' : P.id === 'solent' ? 'Solent' : P.id === 'barrage' ? 'Severn estuary' : null, align: 'corridor' }; }
+// local journeys between places too small for the map, which a scheme like this carries as well as the towns' own trips
+function bigLocal(r) {
+  const P = projOf(r.big); if (!P) return null; const yrs = r.opened != null ? Math.max(0, S.m - r.opened) / 12 : 3, ref = (r.bigT || r.tollCar) * tollIdx() / (r.bigIx || tollIdx());
+  const n = P.veh * Math.min(1, 0.6 + 0.2 * yrs) * Math.min(1.5, 1 + 0.012 * yrs) * clamp(1.4 - 0.4 * r.tollCar / Math.max(1, ref), 0.25, 1.25); return { cars: n * 0.88, lorries: n * 0.12 };
+}
+function bigFlow(r, v) {
+  if (!r.big) return v; const L = bigLocal(r); if (!L) return v; const o = v || { cars: 0, lorries: 0, incC: 0, incL: 0, svC: 0, eqC: 0 };
+  return Object.assign({}, o, { cars: o.cars + L.cars, lorries: o.lorries + L.lorries, incC: (o.incC || 0) + L.cars * r.tollCar * 0.55, incL: (o.incL || 0) + L.lorries * r.tollLorry * 0.55 });
+}
+// what rivals ask for a year, as a share of the cost either side of fair; and the player's choices
+const LATE_P = [[0.002, 0.014], [-0.007, 0.01], [-0.012, 0.007]], PROJ_X = [null, -0.008, -0.004, 0, 0.004], PROJ_W = ['No bid', 'Lowest', 'Keen', 'Fair', 'Safe'], PROJ_OVER = [0.2, 0.3, 0.35], PROJ_RET = [0.075, 0.065, 0.065];
+const pDiff = (T) => T[S.diff == null ? 1 : S.diff];
+// what the road would carry once traffic has settled round it: tried on the whole network, then put back as it was
+function projForecast(h) {
+  const keep = S.roads.map((r) => [r, r.cars, r.lorries, r.incC, r.incL, r.lv ? r.lv.slice() : r.lv, r.vol, r.svAvg]), T = S.towns.map((t) => [t, t.thru, t.acc]), fv = Object.assign({}, S.freeVol), base = UI.base;
+  h.status = 'open'; h.id = 'bigproj'; S.roads.push(h); refreshLinks();
+  try { for (let k = 0; k < 6; k++) applyAssign(assign(), 0.5); h.openFrac = 1; const m = roadMonthly(h); return { veh: h.cars + h.lorries, net: (m.inc + m.svc - m.run) * 12 }; }
+  finally { S.roads.splice(S.roads.indexOf(h), 1); for (const [r, a, b, c, d, e, f, g] of keep) { r.cars = a; r.lorries = b; r.incC = c; r.incL = d; r.lv = e; r.vol = f; r.svAvg = g; } for (const [t, a, b] of T) { t.thru = a; t.acc = b; } S.freeVol = fv; UI.base = base; refreshLinks(); }
+}
+function projOpen(P) {
+  const L = lateState(), a = TI[P.a], b = TI[P.b], pts = projPts(P), ch = projChoices(P);
+  L.proj[P.id] = { st: 'open', y: yearOf(S.m) };
+  const h = makeRoad({ a, b, pts, std: 4, choices: ch, status: 'open', cost: P.cost, owner: null, contract: { type: 'concession', big: 1, end: S.m + 720, cap: null, cix: tollIdx() } }); h.big = P.id; prepRoad(h); h.limit = designSpeed(h); h.lanes = bigLanes(h); const sg = suggestTolls(h); h.tollCar = sg.car; h.tollLorry = sg.lorry; h.bigT = sg.car; h.bigIx = tollIdx();
+  const F = projForecast(h), p10 = Math.pow(10, Math.max(3, Math.floor(Math.log10(P.cost)) - 3)), fair = Math.max(0, Math.round((P.cost * pDiff(PROJ_RET) - F.net) / p10) * p10);
+  L.tender = { id: P.id, at: S.m + 9, cost: P.cost, fair, x: null, veh: Math.round(F.veh / 100) * 100, net: Math.round(F.net), cap: Math.ceil(sg.car * 1.15), car: sg.car, len: h.len, a, b };
+  const t = L.tender, nm = P.name.replace(/^The/, 'the');
+  notice({ contract: true, kicker: P.dream ? 'A scheme that was never built' : 'A big new project', title: P.name, alive: () => S.late.tender === t, kind: 'info', short: `The government wants ${nm} built. Bids are opened in ${fmtDate(t.at)}.`, onTap: () => openPanel('contracts'),
+    html: `<p class="nsum">${fmtKm(t.len)} of motorway from ${P.a} to ${P.b}. You pay to build it. The government then pays you every year for 60 years, on top of the tolls. The company that asks for least wins.</p><div class="ngrid">` + ncell('Cost to you', fmtMoney(P.cost), `could run ${Math.round(pDiff(PROJ_OVER) * 100)}% over`) + ncell('Fair payment', fmtMoney(fair) + ' a year', `plus about ${fmtMoney(F.net)} from tolls`) + ncell('Traffic', fmtNum(t.veh) + ' a day', `built in ${Math.round(P.months / 12 * 2) / 2} years`) + `</div><p class="note"><b>In real life:</b> ${P.real}</p>`,
+    btns: [{ label: 'Not interested', act: 'closeModal' }, { label: 'Show on map', act: 'projMap', v: P.id }, { label: 'Bid', act: 'roundBids', pri: true }] });
+  updateBadge();
+}
+const bigLanes = (r) => Math.min(4, maxLanes(r));
+const projAsk = (t, x) => Math.max(0, t.fair + t.cost * x);
+function projWeight(id) { const e = entOf(id); return (1 + ((e.gov == null ? 50 : e.gov) - 60) / 400) * (1 + clamp((e.rep - 60) / 500, -0.08, 0.08)); }
+// rivals bring partners to a scheme this size
+function projRivals(t) { return activeCos().filter((c) => notchOf(c.id) >= 3 && canRaise(c.id) * 4 > t.cost); }
+const projScore = (t, x, id) => (0.05 + projAsk(t, x) / t.cost) / projWeight(id);
+function projChance(t, x) {
+  if (x == null) return 0; const [lo, hi] = pDiff(LATE_P), mine = projScore(t, x, null), P = projRivals(t).map((c) => clamp((hi - (mine * projWeight(c.id) - 0.05 - t.fair / t.cost)) / (hi - lo), 0.02, 1));
+  const n = Math.min(LT().n, P.length); if (!n) return 0.97; return Math.exp(P.reduce((s, v) => s + Math.log(v), 0) / P.length * n);
+}
+// a rival's partners put in the rest of the money and take their share of the income (r.share)
+function projResolve() {
+  const L = lateState(), t = L.tender; if (!t) return; L.tender = null; const P = projOf(t.id), [lo, hi] = pDiff(LATE_P), bids = [], nm0 = P.name.replace(/^The/, 'the');
+  let failed = false; if (t.x != null) { if (notchOf(null) >= 3 && canRaise(null) >= t.cost) bids.push({ id: null, x: t.x }); else failed = true; }
+  for (const c of projRivals(t).sort(() => rand() - 0.5).slice(0, LT().n)) bids.push({ id: c.id, x: between(lo, hi) - (coInfo(c).style === 'fund' ? 0.001 : 0) });
+  for (const b of bids) { b.pay = Math.round(projAsk(t, b.x) / 1000) * 1000; b.score = projScore(t, b.x, b.id); }
+  bids.sort((p, q) => p.score - q.score); const w = bids[0], nm = (id) => (id ? esc(coInfo(coById(id)).name) : 'Your company');
+  if (!w) { L.proj[t.id].st = 'shelved'; const msg = `Nobody took on ${nm0}. It has been shelved${P.dream ? ', as it was in real life' : ''}.${failed ? ' You could not raise the money for your bid.' : ''}`; toast(msg, failed ? 'bad' : 'info'); return; }
+  const paid = w.id ? Math.min(t.cost, canRaise(w.id) * 0.7) : t.cost; payBid(w.id, paid); const r = projBuild(P, t, w.id, w.pay); if (paid < t.cost) { r.share = Math.round(paid / t.cost * 1000) / 1000; r.cost = Math.round(paid); } L.proj[t.id] = { st: 'build', y: L.proj[t.id].y, co: w.id, road: r.id };
+  if (!w.id) { S.flags.wonContract = true; L.premium = 0; shock(null, P.anger ? -P.anger * 0.6 : 1); }
+  const rows = bids.map((b, i) => `<tr class="${b.id ? '' : 'me'}"><td>${i ? '' : '★ '}${nm(b.id)}</td><td>${fmtMoney(b.pay)} a year</td></tr>`).join('');
+  if (!w.id || t.x != null) notice({ kicker: 'Big project', title: w.id ? `${P.name} goes to ${coInfo(coById(w.id)).name}` : `You will build ${nm0}`, short: w.id ? `${coInfo(coById(w.id)).name} will build ${nm0}.` : `You have won ${nm0}.`, kind: w.id ? 'bad' : 'good',
+    html: `<p class="${w.id ? '' : 'goodt'}">${w.id ? `${nm(w.id)} asked for less.` : `Work starts now and should finish in ${fmtDate(S.m + P.months)}. You put in ${fmtMoney(t.cost)}, and will be paid ${fmtMoney(w.pay)} a year once it opens.`}${failed ? ' Your bid failed because you could not raise the money or your credit grade was too low.' : ''}</p>${!w.id && P.anger ? '<p class="note badt">Thousands of homes stand in the way. Expect protests.</p>' : ''}<table>${rows}</table><p class="note">The lowest payment wins, allowing for each company's name and standing.</p>`, btns: [{ label: 'OK', act: 'closeModal', pri: true }] });
+  else wire(`${coInfo(coById(w.id)).name} will build ${nm0}.`);
+  updateBadge();
+}
+// the yearly payment, rising with prices
+function availNow(r) { const c = r.contract; return r.big && c && c.avail ? c.avail * tollIdx() / (c.cix || tollIdx()) : 0; }
+function bigPrep(r) { const P = projOf(r.big); if (P && P.dam) for (const q of r._an.runs) if (q.km > 3) q.btype = 'dam'; }
+function projBuild(P, t, id, pay) {
+  const r = makeRoad({ a: t.a, b: t.b, pts: projPts(P), std: 4, choices: projChoices(P), status: 'build', sm: P.months, smTotal: P.months, buildMonths: P.months, cost: t.cost, owner: id || null, tollCar: t.car, tollLorry: niceToll(t.car * 1.8), contract: { type: 'concession', big: 1, end: S.m + P.months + 720, cap: t.cap, cix: tollIdx(), avail: pay } });
+  r.big = P.id; prepRoad(r); r.lanes = bigLanes(r); r.limit = designSpeed(r); r.bigT = t.car; r.bigIx = tollIdx(); r.bigCost = t.cost; r.bigOver = between(-0.04, pDiff(PROJ_OVER)); r.name = null;
+  if (id) { const co = coById(id); r.cb = 0; r.maint = true; void co; }
+  S.roads.push(r); if (P.calls) buildCalls(r, planSpurs({ calls: P.calls.map((n) => TI[n]), std: 4 }, r.pts), { actM: Math.max(1, P.months - 30) }, id || null); commitCredit(id || null, r); return r;
+}
+function projectsTick() {
+  const L = lateState(); L.proj = L.proj || {};
+  if (L.tender && S.m >= L.tender.at) projResolve();
+  for (const P of PROJECTS) if (S.m === mAt(P.y, 3) && !L.proj[P.id] && !L.tender) projOpen(P);
+  for (const r of [...S.roads]) {
+    if (!r.big) continue; const P = projOf(r.big); if (!P) continue;
+    if (r.status === 'build' && !isMine(r)) {   // a rival that fails or runs dry half way: another company finishes it, or it is given up
+      const co = coById(r.owner); r.bigStuck = !co || co.bust || co.gone || r.stopped ? (r.bigStuck || 0) + 1 : 0;
+      if (r.bigStuck >= 12) {
+        const c = activeCos().filter((q) => q.id !== r.owner && notchOf(q.id) >= 3).sort((a, b) => canRaise(b.id) - canRaise(a.id))[0]; S.auctions = (S.auctions || []).filter((a) => a.road !== r.id);
+        if (c) { r.owner = c.id; r.stopped = false; r.bigStuck = 0; if (L.proj[P.id]) L.proj[P.id].co = c.id; wire(`${coInfo(c).name} has taken over the works on ${P.name.replace(/^The/, 'the')}.`); }
+      }
+    }
+    const mine = isMine(r), nm = P.name.replace(/^The/, 'the');
+    if (r.status === 'build' && !r.bigMid && r.sm <= P.months / 2) {
+      r.bigMid = 1; const x = Math.round(r.bigCost * r.bigOver * 0.5 / 1e5) * 1e5, late = r.bigOver > 0.12 ? Math.round(r.bigOver * 40) : 0;
+      if (x > 0) { const mineX = Math.round(x * (r.share || 1)); payBid(r.owner, mineX); r.cost += mineX; r.sm += late; r.smTotal += late; }
+      if (mine) { if (x > 0) L.premium = Math.max(0, (L.premium || 0) - x); toast(x > 0 ? `Half way on ${nm}: ${Math.round(r.bigOver * 100)}% over budget${late ? ` and ${late} months late` : ''}. Your share is ${fmtMoney(x)}; the government pays the rest.` : `Half way on ${nm}, and on budget.`, x > 0 ? 'bad' : 'good', () => selectRoad(r.id)); }
+    }
+    if (r.status === 'open' && !r.bigDone) {
+      r.bigDone = 1; r.kit = r.kit || {}; fitKit(r, KIT.filter((it) => kitAvail(it) && kitFor(r, it))); L.proj[P.id] = Object.assign(L.proj[P.id] || {}, { st: 'done', y1: yearOf(S.m) });
+      if (mine) { S.flags[P.dream ? 'builtDream' : 'builtPlanned'] = true; shock(null, 4); record(null, 5); letter(`${P.name} is open`, `<p class="nsum">${esc(myName())} has built what ${P.dream ? 'was only ever dreamed of' : 'others only planned'}. Crowds lined the road for the opening.</p><p class="note"><b>In real life:</b> ${P.real}</p>`, [{ label: 'Show me', act: 'projShow', v: r.id }, { label: 'OK', act: 'closeModal', pri: true }], `${P.name} is open.`); }
+      else wire(`${P.name} is open, built by ${ownerName(r)}.`);
+    }
+  }
+}
+function projectHTML() {
+  const L = lateState(), t = L.tender; let h = '';
+  if (t) {
+    const P = projOf(t.id), riv = projRivals(t).length, can = canRaise(null), c = projChance(t, t.x);
+    h += `<div class="sec"><h4>${esc(P.name)}</h4><div class="card hl"><div class="row"><b>${esc(P.a)} to ${esc(P.b)}</b><span class="tag">${P.dream ? 'Never built' : 'Big project'}</span></div>` + row('Length', fmtKm(t.len)) + row('Cost to you', `${fmtMoney(t.cost)} <small>could run ${Math.round(pDiff(PROJ_OVER) * 100)}% over, half of it yours</small>`, t.cost > can ? 'badt' : '') + row('You can raise', fmtMoney(can)) + row('Expected traffic', fmtNum(t.veh) + ' a day') + row('From tolls, after upkeep', `${fmtMoney(t.net)} a year`, t.net > 0 ? '' : 'badt') + row('Rivals able to bid', riv || 'none') + row('Bids opened', fmtDate(t.at));
+    h += `<div class="chq">Yearly payment you ask for (the lowest wins)</div><div class="seg bids">${PROJ_X.map((x, j) => `<button class="${t.x === x ? 'on' : ''}" data-act="projBid" data-v="${x == null ? '' : x}">${j ? `${PROJ_W[j]}<br><small>${fmtMoney(projAsk(t, x))}</small>` : 'No bid'}</button>`).join('')}</div>`;
+    if (t.x != null) { h += row('Your return', `${pct1((projAsk(t, t.x) + t.net) / t.cost)} a year <small>before overruns and tax</small>`) + row('Chance of winning', chanceWord(c), c >= 0.65 ? 'goodt' : c >= 0.35 ? 'warnt' : 'badt'); if (t.cost > can) h += `<div class="note badt">You cannot raise enough, so this bid will fail.</div>`; if (notchOf(null) < 3) h += `<div class="note badt">You need a credit grade of ${RATINGS[3]} or better.</div>`; }
+    if (P.anger) h += `<div class="note warnt">It would be hated by the people whose homes it takes.</div>`;
+    h += `<div class="note"><b>In real life:</b> ${P.real}</div><div class="btns">${btn('Show on map', 'projMap', { v: P.id })}</div></div></div>`;
+  }
+  const seen = PROJECTS.filter((p) => L.proj && L.proj[p.id] && L.proj[p.id].st !== 'open'); if (seen.length) { h += `<div class="sec"><h4>Big projects so far</h4>`; for (const p of seen) { const q = L.proj[p.id], who = q.co === undefined ? '' : q.co ? esc((coInfo(coById(q.co)) || {}).name || 'A rival') : 'You'; h += row(`${esc(p.name)} <small>${q.y}</small>`, q.st === 'shelved' ? 'Shelved' : q.st === 'build' ? `${who}, building` : `${who}, open ${q.y1}`, q.st === 'shelved' ? 'muted' : q.co ? '' : 'goodt'); } h += `</div>`; }
+  return h;
+}
+const PROJ_ACTIONS = {
+  projBid: (d) => { const t = lateState().tender; if (!t) return; t.x = d.v === '' ? null : +d.v; sfx('stamp'); renderPanel(true); },
+  projMap: (d) => { if (!$('#modal').classList.contains('hidden')) closeModal(); if (UI.office) closePanel(); const P = projOf(d.v); UI.hiLine = projPts(P); fitPts(UI.hiLine); setBanner(`${P.name}: ${P.a} to ${P.b}.`, [{ label: 'Bid', act: 'roundBids', pri: true }, { label: 'Close', act: 'hiDone' }]); },
+  projShow: (d) => { closeModal(); selectRoad(d.v); const r = S.roads.find((q) => q.id === d.v); if (r) fitPts(r._pts); },
+};
+function drawHiLine() { if (!UI.hiLine) return; ctx.save(); linePath(UI.hiLine); ctx.lineJoin = ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(255,250,240,.95)'; ctx.lineWidth = 9; ctx.stroke(); ctx.setLineDash([12, 8]); ctx.lineDashOffset = -performance.now() / 60; ctx.strokeStyle = '#7d4bb3'; ctx.lineWidth = 4.5; ctx.stroke(); ctx.restore(); }
+// the parts of a scheme that run under a hill: portals and a broken line
+function drawHillTunnels() {
+  if (cam.z < 2.5) return; for (const r of S.roads) { if (!r.big || !(r.status === 'open' || r.status === 'works')) continue; const P = projOf(r.big); if (!P || !P.hill) continue; const L = r._cum[r._cum.length - 1], w = roadWidth(r);
+    ctx.save(); ctx.lineCap = 'butt'; partialPath(r._pts, r._cum, L * P.hill[0], L * P.hill[1]); ctx.strokeStyle = '#d9cba6'; ctx.lineWidth = w + 6; ctx.stroke(); ctx.setLineDash([7, 6]); ctx.strokeStyle = 'rgba(60,50,40,.6)'; ctx.lineWidth = Math.max(1.2, w * 0.35); ctx.stroke(); ctx.setLineDash([]);
+    for (const f of P.hill) { const p = pointAt(r._pts, r._cum, L * f), s = w2s(p[0], p[1]); ctx.beginPath(); ctx.arc(s[0], s[1], w * 0.7 + 2, 0, 6.3); ctx.fillStyle = '#4a4038'; ctx.fill(); ctx.strokeStyle = '#f6efdf'; ctx.lineWidth = 1.5; ctx.stroke(); } ctx.restore(); }
 }
 
 /* =============================== SOUND ============================== */
@@ -8531,6 +9211,7 @@ function draw() {
   ctx.imageSmoothingEnabled = true;
   drawTiles();
   drawTownAreas();
+  drawHiRoads(); drawHiLine();   // 7.0
   if (UI.highlight) {
     const t = S.tenders.find((x) => x.id === UI.highlight);
     if (t) { linePath(t.pts); ctx.setLineDash([8, 6]); ctx.strokeStyle = '#7d4bb3'; ctx.lineWidth = 4; ctx.stroke(); ctx.setLineDash([]); }
@@ -8542,10 +9223,9 @@ function draw() {
   for (const q of RINGS) roundabout(q[0], q[1], q[2], q[3]);   // 6.9
   if (isFar()) for (const r of S.roads) { if (!roadFaded(r) && mapView() !== 'traffic') withCorridor(r, drawFlow); } else for (const r of S.roads) withCorridor(r, drawVehicles);   // 6.9: lines far off, vehicles close up
   for (const r of S.roads) withCorridor(r, drawBridgesOver);   // 6.9: towers and cables stand over the traffic
-  drawIndustry();   // 6.6: period illustrations on the main site, over the roads
   if (!drawJunctionsOver()) drawJunctions();
   drawProblemPins();
-  drawLandmarks();   // 6.5
+  drawHillTunnels(); drawPics();   // 7.0: towns, industries and places of interest
   drawPreview();
   drawLabels();
   drawCoach();   // 6.8
@@ -8587,11 +9267,10 @@ function drawHistoricMarkers() {
   for (const h of M.historic) {
     if (!onScreen(h.x, h.y)) continue;
     const s = w2s(h.x, h.y), done = S.historic[h.name], beat = done && done < h.year;
-    ctx.save(); ctx.translate(s[0], s[1] - 14); ctx.rotate(Math.PI / 4);
-    ctx.fillStyle = beat ? '#f2c95c' : 'rgba(22,33,44,.85)'; ctx.strokeStyle = '#f2c95c'; ctx.lineWidth = 1.6;
-    ctx.fillRect(-5, -5, 10, 10); ctx.strokeRect(-5, -5, 10, 10); ctx.restore();
+    const px = clamp(18 + cam.z * 1.6, 20, 34); stampPic('crossing', s[0], s[1] - 6, px, yNow(), !!done && !beat);   // 7.0
+    if (beat) { ctx.fillStyle = '#f2c95c'; ctx.strokeStyle = '#7a5530'; ctx.lineWidth = 1; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? 3 : 7; ctx.lineTo(s[0] + px * 0.5 + Math.cos(a) * q, s[1] - 6 - px * 0.6 + Math.sin(a) * q); } ctx.closePath(); ctx.fill(); ctx.stroke(); }
     ctx.font = '500 11px Gothic,"Arial Narrow",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(250,245,230,.9)'; ctx.strokeText(String(h.year), s[0], s[1] - 26); ctx.fillStyle = '#5a4520'; ctx.fillText(String(h.year), s[0], s[1] - 26);
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(250,245,230,.9)'; ctx.strokeText(String(h.year), s[0], s[1] + 3); ctx.fillStyle = '#5a4520'; ctx.fillText(String(h.year), s[0], s[1] + 3);
   }
 }
 
@@ -8809,8 +9488,8 @@ function drawLabels() {
     }
     if (t.pop < minPop && !sel) continue;
     const fs = clamp(9 + Math.log2(Math.max(1, t.pop)) * 0.42 + z * 0.14, 9.5, 14), font = `700 ${fs}px Caslon,Georgia,serif`;
-    const tw = measure(font, t.name), sub = z > 2.5, h = sub ? fs * 2 : fs, r = Math.max(dotR, townR(t) * z * 0.5) + 4;
-    const cands = [[s[0] + r, s[1] - (sub ? fs * 0.45 : 0), 'left'], [s[0] - r, s[1] - (sub ? fs * 0.45 : 0), 'right'], [s[0], s[1] - r - h / 2, 'center'], [s[0], s[1] + r + fs * 0.6, 'center']];
+    const tw = measure(font, t.name), sub = z > 2.5, h = sub ? fs * 2 : fs, r = TOWN_PIC[i] ? Math.max(dotR, TOWN_PIC[i] * 0.5) + 3 : Math.max(dotR, townR(t) * z * 0.5) + 4;
+    const cands = [[s[0] + r, s[1] - (sub ? fs * 0.45 : 0), 'left'], [s[0] - r, s[1] - (sub ? fs * 0.45 : 0), 'right'], [s[0], s[1] - (TOWN_PIC[i] ? TOWN_PIC[i] * 0.95 + 5 : r) - h / 2, 'center'], [s[0], s[1] + r + fs * 0.6, 'center']];
     for (const [x, y, al] of cands) {
       const x0 = al === 'left' ? x : al === 'right' ? x - tw : x - tw / 2;
       if (!free(x0 - 2, y - fs / 2 - 1, x0 + tw + 2, y - fs / 2 + h + 1)) continue;
@@ -8819,6 +9498,7 @@ function drawLabels() {
       break;
     }
   }
+  drawPicNames(free);   // 7.0
   drawPeaks(free);
   for (const L of M.labels) {
     if (z < L.z) continue;
@@ -9569,7 +10249,7 @@ function effectsNote(an) {
 
 function panelRoad(r) {
   const sd = STANDARDS[r.std], name = roadName(r), byp = r.kind === 'bypass', ds = designSpeed(r);
-  let h = `<div class="rnav">${btn('‹ Previous', 'roadStep', { d: -1 })}${btn('Next road ›', 'roadStep', { d: 1 })}</div><div class="ph">${name}${r.contract ? `<span class="tag">${CTYPE[r.contract.type]}</span>` : ''}</div><div class="sub">${statusText(r)}</div>` + (r.kind === 'road' && roadCalls(r).length ? `<div class="note">Calls at ${esc(roadCalls(r).map((T) => S.towns[T].name).join(' and '))}, with a junction and a link road into the centre.</div>` : '') + issuesHTML(r);
+  let h = `<div class="rnav">${btn('‹ Previous', 'roadStep', { d: -1 })}${btn('Next road ›', 'roadStep', { d: 1 })}</div><div class="ph">${name}${r.contract ? `<span class="tag">${CTYPE[r.contract.type]}</span>` : ''}</div><div class="sub">${statusText(r)}</div>` + termLine(r) + (r.kind === 'road' && roadCalls(r).length ? `<div class="note">Calls at ${esc(roadCalls(r).map((T) => S.towns[T].name).join(' and '))}, with a junction and a link road into the centre.</div>` : '') + issuesHTML(r);
   if (r.status === 'act' || r.status === 'build') {
     const prog = r.status === 'build' ? clamp(1 - (r.sm - S.frac) / r.smTotal, 0, 1) : 0;
     h += `<div class="bar"><i style="width:${prog * 100}%;background:var(--brass)"></i></div>`;
@@ -9734,6 +10414,8 @@ function panelBypassPreview() {
 }
 function panelContracts() {
   let h = `<div class="ph">Government contracts</div><div class="sub">Bid for trunk roads the government wants built</div>`;
+  h += projectHTML() + roundHTML();   // 7.0
+  if (lateOn()) h += `<div class="sec"><h4>Other contracts</h4></div>`;
   if (!S.tenders.length) h += `<div class="card note">No tenders open right now. The government issues new ones every year or so.</div>`;
   for (const t of S.tenders) {
     if (t.type === 'relet') { h += reletCard(t); continue; }
@@ -9773,7 +10455,7 @@ function inviteCard(t) {
 }
 function reletCard(t) {
   const r = S.roads.find((x) => x.id === t.road); if (!r) return '';
-  let h = `<div class="card ${UI.highlight === t.id ? 'hl' : ''}"><div class="row"><b>${esc(roadName(r))}</b><span class="tag">${CTYPE.relet}</span></div>`;
+  let h = `<div class="card ${UI.highlight === t.id ? 'hl' : ''}"><div class="row"><b>${esc(roadName(r))}</b><span class="tag ${isMine(r) ? 'minetag' : ''}">${isMine(r) ? 'You run this now' : CTYPE.relet}</span></div>`;
   h += row('Held by', `<i class="cosw" style="background:${isMine(r) ? 'var(--accent)' : ownerCol(r)}"></i>${esc(ownerName(r))}`) + row('Concession ends', fmtDate(t.expires)) + row('Traffic', fmtNum(t.vol) + ' a day') + row('Profit', fmtMoney(Math.max(0, r.pm || 0) * 12) + ' a year');
   h += `<div class="note">The government lets the road for another ${t.term} years to whoever pays the biggest premium, adjusted for reputation. Sealed bids are opened when the concession ends.${isMine(r) ? ' Lose it and the road goes to the winner.' : ''}</div>`;
   if (t.myBid) h += `<div class="note goodt">Your sealed bid of ${fmtMoney(t.myBid)} is in. Keep that much cash ready.</div>`;
@@ -9819,15 +10501,18 @@ function drawChart() {
   });
   g.fillStyle = '#4a4034'; g.font = 'italic 10px Caslon,Georgia,serif'; g.fillText(fmtDate(H2[0].m), x0, hh - 1); g.textAlign = 'right'; g.fillText(fmtDate(H2[H2.length - 1].m), w, hh - 1);
 }
+function goalChapter() { return S.chapter == null ? chapterOf(yearOf(S.m)) : Math.min(2, S.chapter); }
+function goalFirstCh() { return S.startEra ? chapterOf(S.startEra) : 0; }   // a company taken over in 1945 or 1975 has no goals from before its time
 function panelGoals() {
-  const done = GOALS.filter((g) => S.goals[g.id]).length;
-  let h = `<div class="ph">Goals</div><div class="sub">${done} of ${GOALS.length} complete. Each pays a cash bonus.</div>`;
-  h += CHAPTERS.map((C, i) => `<div class="sec"><h4>${C.from} to ${C.to}: ${C.name}${(S.cards || []).find((c) => c.ch === i) ? ` · grade ${(S.cards || []).find((c) => c.ch === i).grade}` : ''}</h4>` + GOALS.filter((g) => GOAL_CH[g.id] === i).map((g) => `<div class="goal ${S.goals[g.id] ? 'done' : ''}"><span class="ck">${S.goals[g.id] ? '✓' : ''}</span><span class="gt">${g.text}</span><span class="rw">${fmtMoney(Math.round(g.reward * (g.scale ? costIdx() : 1)))}</span></div>`).join('') + `</div>`).join('');
+  const ch = goalChapter(), first = goalFirstCh(), of = (i) => GOALS.filter((g) => GOAL_CH[g.id] === i), n = (L) => L.filter((g) => S.goals[g.id]).length;
+  let h = `<div class="ph">Goals</div><div class="sub">${n(of(ch))} of ${of(ch).length} done in ${CHAPTERS[ch].name}. Each pays a cash bonus.</div>`;
+  const sec = (i) => { const C = CHAPTERS[i], G = of(i), card = (S.cards || []).find((c) => c.ch === i); return `<div class="sec"><h4>${C.from} to ${C.to}: ${C.name} · ${n(G)} of ${G.length}${card ? ` · grade ${card.grade}` : ''}</h4>` + (i > ch ? `<div class="note">These begin in ${C.from}, though any you reach sooner still count.</div>` : '') + G.map((g) => `<div class="goal ${S.goals[g.id] ? 'done' : ''}"><span class="ck">${S.goals[g.id] ? '✓' : ''}</span><span class="gt">${g.text}</span><span class="rw">${fmtMoney(Math.round(g.reward * (g.scale ? costIdx() : 1)))}</span></div>`).join('') + `</div>`; };
+  h += [ch, ...[0, 1, 2].filter((i) => i !== ch && i >= first)].map(sec).join('');   // the present era first
   h += `<div class="sec"><h4>Great crossings</h4>` + M.historic.map((x) => { const d = S.historic[x.name]; return row(esc(x.name), d ? (d < x.year ? `<span class="goodt">${d} · ${x.year - d} yrs early</span>` : `${d}`) : `real one ${x.year}`); }).join('') + `</div>`;
   return h;
 }
 function panelMenu() {
-  return `<div class="ph">Menu</div><div class="sub">${esc(myName())} · Toll Order version 6.9 · ${DIF().name}</div>
+  return `<div class="ph">Menu</div><div class="sub">${esc(myName())} · Toll Order version 7.0 · ${DIF().name}</div>
   <div class="btns" style="flex-direction:column">${btn('Standing: opinion and government', 'standing', {}, 'full')}${standalone() ? '' : btn('Play full screen', 'full', {}, 'full')}${btn(`Sound: ${SND.on ? 'on' : 'off'}`, 'soundToggle', {}, 'full')}${btn(`Contract notices: ${noticesPopUp() ? 'pop up and pause' : 'telegram only'}`, 'noticesToggle', {}, 'full')}${btn(`Telegrams: ${allWires() ? 'everything' : 'only what matters'}`, 'wiresToggle', {}, 'full')}${btn('Rename company', 'rename', {}, 'full')}${btn('Building costs', 'help', {}, 'full')}${btn('Jump to region', 'regions', {}, 'full')}${btn('Save game', 'saveNow', {}, 'full')}${btn('How to play', 'tutorial', {}, 'full')}${btn('New game', 'askNewGame', {}, 'full bad')}</div>
   <div class="sec"><h4>Tips</h4><div class="note">Hold a finger on the map to survey the ground. The £ map button shades the whole country by build cost. Long routes between big towns earn the most, but town land, bog, hills and estuaries are expensive and risky. Start a road on one of your own roads to make a branch. Tap a town on the way and choose Carry on past it to make it a stop: a junction and link road serve the town while through traffic keeps out of its centre. Each journey pays a share of the time it saves, split between the roads it uses, so roads that join up through junctions, towns and bypasses earn from the traffic they carry together. New roads follow the land unless you choose a straight line: longer, but often cheaper in the hills. Industry lifts its town while it works and hurts it when it closes; landmarks draw visitors. Towns grow with the roads that serve them, and bigger, busier towns send more traffic, so serving them well pays twice over. Tax takes a share of profit each January; building earns allowances against it. Keep your bridges in order: a cheap structures policy saves money now and costs far more later. Keep cash back for overruns. Watch the rivals in Companies: an aggressive rival will undercut a road that competes with theirs. Fair tolls and safe roads win public opinion, and the government listens to the public, especially before an election. The game saves every January and when you leave.</div></div><div class="sec"><h4>Map</h4><div class="note">Coast and lakes © OpenStreetMap contributors (ODbL), via geo-maps. Rivers and canals: contains OS data © Crown copyright and database right (OS Open Rivers, Open Government Licence). Railways and some lochs: Natural Earth. Woods, moors and hills drawn by hand for the game.</div></div>`;
 }
@@ -9928,9 +10613,9 @@ function regionPicker() {
 
 function updateGoalsUI() {
   if (!S) return;
-  const done = GOALS.filter((g) => S.goals[g.id]).length;
-  $('#btnGoals').innerHTML = ENGR.goals + `<span>${done}/${GOALS.length}</span>`;
-  const ch = S.chapter == null ? chapterOf(yearOf(S.m)) : Math.min(2, S.chapter), next = GOALS.find((g) => !S.goals[g.id] && GOAL_CH[g.id] === ch) || GOALS.find((g) => !S.goals[g.id] && GOAL_CH[g.id] <= ch);
+  const ch = goalChapter(), G = GOALS.filter((g) => GOAL_CH[g.id] === ch), done = G.filter((g) => S.goals[g.id]).length;   // 7.0: the present era's goals
+  $('#btnGoals').innerHTML = ENGR.goals + `<span>${done}/${G.length}</span>`;
+  const next = G.find((g) => !S.goals[g.id]) || GOALS.find((g) => !S.goals[g.id] && GOAL_CH[g.id] < ch && GOAL_CH[g.id] >= goalFirstCh()) || GOALS.find((g) => !S.goals[g.id] && GOAL_CH[g.id] > ch);
   const chip = $('#goalChip');
   if (next) { chip.innerHTML = `<b>Goal</b>${next.text}`; chip.classList.remove('hidden'); } else chip.classList.add('hidden');
 }
@@ -10070,7 +10755,7 @@ document.addEventListener('click', (e) => {
   const f = ACTIONS[el.dataset.act]; if (f) { e.preventDefault(); if (!el.disabled) sfx(OWN_SOUND.has(el.dataset.act) ? 'none' : 'tap'); f(el.dataset, el); }
 });
 // actions that make their own sound
-Object.assign(ACTIONS, STANDING_ACTIONS, REGISTER_ACTIONS, CREDIT_ACTIONS, TARIFF_ACTIONS, OFFICE_ACTIONS, KIT_ACTIONS, WEIGHT_ACTIONS, STOCK_ACTIONS, PROG_ACTIONS, STR_ACTIONS, VIEW_ACTIONS, CHAPTER_ACTIONS, V68_ACTIONS, V69_ACTIONS, { full: () => goFull() });
+Object.assign(ACTIONS, STANDING_ACTIONS, REGISTER_ACTIONS, CREDIT_ACTIONS, TARIFF_ACTIONS, OFFICE_ACTIONS, KIT_ACTIONS, WEIGHT_ACTIONS, STOCK_ACTIONS, PROG_ACTIONS, STR_ACTIONS, VIEW_ACTIONS, CHAPTER_ACTIONS, V68_ACTIONS, V69_ACTIONS, LATE_ACTIONS, PROJ_ACTIONS, { full: () => goFull() });
 const OWN_SOUND = new Set(['inviteYes', 'confirmBuild', 'confirmBypass', 'submitBid', 'coBuy', 'coTakeoverYes', 'coMergeYes', 'roadBuyYes', 'aucBid', 'offerYes', 'coDD', 'soundToggle']);
 function updateSpeedUI() { document.querySelectorAll('#speeds button').forEach((b) => b.classList.toggle('on', +b.dataset.v === UI.speed)); }
 
@@ -10102,7 +10787,7 @@ function initState(s) {
   for (const r of S.roads) { if (r.openFrac == null) r.openFrac = 1; if (!r.choices) r.choices = {}; if (r.owner === undefined) r.owner = null; prepRoad(r); }
   refreshLinks();
   if (!S.companies) setupCompanies();     // new games, and version 2 saves carried over
-  townsInit(); standingInit(); creditInit(); techInit(); tariffInit(); wtInit(); if (S.wtLast == null) S.wtLast = wtNow();
+  townsInit(); standingInit(); creditInit(); techInit(); tariffInit(); wtInit(); lateLoad(); if (S.wtLast == null) S.wtLast = wtNow();
   UI.cashShown = S.cash; UI.lastHud = {}; UI.coins = []; UI.marks = []; UI.floats = [];
   applyEra(false);
   updateGoalsUI(); updateBadge(); updateCoBadge(); updateFullBtn();

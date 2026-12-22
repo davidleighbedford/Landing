@@ -475,6 +475,61 @@ between the roads used, short costly crossings earning more per km, bypasses as 
   1 to 4): fair giant ends at opinion 62 to 63 and Calm; that 1950 nationalisation is the only one in 8 runs. Later
   starts: 3 to 5 rivals, no years over 70%, opinion 68 to 82.
 
+### Version 7.0: the late game, goals for each era, and new pictures, 22 Dec 2026
+
+The third of the three releases agreed on 22 Dec. David's choices: colour pictures (style A of three shown on the real
+map); bid to keep roads, with the player always told which ones their company runs before bidding again; the recent,
+planned and never-built schemes; rivals mild on Easy, outbidding on Normal, outbidding and bidding for the whole
+company on Hard.
+
+- **Area rounds** (p35.js). A Highways Act in 1980 ends the right to run a toll road for ever. Areas are grouped into
+  about six lots of the country, smallest first, and one group comes up every five years from October 1985.
+  - Each company's roads in the group are one lot, so it is one decision however many roads there are. A fair bid goes
+    in for your own lot by itself. Choices: let go, fair, strong, high, with the chance of winning in words.
+  - Your own lot is marked "You run these now", with the year your company started there. The road pages say how long a
+    road is yours, and a lost road says "Your company ran this road from ... to ...".
+  - Money counts most; opinion, stance and the state of the roads help. The loser is paid two or three years' profit.
+  - Prices come from a year's average profit (r.pa), because one month can hold a resurfacing bill.
+- **Price reviews**, every five years from July 1987. The regulator compares five years' return after tax with what it
+  thinks fair (6%, 4.5%, 4% by difficulty) and sets how fast tolls may move against prices (regCap). Accept, promise
+  to invest, or appeal. Roads raised to a new standard or widened are priced afresh. Rivals face the same rule.
+- **Big projects** (p36.js): eleven one-off schemes. Never built: the London Ringway 1967, Pennine motorway 1974,
+  Solent tunnel 1981, Severn Barrage road 1989, North Channel link 1997. This century: Expressway 2004, Queensferry
+  Crossing 2007, Mersey Gateway 2010, Stonehenge tunnel 2014, Oxford to Cambridge 2017, Lower Thames Crossing 2020.
+  - The company pays the whole cost at real budgets of the day, and is paid a yearly sum on top of the tolls for 60
+    years; the lowest ask wins. Overruns are shared with the government.
+  - Forecasts settle the traffic on the whole network before quoting it (projForecast); a single pass said 120,000 a day
+    for the Pennine motorway when it settles near 35,000. They also carry local journeys the 65-town map cannot show.
+- **Rivals** (LATE in p35.js): how high and how many bid depends on difficulty. The Meridian Infrastructure Fund opens
+  in 1993 on Normal and Hard. On Hard, from 1950, a rival can bid for your whole company, mostly when you look weak or
+  it has outgrown you. Lose the fight and you give up about a fifth of the network, or sell up.
+- **Goals for each era**: 12 more, shown for the present era first; the badge counts the present era. A company taken
+  over in 1945 or 1975 is not shown goals from before its time.
+- **New pictures** (p34.js): every town, industry and landmark, 41 drawings, stamped from sprites. Towns with a landmark
+  are shown by it; others by size, changing with the years. picLayout places them once for each zoom step so that
+  nothing overlaps or jumps. Names of works and landmarks appear close up. The same pictures are on the town pages.
+- **uicheck.py** now draws the map at eight distances in three periods, and plays the late game through three times,
+  answering every letter a different way.
+
+**Test run** (51 games, five ready-made companies, later starts, sweep, hands-off, uicheck). No errors.
+- Normal to 2030: fair bot worth 2.5 times the top rival (3.1, 2.7, 2.0, 2.3); at least three rivals survive; six companies
+  share the big projects; one or two area rounds lost in a game.
+- Hard: 1.9 times the top rival (1.8, 0.3, 3.5), the first time Hard has met the 1.5 to 4 target. Easy, one game: 3.1.
+- Idle cash in the 2020s is down 60% on Normal and 50% on Hard against 6.9. The fair bot ends worth £23bn to £63bn on
+  Normal (£59bn to £95bn in 6.9).
+Misses, all small, accepted by David on 22 Dec:
+- Return on capital: 1.6% in the 1960s for one Normal seed (6.9: 1.9%), 1.3% in the 2020s for one Hard seed, against 2%.
+- Income against running costs and interest in the 1910s: 3.01 on Normal and 3.25 on Hard, against 3.
+
+Tuning notes, for next time:
+- The first Hard version ended a 45-year game on a 5% roll of the dice when a takeover bid succeeded. Losing the fight
+  now costs part of the network, never the game.
+- Rivals won projects by paying what they could and keeping all the income; they now share it with partners (r.share).
+- The investment fund grew to £39bn by winning everyone's roads. It gets smaller top-ups, no rival bids while it carries a
+  quarter of toll traffic, and rivals' new share capital is halved from 1980.
+- The bots check their chances before bidding and pay for projects mostly from savings; borrowing for all of them halved
+  their worth.
+
 ### Version 6.9: the map from far off, real bridges, and structures on upgrades, 22 Dec 2026
 
 The second of the three releases agreed on 22 Dec. The drawing does not touch the simulation; the structures do, so
@@ -826,8 +881,7 @@ by bridge.
 
 Agreed with David, 22 Dec 2026, after the assessment:
 - **6.9**: done, see above.
-- **7.0**: the late game (big late projects, concessions that end, price reviews, rivals bidding) and goals for each
-  era. From 1980 to 2029 the fair bot added 21 roads, met no goals after the 1960s and ended with £26.5bn idle.
+- **7.0**: done, see above.
 - **After that**: villages, lanes and hedges close up.
 
 Earlier notes:

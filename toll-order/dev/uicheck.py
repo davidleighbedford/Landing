@@ -78,6 +78,25 @@ async def main(a):
             await pg.evaluate("() => { hideModal(); BT.UI.running = true; saveGame(); }"); await pg.reload(); await pg.wait_for_function('() => window.BT && BT.S'); await pg.wait_for_timeout(300)
             ok = await pg.evaluate("() => { const b = document.querySelector('#startBtns [data-act=continueGame]'); if (!b) return false; b.click(); return BT.S.roads.length; }"); await pg.wait_for_timeout(400); await note('continue')
             if ok is False: bad.append(f'{name}: the saved game does not offer Continue')
+            # 4. the map drawn at every distance over several places, in three periods
+            await pg.evaluate(LOAD, st)
+            for zoom in (0.5, 1.2, 2.2, 3.5, 6, 10, 16, 26):
+                await pg.evaluate("(z) => { window.__last = 'draw at ' + z; const m0 = BT.S.m; for (const y of [0, 480, 1100]) { BT.S.m = Math.max(m0, y); for (const n of ['London', 'Cardiff', 'Newcastle', 'Inverness', 'Ipswich', 'Stoke', 'Belfast']) { const t = BT.S.towns.find((q) => q.name === n); BT.cam.x = t.x; BT.cam.y = t.y; BT.cam.z = z; draw(); } } BT.S.m = m0; }", zoom); await note('map')
+            # 5. the late game: every letter answered each way, the round and project pages pressed (7.0)
+            if start and '1975' in start:
+                for ans in range(3):
+                    await pg.evaluate(LOAD, st)
+                    left = await pg.evaluate("""async (ans) => { const tick = () => new Promise((r) => setTimeout(r, 15)), S = BT.S, seen = []; try { localStorage.removeItem('bridgeTycoon.notices'); } catch (e) {} S.rep = 75; S.gov = 60;
+                      const answer = async (w) => { for (let g = 0; g < 8 && !document.querySelector('#modal').classList.contains('hidden'); g++) { const bs = [...document.querySelectorAll('#modalCard [data-act]')].filter((e) => !e.disabled), b = bs[Math.min(ans, bs.length - 1)]; window.__last = w + ' > ' + document.querySelector('#modalCard').innerText.slice(0, 60) + ' > ' + b.dataset.act; seen.push(b.dataset.act); b.click(); await tick(); } hideModal(); BT.NOTICES.cur = null; BT.NOTICES.q = []; setBanner(null); setMode(null); closePanel(); };
+                      const at = (y, mo) => { S.m = (y - 1905) * 12 + mo; };
+                      at(1980, 3); lateState().order = null; actLetter(); await answer('act');
+                      at(1985, 3); openRound(0); await answer('round'); openPanel('contracts'); for (const v of ['0', '1', '1.2']) { const e = document.querySelector(`#panel [data-act=lotBid][data-v="${v}"]`); if (e) e.click(); await tick(); }
+                      if (ans === 1 && S.late.round) for (const l of S.late.round.lots) l.x = l.co ? 1.45 : 0; if (S.late.round) { at(1985, 9); resolveRound(); await answer('results'); }
+                      const ex = S.roads.find((r) => r.exMe && r.owner); if (ex) { selectRoad(ex.id); if (!/ran this road/.test(document.querySelector('#panelBody').innerText)) return 'no word that the road was once ours'; } const my = S.roads.find((r) => !r.owner && r.status === 'open' && !r.contract); selectRoad(my.id); if (!/until/i.test(document.querySelector('#panelBody').innerText)) return 'no end date on our road'; closePanel();
+                      at(1987, 6); priceReview(); await answer('review'); openPanel('standing');
+                      for (const P of PROJECTS) { at(P.y, 3); if (S.late.tender) S.late.tender = null; projOpen(P); await answer(P.id); openPanel('contracts'); const e = document.querySelectorAll('#panel [data-act=projBid]'); if (e.length < 5) return 'no bids for ' + P.id; e[1 + ans].click(); await tick(); S.cash = 9e9; projResolve(); await answer(P.id + ' result'); const r = S.roads.find((q) => q.big === P.id); if (r) { r.status = 'open'; r.sm = 0; r.opened = S.m; r.bigMid = 1; projectsTick(); await answer(P.id + ' opens'); selectRoad(r.id); const m = roadMid(r); BT.cam.x = m[0]; BT.cam.y = m[1]; for (const z of [1.5, 3, 8, 14]) { BT.cam.z = z; draw(); } closePanel(); } }
+                      at(1993, 2); S.diff = 2; fundTick(); await answer('fund'); S.lastWhole = null; const rr = window.Math.random; for (let i = 0; i < 60 && !S.bid; i++) { at(1994 + i, 7); wholeBidTick(); } if (S.bid && ans) await answer('whole bid'); return S.over ? 'over' : ''; }""", ans); await note(f'late game {ans}')
+                    if left and left != 'over': bad.append(f'{name}: late game {ans}: {left}')
             print(f'{name}: {total} kinds of button pressed'); await cx.close()
         await b.close()
     print('\n'.join(bad) if bad else 'No errors.')

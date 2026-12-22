@@ -5,8 +5,8 @@ import asyncio, json, os, sys, argparse, types
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import bots
 from playwright.async_api import async_playwright
-SETS = {'30y': ('none,fair,gouger,splurge', '1,2,3', 30, 1), '70y': ('fair,cautious,aggressive,gouger', '1,2,3,4,5,6', 70, 1),
-        'hard': ('fair,gouger', '1,2,3', 125, 2), '2030': ('fair,gouger', '1,2,3,4', 125, 1)}
+SETS = {'hard': ('fair,gouger', '1,2,3', 125, 2), '30y': ('none,fair,gouger,splurge', '1,2,3', 30, 1), '2030': ('fair,gouger', '1,2,3,4', 125, 1),
+        '70y': ('fair,cautious,aggressive,gouger', '1,2,3,4,5,6', 70, 1), 'easy': ('fair', '1', 125, 0)}
 ap = argparse.ArgumentParser(); ap.add_argument('dir'); ap.add_argument('--url', required=True); ap.add_argument('--tag', required=True); ap.add_argument('--parallel', type=int, default=2); a = ap.parse_args()
 os.makedirs(a.dir, exist_ok=True); bots.PRICING, bots.NETWORKS = 'saving', True
 jobs = [(n, s, int(x), y, d) for n, (ss, sd, y, d) in SETS.items() for s in ss.split(',') for x in sd.split(',')]
